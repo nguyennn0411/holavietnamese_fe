@@ -555,40 +555,43 @@ function RegionalDetail({ id, onClose }) {
   const label = useBilingualLabel();
   const resource = useAsyncResource(useCallback((signal) => adminRegionalVocabularyService.get(id, { signal }), [id]));
   return (
-    <Modal className="regional-detail-modal" title={label('Chi tiết biến thể vùng miền', 'Regional Variant Details')} onClose={onClose}>
-      <ResourceState resource={resource}>
-        {(entry) => (
-          <section className="regional-detail">
-            <dl className="regional-detail-grid">
+    <Modal className="admin-vocabulary-modal regional-detail-modal" title={label('Chi tiết biến thể vùng miền', 'Regional Variant Details')} onClose={onClose}>
+      <div className="admin-vocabulary-detail">
+        <ResourceState resource={resource}>
+          {(entry) => (
+            <>
+              <div className="admin-vocabulary-modal-body">
+                <dl className="admin-vocabulary-detail-meta regional-detail-meta">
               <DetailField title={label('Từ vựng chuẩn', 'Standard vocabulary')} value={`${entry.masterWord} · ID #${entry.vocabularyId}`} />
               <DetailField title={label('Vùng sử dụng', 'Region')} value={label(REGIONAL_REGIONS.find((region) => region.value === entry.region) || entry.region)} />
               <DetailField title={label('Biến thể', 'Variant')} value={entry.word} />
-              <DetailField title={label('Phiên âm', 'Pronunciation')} value={entry.pronunciation} />
-              <DetailField wide title={label('Nghĩa hoặc giải thích tiếng Việt', 'Vietnamese meaning or explanation')} value={entry.meaning} />
-              <DetailField wide title={label('Nghĩa hoặc giải thích tiếng Anh', 'English meaning or explanation')} value={entry.meaningEn} />
-              <DetailField wide title={label('Câu ví dụ tiếng Việt', 'Vietnamese example sentence')} value={entry.exampleSentence} />
-              <DetailField wide title={label('Bản dịch câu ví dụ tiếng Anh', 'English example translation')} value={entry.exampleSentenceEn} />
-              <DetailField wide title={label('Ghi chú cách dùng tiếng Việt', 'Vietnamese usage note')} value={entry.usageNote} />
-              <DetailField wide title={label('Ghi chú cách dùng tiếng Anh', 'English usage note')} value={entry.usageNoteEn} />
-              <DetailField title={label('Audio', 'Audio')} value={entry.audioUrl} />
-              <DetailField title={label('Trạng thái', 'Status')} value={entry.status} />
-            </dl>
-            <div className="actions">
-              <button type="button" className="secondary" onClick={onClose}>
-                <BilingualText>{"Đóng"}</BilingualText>
-              </button>
-            </div>
-          </section>
-        )}
-      </ResourceState>
+              <DetailField title={label('Phiên âm', 'Pronunciation')} value={entry.pronunciation || '—'} />
+              <DetailField wide title={label('Nghĩa hoặc giải thích tiếng Việt', 'Vietnamese meaning or explanation')} value={entry.meaning || '—'} />
+              <DetailField wide title={label('Nghĩa hoặc giải thích tiếng Anh', 'English meaning or explanation')} value={entry.meaningEn || '—'} />
+              <DetailField wide title={label('Câu ví dụ tiếng Việt', 'Vietnamese example sentence')} value={entry.exampleSentence || '—'} />
+              <DetailField wide title={label('Bản dịch câu ví dụ tiếng Anh', 'English example translation')} value={entry.exampleSentenceEn || '—'} />
+              <DetailField wide title={label('Ghi chú cách dùng tiếng Việt', 'Vietnamese usage note')} value={entry.usageNote || '—'} />
+              <DetailField wide title={label('Ghi chú cách dùng tiếng Anh', 'English usage note')} value={entry.usageNoteEn || '—'} />
+              <DetailField wide title={label('Audio URL', 'Audio URL')} value={entry.audioUrl || '—'} />
+              <DetailField title={label('Trạng thái', 'Status')} value={<AdminStatusBadge status={entry.status || 'DRAFT'} size="sm" />} />
+                </dl>
+              </div>
+              <div className="admin-vocabulary-modal-footer">
+                <button type="button" className="admin-btn admin-btn-secondary" onClick={onClose}>
+                  <BilingualText>{"Đóng"}</BilingualText>
+                </button>
+              </div>
+            </>
+          )}
+        </ResourceState>
+      </div>
     </Modal>
   );
 }
 
 function DetailField({ title, value, wide = false }) {
-  if (!value) return null;
   return (
-    <div className={`regional-detail-field ${wide ? 'regional-detail-field--wide' : ''}`}>
+    <div className={wide ? 'is-wide' : ''}>
       <dt>{title}</dt>
       <dd>{value}</dd>
     </div>
