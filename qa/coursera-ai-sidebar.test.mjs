@@ -118,7 +118,7 @@ test('LearnerTopbar and LessonLearningPage expose AI Assistant triggers', () => 
   const topbarContent = fs.readFileSync(topbarFile, 'utf8');
   assert.ok(topbarContent.includes('learner-topbar__ai-btn'), 'LearnerTopbar must have AI Coach trigger button');
 
-  const lessonFile = path.join(projectRoot, 'src/features/learning/pages/learning/LessonLearningPage.jsx');
+  const lessonFile = path.join(projectRoot, 'src/features/learning/lesson/pages/LessonLearningPage.jsx');
   const lessonContent = fs.readFileSync(lessonFile, 'utf8');
   assert.ok(lessonContent.includes('setLearningContext'), 'LessonLearningPage must provide the active lesson to AI Coach');
   assert.ok(lessonContent.includes('LessonContextSyncer'), 'LessonLearningPage must sync lesson context with AI assistant');

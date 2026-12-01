@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Notice } from '@/shared/components/common/Ui';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
-import { moveItem } from '@/features/learning/components/learning/answerUtils';
+import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { contentService } from '@/features/learning/api/contentService';
-import './question-form.css';
+import '../styles/question-form.css';
 
 const types = ['MULTIPLE_CHOICE', 'MULTIPLE_SELECT', 'TRUE_FALSE', 'FILL_BLANK', 'MATCHING', 'LISTENING', 'TRANSLATION', 'REORDER_SENTENCE', 'IMAGE_SELECTION'];
 const isText = (type) => ['FILL_BLANK', 'TRANSLATION'].includes(type);

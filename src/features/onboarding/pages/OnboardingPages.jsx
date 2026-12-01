@@ -648,7 +648,7 @@ export function CompletionPage() {
   // Preload next page bundle and pre-sync onboarding results to backend in background
   useEffect(() => {
     // 1. Preload LearningPathPage chunk in background so navigation is instant
-    import('@/features/learning/pages/learning-path/LearningPathPage').catch(() => {});
+    import('@/features/learning/learning-path/pages/LearningPathPage').catch(() => {});
 
     // 2. Pre-sync progress to database while user is reviewing their results
     if (isAuthenticated && !data.onboardingCompleted && !syncTaskRef.current) {

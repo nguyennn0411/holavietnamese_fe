@@ -55,7 +55,7 @@ test('content creators can view Vocabulary import history without website-course
 test('content authoring navigation belongs to Content Creator and Admin receives review queues', () => {
   const layout = readFileSync(new URL('../src/shared/layouts/AdminLayout.jsx', import.meta.url), 'utf8');
   const contentPages = readFileSync(new URL('../src/features/admin/pages/AdminContentPages.jsx', import.meta.url), 'utf8');
-  const quizPages = readFileSync(new URL('../src/features/learning/admin/AdminQuizPages.jsx', import.meta.url), 'utf8');
+  const quizPages = readFileSync(new URL('../src/features/learning/admin/pages/AdminQuizPages.jsx', import.meta.url), 'utf8');
 
   assert.match(layout, /managerAuthoringPaths/);
   assert.match(layout, /isContentCreator && !isAdmin/);

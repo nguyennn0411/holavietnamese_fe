@@ -8,7 +8,7 @@ test('Learning Path requires completed onboarding only for learner accounts', as
   const [app, gate, page] = await Promise.all([
     read('../src/app/router/AppRouter.jsx'),
     read('../src/shared/components/common/RequireLearningPathOnboarding.jsx'),
-    read('../src/features/learning/pages/learning-path/LearningPathPage.jsx'),
+    read('../src/features/learning/learning-path/pages/LearningPathPage.jsx'),
   ]);
   assert.match(app, /<RequireAuth fallbackFeature="learning" \/>/);
   assert.match(app, /<RequireLearningPathOnboarding \/>/);

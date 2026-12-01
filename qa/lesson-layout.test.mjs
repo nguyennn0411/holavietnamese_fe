@@ -4,7 +4,7 @@ import test from 'node:test';
 
 test('lesson screen uses the available desktop width', async () => {
   const page = await readFile(
-    new URL('../src/features/learning/pages/learning/LessonLearningPage.jsx', import.meta.url),
+    new URL('../src/features/learning/lesson/pages/LessonLearningPage.jsx', import.meta.url),
     'utf8',
   );
 

@@ -8,13 +8,13 @@ import { ResourceState } from '@/shared/components/common/ResourceState';
 import { Notice } from '@/shared/components/common/Ui';
 import { Modal } from '@/shared/components/common/Modal';
 import { ContentForm } from '@/features/learning/admin/components/ContentForm';
-import { CourseThumbnail, getCourseCover } from '@/features/learning/components/course/CourseInfo';
-import { LessonActivities } from '@/features/learning/components/learning/LessonActivities';
-import { moveItem } from '@/features/learning/components/learning/answerUtils';
+import { CourseThumbnail, getCourseCover } from '@/features/learning/course/components/CourseInfo';
+import { LessonActivities } from '@/features/learning/lesson/components/LessonActivities';
+import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { BilingualText, useBilingualLabel, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
-import '@/features/learning/admin/components/course-studio.css';
+import '@/features/learning/admin/styles/course-studio.css';
 
 const steps = [
   { id: 'info', title: 'Thông tin khóa học', description: 'Tên, mục tiêu và ảnh bìa', icon: FileText },

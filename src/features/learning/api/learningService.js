@@ -1,5 +1,5 @@
-import { Lesson } from '@/features/learning/models/Lesson'
-import { LearningProgress } from '@/features/learning/models/LearningProgress'
+import { Lesson } from '@/features/learning/lesson/models/Lesson'
+import { LearningProgress } from '@/features/learning/progress/models/LearningProgress'
 import { httpClient } from '@/shared/api/httpClient'
 import axiosClient from '@/shared/api/axiosClient'
 export const learningService = {

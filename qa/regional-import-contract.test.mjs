@@ -119,9 +119,9 @@ test('Import preview explains regional columns, reconciles duplicates and pagina
     '../src/features/admin/pages/AdminUsersPage.jsx',
     '../src/features/admin/pages/AdminContentPages.jsx',
     '../src/features/admin/pages/AdminRolesPage.jsx',
-    '../src/features/learning/admin/AdminQuizPages.jsx',
-    '../src/features/learning/admin/AdminAchievementsPage.jsx',
-    '../src/features/learning/admin/AdminXpRulesPage.jsx',
+    '../src/features/learning/admin/pages/AdminQuizPages.jsx',
+    '../src/features/learning/admin/pages/AdminAchievementsPage.jsx',
+    '../src/features/learning/admin/pages/AdminXpRulesPage.jsx',
     '../src/features/vocabulary/admin/AdminVocabularyPage.jsx',
   ].map(path => fs.readFile(new URL(path, import.meta.url), 'utf8')));
 

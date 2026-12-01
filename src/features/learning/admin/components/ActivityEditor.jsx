@@ -4,8 +4,8 @@ import { contentService } from '@/features/learning/api/contentService';
 import { Notice } from '@/shared/components/common/Ui';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
-import { appendInlineIllustration, canAppendIllustration, canIllustrateActivity, illustrationFileTypes, isIllustrationFile } from '../activityIllustrations';
-import './activity-illustration-editor.css';
+import { appendInlineIllustration, canAppendIllustration, canIllustrateActivity, illustrationFileTypes, isIllustrationFile } from '../utils/activityIllustrations';
+import '../styles/activity-illustration-editor.css';
 
 const types = ['TEXT','IMAGE','AUDIO','VIDEO','VOCABULARY','FLASHCARD','DIALOGUE','GRAMMAR','SOUND_PATTERN','MULTIPLE_CHOICE','FILL_BLANK','MATCHING','REORDER_SENTENCE','LISTEN_AND_CHOOSE','LISTEN_AND_TYPE','LISTENING','TRANSLATION','PRACTICE','QUIZ','PRONUNCIATION','AI_CONVERSATION','AI_ROLEPLAY'];
 const exercises = ['MULTIPLE_CHOICE','FILL_BLANK','MATCHING','REORDER_SENTENCE','LISTEN_AND_CHOOSE','LISTEN_AND_TYPE','LISTENING','TRANSLATION','PRACTICE'];

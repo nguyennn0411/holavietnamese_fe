@@ -55,7 +55,7 @@ test('learner header exposes Manage Courses to content creators', () => {
 
 test('course preview expands lesson content directly below the selected lesson', () => {
   const studio = read('src/features/learning/admin/components/CourseStudio.jsx');
-  const lessonActivities = read('src/features/learning/components/learning/LessonActivities.jsx');
+  const lessonActivities = read('src/features/learning/lesson/components/LessonActivities.jsx');
   const designSystem = read('src/styles/design-system.css');
 
   assert.match(studio, /studio-preview-lesson-block/);

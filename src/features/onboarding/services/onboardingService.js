@@ -1,5 +1,5 @@
 import { learnerService } from '@/features/learning/api/learnerService';
-import { learningPathService } from '@/features/learning/api/learningPathService';
+import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { getStorageKey, LEGACY_STORAGE_KEY } from '../context/OnboardingContext';
 import { buildOnboardingRecommendation } from './recommendationEngine';
 

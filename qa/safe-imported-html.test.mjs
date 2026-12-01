@@ -6,7 +6,7 @@ const source = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8'
 
 test('lesson player renders stored source HTML only through the imported HTML sanitizer', async () => {
   const safeHtml = await source('src/shared/components/common/SafeImportedHtml.jsx');
-  const player = await source('src/features/learning/components/learning/LessonActivities.jsx');
+  const player = await source('src/features/learning/lesson/components/LessonActivities.jsx');
   assert.match(safeHtml, /ALLOWED_TAGS/);
   assert.match(safeHtml, /\['http:', 'https:'\]/);
   assert.match(player, /content\.importedExact && content\.html/);

@@ -32,22 +32,22 @@ const NotFoundPage = lazy(() => import('@/app/pages/NotFoundPage').then(module =
 const ForbiddenPage = lazy(() => import('@/app/pages/ForbiddenPage').then(module => ({ default: module.ForbiddenPage })));
 
 // Learner Pages (Người 1)
-const MyLearningPage = lazy(() => import('@/features/learning/pages/learning/MyLearningPage').then(module => ({ default: module.MyLearningPage })));
+const MyLearningPage = lazy(() => import('@/features/learning/overview/pages/MyLearningPage').then(module => ({ default: module.MyLearningPage })));
 const ProfilePage = lazy(() => import('@/features/account/pages/profile/ProfilePage').then(module => ({ default: module.ProfilePage })));
 const SettingsPage = lazy(() => import('@/features/account/pages/settings/SettingsPage').then(module => ({ default: module.SettingsPage })));
-const LearningProgressPage = lazy(() => import('@/features/learning/pages/progress/LearningProgressPage').then(module => ({ default: module.LearningProgressPage })));
-const AchievementsPage = lazy(() => import('@/features/learning/pages/achievements/AchievementsPage').then(module => ({ default: module.AchievementsPage })));
+const LearningProgressPage = lazy(() => import('@/features/learning/progress/pages/LearningProgressPage').then(module => ({ default: module.LearningProgressPage })));
+const AchievementsPage = lazy(() => import('@/features/learning/progress/pages/AchievementsPage').then(module => ({ default: module.AchievementsPage })));
 const NotificationsPage = lazy(() => import('@/features/account/pages/notifications/NotificationsPage').then(module => ({ default: module.NotificationsPage })));
 
 // EdTech Next-Gen Experience
-const LearningPathPage = lazy(() => import('@/features/learning/pages/learning-path/LearningPathPage'));
+const LearningPathPage = lazy(() => import('@/features/learning/learning-path/pages/LearningPathPage'));
 
 // Courses & Vocabulary Pages (Người 2 & Người 3)
-const CourseListPage = lazy(() => import('@/features/learning/pages/courses/CourseListPage').then(module => ({ default: module.CourseListPage })));
+const CourseListPage = lazy(() => import('@/features/learning/course/pages/CourseListPage').then(module => ({ default: module.CourseListPage })));
 const AlphabetPage = lazy(() => import('@/features/alphabet/AlphabetPage').then(module => ({ default: module.AlphabetPage })));
-const CourseDetailPage = lazy(() => import('@/features/learning/pages/courses/CourseDetailPage').then(module => ({ default: module.CourseDetailPage })));
-const LessonLearningPage = lazy(() => import('@/features/learning/pages/learning/LessonLearningPage').then(module => ({ default: module.LessonLearningPage })));
-const ResumeCoursePage = lazy(() => import('@/features/learning/pages/learning/ResumeCoursePage').then(module => ({ default: module.ResumeCoursePage })));
+const CourseDetailPage = lazy(() => import('@/features/learning/course/pages/CourseDetailPage').then(module => ({ default: module.CourseDetailPage })));
+const LessonLearningPage = lazy(() => import('@/features/learning/lesson/pages/LessonLearningPage').then(module => ({ default: module.LessonLearningPage })));
+const ResumeCoursePage = lazy(() => import('@/features/learning/course/pages/ResumeCoursePage').then(module => ({ default: module.ResumeCoursePage })));
 const VocabularyNotebookPage = lazy(() => import('@/features/vocabulary/pages/VocabularyNotebookPage').then(module => ({ default: module.VocabularyNotebookPage })));
 const VocabularyNotebookDetailPage = lazy(() => import('@/features/vocabulary/pages/VocabularyNotebookDetailPage').then(module => ({ default: module.VocabularyNotebookDetailPage })));
 const VocabularyCatalogPage = lazy(() => import('@/features/vocabulary/pages/VocabularyCatalogPage').then(module => ({ default: module.VocabularyCatalogPage })));
@@ -70,8 +70,8 @@ const AdminDashboardPage = lazy(() => import('@/features/admin/pages/AdminDashbo
 const AdminUsersPage = lazy(() => import('@/features/admin/pages/AdminUsersPage').then(module => ({ default: module.AdminUsersPage })));
 const AdminUserDetailPage = lazy(() => import('@/features/admin/pages/AdminUserDetailPage').then(module => ({ default: module.AdminUserDetailPage })));
 const AdminRolesPage = lazy(() => import('@/features/admin/pages/AdminRolesPage').then(module => ({ default: module.AdminRolesPage })));
-const AdminAchievementsPage = lazy(() => import('@/features/learning/admin/AdminAchievementsPage').then(module => ({ default: module.AdminAchievementsPage })));
-const AdminXpRulesPage = lazy(() => import('@/features/learning/admin/AdminXpRulesPage').then(module => ({ default: module.AdminXpRulesPage })));
+const AdminAchievementsPage = lazy(() => import('@/features/learning/admin/pages/AdminAchievementsPage').then(module => ({ default: module.AdminAchievementsPage })));
+const AdminXpRulesPage = lazy(() => import('@/features/learning/admin/pages/AdminXpRulesPage').then(module => ({ default: module.AdminXpRulesPage })));
 const AdminAuditLogsPage = lazy(() => import('@/features/admin/pages/AdminAuditLogsPage').then(module => ({ default: module.AdminAuditLogsPage })));
 const AdminSettingsPage = lazy(() => import('@/features/admin/pages/AdminSettingsPage').then(module => ({ default: module.AdminSettingsPage })));
 const AdminSiteContentPage = lazy(() => import('@/features/admin/pages/AdminSiteContentPage').then(module => ({ default: module.AdminSiteContentPage })));
@@ -92,18 +92,18 @@ const ExploreVietnamPage = lazy(() => import('@/features/explore/pages/ExplorePa
 const DestinationDetailPage = lazy(() => import('@/features/explore/pages/ExplorePages').then(module => ({ default: module.DestinationDetailPage })));
 const BlogHomePage = lazy(() => import('@/features/blog/pages/blog/BlogPages').then(module => ({ default: module.BlogHomePage })));
 const BlogDetailPage = lazy(() => import('@/features/blog/pages/blog/BlogPages').then(module => ({ default: module.BlogDetailPage })));
-const QuizPage = lazy(() => import('@/features/learning/pages/quiz/QuizPages').then(module => ({ default: module.QuizPage })));
-const QuizAttemptPage = lazy(() => import('@/features/learning/pages/quiz/QuizPages').then(module => ({ default: module.QuizAttemptPage })));
-const QuizResultPage = lazy(() => import('@/features/learning/pages/quiz/QuizPages').then(module => ({ default: module.QuizResultPage })));
+const QuizPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizPage })));
+const QuizAttemptPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizAttemptPage })));
+const QuizResultPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizResultPage })));
 const AdminContentListPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminContentListPage })));
 const AdminCourseBuilderPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminCourseBuilderPage })));
 const AdminCourseCreatePage = lazy(() => import('@/features/learning/admin/components/CourseStudio').then(module => ({ default: module.AdminCourseCreatePage })));
 const AdminLessonBuilderPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminLessonBuilderPage })));
 const AdminCoursePreviewPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminCoursePreviewPage })));
 const AdminLessonPreviewPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminLessonPreviewPage })));
-const AdminQuestionBankPage = lazy(() => import('@/features/learning/admin/AdminQuizPages').then(module => ({ default: module.AdminQuestionBankPage })));
-const AdminQuizBuilderPage = lazy(() => import('@/features/learning/admin/AdminQuizPages').then(module => ({ default: module.AdminQuizBuilderPage })));
-const AdminQuizPreviewPage = lazy(() => import('@/features/learning/admin/AdminQuizPages').then(module => ({ default: module.AdminQuizPreviewPage })));
+const AdminQuestionBankPage = lazy(() => import('@/features/learning/admin/pages/AdminQuizPages').then(module => ({ default: module.AdminQuestionBankPage })));
+const AdminQuizBuilderPage = lazy(() => import('@/features/learning/admin/pages/AdminQuizPages').then(module => ({ default: module.AdminQuizBuilderPage })));
+const AdminQuizPreviewPage = lazy(() => import('@/features/learning/admin/pages/AdminQuizPages').then(module => ({ default: module.AdminQuizPreviewPage })));
 
 function LegacyRouteRedirect({ to }) {
   const params = useParams();

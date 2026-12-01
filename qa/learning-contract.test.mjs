@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
-import { answerPresent, answerLabel, moveItem } from '../src/features/learning/components/learning/answerUtils.js';
+import { answerPresent, answerLabel, moveItem } from '../src/features/learning/shared/utils/answerUtils.js';
 
 test('Unanswered and cleared answers remain empty for every supported input shape', () => {
   for (const answer of [null, undefined, {}, '', '  ', {text:'  '}, {optionIds:[]}, {sequence:[]}, {pairs:{a:''}}]) {
