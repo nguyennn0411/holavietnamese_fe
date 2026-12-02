@@ -1096,10 +1096,10 @@ body:has(.vocabulary-ui dialog[open]) {
 
 /* Match the integrated Course List / My Learning presentation, using shared heritage tokens. */
 .vocabulary-ui:not(.vocabulary-detail-page) {
-  width: 100%; max-width: 1560px; min-width: 0; margin: 0 auto; padding: 24px clamp(16px, 2vw, 32px);
+  width: 100%; max-width: none; min-width: 0; margin: 0 auto; padding: 24px 0;
 }
 @media(min-width: 1600px) {
-  .vocabulary-ui:not(.vocabulary-detail-page) { max-width: 1680px; }
+  .vocabulary-ui:not(.vocabulary-detail-page) { max-width: none; }
 }
 .vocabulary-ui .page-header {
   position: relative; display: flex; flex-direction: column; align-items: flex-start;
@@ -1235,7 +1235,7 @@ body:has(.vocabulary-ui dialog[open]) {
   .vocabulary-ui.vocabulary-catalog-page .card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 767px) {
-  .vocabulary-ui:not(.vocabulary-detail-page) { padding: 24px 16px; }
+  .vocabulary-ui:not(.vocabulary-detail-page) { padding: 24px 0; }
   .vocabulary-ui .page-header { padding: 24px; gap: 16px; border-radius: 24px; }
   .vocabulary-ui .page-header h1 { font-size: 30px; }
   .vocabulary-ui .page-header .lead { font-size: 14px; }

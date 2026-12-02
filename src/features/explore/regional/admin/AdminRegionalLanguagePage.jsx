@@ -626,6 +626,7 @@ function RegionalEditor({ entry, masters, onClose, onSaved }) {
 
   return (
     <Modal
+      className="admin-vocabulary-modal regional-editor-modal"
       title={entry.id ? label('Chỉnh sửa biến thể vùng miền', 'Edit Regional Variant') : label('Thêm biến thể vùng miền', 'Add Regional Variant')}
       onClose={onClose}
       busy={pending}

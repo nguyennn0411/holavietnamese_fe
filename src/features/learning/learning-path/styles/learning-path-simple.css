@@ -5,7 +5,7 @@
 
 .learning-path-simple-page {
   min-height: calc(100vh - 72px);
-  padding: 24px 28px 64px;
+  padding: 24px 0 64px;
   background: var(--bg-main, #FFFCF7);
   color: var(--text-primary, #253044);
   font-family: var(--font-editorial, 'Be Vietnam Pro', system-ui, -apple-system, sans-serif);
@@ -13,7 +13,8 @@
 
 /* Wide Container - Extended to maximize screen space */
 .learning-path-simple-card {
-  width: min(100%, 1380px);
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
   padding: 0 36px 40px;
   border: 1px solid var(--border-color, #E8E5DF);
@@ -1293,7 +1294,7 @@
 
 @media (max-width: 640px) {
   .learning-path-simple-page {
-    padding: 14px 10px 40px;
+    padding: 14px 0 40px;
   }
   .learning-path-simple-card {
     padding: 0 16px 24px;

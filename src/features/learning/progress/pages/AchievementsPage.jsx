@@ -164,8 +164,8 @@ export function AchievementsPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#FFFCF7] px-4 py-8 sm:px-6 lg:px-8 xl:px-10">
-        <div className="mx-auto flex min-h-80 max-w-[1560px] items-center justify-center 2xl:max-w-[1680px]">
+      <main className="min-h-screen bg-[#FFFCF7] px-0 py-8">
+        <div className="mx-auto flex min-h-80 w-full max-w-none items-center justify-center">
           <div className="text-center">
             <span className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-[#EA580C] border-t-transparent" />
             <p className="mt-3 text-sm font-semibold text-[#64748B]">
@@ -178,8 +178,8 @@ export function AchievementsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FFFCF7] px-4 py-8 sm:px-6 lg:px-8 xl:px-10">
-      <div className="mx-auto w-full max-w-[1560px] space-y-8 2xl:max-w-[1680px]">
+    <main className="min-h-screen bg-[#FFFCF7] px-0 py-8">
+      <div className="mx-auto w-full max-w-none space-y-8">
         {/* Header */}
         <header className="flex flex-col justify-between gap-6 rounded-3xl border border-[#E8E5DF] bg-gradient-to-br from-[#FFF7E8] via-[#F7F0E3] to-[#EEE3D1] p-6 shadow-sm sm:p-8 lg:flex-row lg:items-center lg:p-10">
           <div className="max-w-3xl space-y-3">

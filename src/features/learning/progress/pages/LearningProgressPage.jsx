@@ -60,7 +60,7 @@ export function LearningProgressPage() {
   const resource = useAsyncResource(useCallback(() => learnerService.getProgressData(), []));
 
   return (
-    <section className="learning-progress-page w-full max-w-[1560px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-8 space-y-8">
+    <section className="learning-progress-page mx-auto w-full max-w-none px-0 py-8 space-y-8">
       <div className="learning-progress-hero">
         <PageHeader
           eyebrow={<BilingualText vi="Từng bước nhỏ đều có ý nghĩa" en="Every small step counts" />}
