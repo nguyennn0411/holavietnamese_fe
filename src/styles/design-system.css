@@ -885,3 +885,9 @@ summary:not(.admin-btn):not(.button):focus,
 
 
 .activity-card.activity-no-image .activity-intro{grid-template-columns:minmax(0,760px);justify-content:center;text-align:justify;text-justify:inter-word}.activity-card.activity-no-image .activity-intro>div{width:100%;margin-inline:auto}.activity-card.activity-no-image .rich-text{margin-inline:auto}.activity-card.activity-has-image .activity-intro{text-align:left}
+
+/* Keep all learner quiz states aligned with the full-width learner workspace. */
+.quiz-start-screen,.quiz-workspace-container,.quiz-result-screen{width:100%;max-width:none}
+.quiz-result-screen .quiz-result,.quiz-result-screen .quiz-workspace{width:100%;max-width:none}
+.quiz-workspace-container .question-options{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.quiz-workspace-container .question-options{grid-template-columns:1fr}.quiz-start-screen,.quiz-workspace-container,.quiz-result-screen{padding-inline:0}}

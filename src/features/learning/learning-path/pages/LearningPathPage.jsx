@@ -14,7 +14,7 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react';
-import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
 import { useLearningPath } from '@/features/learning/learning-path/hooks/useLearningPath';
@@ -44,8 +44,12 @@ const REASON_LABELS = {
   NEAREST_LEVEL: ['Trình độ gần nhất hiện có', 'Nearest available level'],
 };
 
-const titleOf = item => item?.titleVi || item?.title || '';
-const descriptionOf = item => item?.descriptionVi || item?.description || '';
+const titleOf = (item, language = 'vi') => language === 'vi'
+  ? (item?.titleVi || item?.title || item?.titleEn || '')
+  : (item?.titleEn || item?.title || item?.titleVi || '');
+const descriptionOf = (item, language = 'vi') => language === 'vi'
+  ? (item?.descriptionVi || item?.description || item?.descriptionEn || '')
+  : (item?.descriptionEn || item?.description || item?.descriptionVi || '');
 const courseIdOf = item => item?.courseId ?? item?.id;
 
 function LearningPathSkeleton() {
@@ -102,7 +106,7 @@ function LevelRequired({ saving, onSave }) {
   );
 }
 
-function Roadmap({ stages, courseId }) {
+function Roadmap({ stages, courseId, language }) {
   if (!stages?.length) {
     return (
       <div className="learning-path-empty">
@@ -117,11 +121,11 @@ function Roadmap({ stages, courseId }) {
   return (
     <ol>
       {stages.flatMap(module => [
-        ...(module.lessons || []).map(lesson => ({ ...lesson, moduleTitle: titleOf(module) })),
+        ...(module.lessons || []).map(lesson => ({ ...lesson, moduleTitle: titleOf(module, language) })),
         {
           id: `milestone-${module.id}`,
           milestone: true,
-          moduleTitle: titleOf(module),
+          moduleTitle: titleOf(module, language),
           state: module.milestone?.state || 'LOCKED',
           assessment: module.assessment,
         },
@@ -155,7 +159,7 @@ function Roadmap({ stages, courseId }) {
                   </span>
                 )}
               </div>
-              <strong>{item.assessment?.titleVi || item.assessment?.title || `${item.moduleTitle} · Checkpoint`}</strong>
+              <strong>{titleOf(item.assessment, language) || `${item.moduleTitle} · Checkpoint`}</strong>
               <p>
                 <BilingualText
                   vi="Hoàn thành các bài học trong giai đoạn để mở khóa đánh giá."
@@ -188,8 +192,8 @@ function Roadmap({ stages, courseId }) {
         const content = (
           <div className="learning-path-lesson-box">
             <small>{item.moduleTitle}</small>
-            <strong>{titleOf(item)}</strong>
-            <p>{descriptionOf(item)}</p>
+            <strong>{titleOf(item, language)}</strong>
+            <p>{descriptionOf(item, language)}</p>
           </div>
         );
 
@@ -207,6 +211,7 @@ function Roadmap({ stages, courseId }) {
 }
 
 export function LearningPathPage() {
+  const language = useTextLanguage();
   const path = useLearningPath();
   const { confirm, confirmationDialog } = useConfirmDialog();
   const [editing, setEditing] = useState(false);
@@ -280,8 +285,8 @@ export function LearningPathPage() {
     if (!await confirm({
       title: bilingualLabel('Áp dụng khóa học này?', 'Use this course?'),
       description: bilingualLabel(
-        `“${titleOf(course)}” sẽ trở thành lộ trình hiện tại. Tiến độ các khóa học trước vẫn được giữ nguyên.`,
-        `“${titleOf(course)}” will become your active path. Progress in previous courses will be preserved.`
+        `“${titleOf(course, 'vi')}” sẽ trở thành lộ trình hiện tại. Tiến độ các khóa học trước vẫn được giữ nguyên.`,
+        `“${titleOf(course, 'en')}” will become your active path. Progress in previous courses will be preserved.`
       ),
       confirmLabel: bilingualLabel('Áp dụng khóa học', 'Use course'),
       cancelLabel: bilingualLabel('Hủy', 'Cancel'),
@@ -305,7 +310,7 @@ export function LearningPathPage() {
               <span>{index + 1}</span>
               <div>
                 <small>{course.levelMin === course.levelMax ? course.level : `${course.levelMin}–${course.levelMax}`}</small>
-                <strong>{titleOf(course)}</strong>
+                <strong>{titleOf(course, language)}</strong>
               </div>
             </li>
           ))}
@@ -398,7 +403,7 @@ export function LearningPathPage() {
 
               <h2>
                 {roadmapCourse
-                  ? titleOf(roadmapCourse)
+                  ? titleOf(roadmapCourse, language)
                   : <BilingualText vi="Chưa có khóa học phù hợp" en="No matching course yet" />}
               </h2>
 
@@ -565,7 +570,7 @@ export function LearningPathPage() {
                 <dd><BilingualText vi="Đang học" en="In progress" /></dd>
               </div>
               <div>
-                <dt className="is-text">{nextMilestone ? titleOf(nextMilestone) : '—'}</dt>
+                <dt className="is-text">{nextMilestone ? titleOf(nextMilestone, language) : '—'}</dt>
                 <dd><BilingualText vi="Cột mốc tiếp theo" en="Next milestone" /></dd>
               </div>
             </dl>
@@ -584,7 +589,7 @@ export function LearningPathPage() {
                       <span className="learning-path-status">
                         <BilingualText vi="Đang học" en="In progress" />
                       </span>
-                      <strong>{titleOf(item)}</strong>
+                      <strong>{titleOf(item, language)}</strong>
                       <p>
                         {item.completedLessons}/{item.totalLessons}{' '}
                         <BilingualText vi="bài đã hoàn thành" en="lessons completed" />
@@ -646,12 +651,12 @@ export function LearningPathPage() {
                       <small>
                         {course.levelMin === course.levelMax ? course.level : `${course.levelMin}–${course.levelMax}`}
                       </small>
-                      <strong>{titleOf(course)}</strong>
-                      <p>{descriptionOf(course)}</p>
+                      <strong>{titleOf(course, language)}</strong>
+                      <p>{descriptionOf(course, language)}</p>
                     </div>
                     <Link
                       to={`/courses/${courseIdOf(course)}`}
-                      aria-label={bilingualLabel(`Xem ${titleOf(course)}`, `View ${titleOf(course)}`)}
+                      aria-label={bilingualLabel(`Xem ${titleOf(course, 'vi')}`, `View ${titleOf(course, 'en')}`)}
                     >
                       <ChevronRight size={18} />
                     </Link>
@@ -667,7 +672,7 @@ export function LearningPathPage() {
               <div>
                 <h2><BilingualText vi="Lộ trình tương tác" en="Interactive Roadmap" /></h2>
                 <p>
-                  {roadmapCourse ? titleOf(roadmapCourse) : <BilingualText vi="Chưa có lộ trình khả dụng" en="No path available" />}
+                  {roadmapCourse ? titleOf(roadmapCourse, language) : <BilingualText vi="Chưa có lộ trình khả dụng" en="No path available" />}
                   {path.data?.roadmapPreview && <> · <BilingualText vi="Bản xem trước" en="Preview" /></>}
                 </p>
               </div>
@@ -678,7 +683,7 @@ export function LearningPathPage() {
                 </Link>
               )}
             </div>
-            <Roadmap stages={path.data?.roadmap} courseId={roadmapCourse?.id} />
+            <Roadmap stages={path.data?.roadmap} courseId={roadmapCourse?.id} language={language} />
           </section>
 
           {/* Recommended Courses Catalog List */}
@@ -704,7 +709,7 @@ export function LearningPathPage() {
                 {exactCourses.map(item => (
                   <button key={item.id} onClick={() => applyCourse(item)} disabled={path.saving}>
                     <span>{item.levelMin === item.levelMax ? item.level : `${item.levelMin}–${item.levelMax}`}</span>
-                    <strong>{titleOf(item)}</strong>
+                    <strong>{titleOf(item, language)}</strong>
                     <small>
                       <BilingualText vi="Áp dụng" en="Apply" />
                       <ChevronRight size={13} />
@@ -728,7 +733,7 @@ export function LearningPathPage() {
                       return (
                         <Link key={item.id} to={`/courses/${item.id}`}>
                           <span>{item.level}</span>
-                          <strong>{titleOf(item)}</strong>
+                          <strong>{titleOf(item, language)}</strong>
                           <small><BilingualText vi={reason[0]} en={reason[1]} /></small>
                         </Link>
                       );

@@ -73,7 +73,7 @@ export function QuizPage() {
           : '/my-learning';
 
         return (
-          <section className="quiz-start-screen w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+          <section className="quiz-start-screen w-full max-w-none mx-auto py-6 sm:py-8 space-y-6">
             {/* Top Navigation */}
             <div className="flex items-center justify-between">
               <Link
@@ -155,11 +155,11 @@ export function QuizPage() {
               </div>
 
               {/* Instructions Callout */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-white/80 border border-[#E8E5DF]/60 space-y-2 relative z-10 text-xs sm:text-sm text-[#253044]">
+              <div className="w-full max-w-3xl mx-auto p-4 sm:p-5 rounded-2xl bg-white/80 border border-[#E8E5DF]/60 space-y-2 relative z-10 text-left text-xs sm:text-sm text-[#253044]">
                 <strong className="font-bold text-[#C2410C] flex items-center gap-1.5">
                   <BilingualText>{"Lưu ý trước khi làm bài:"}</BilingualText>
                 </strong>
-                <ul className="space-y-1 text-xs text-[#64748B] pl-5 list-disc">
+                <ul className="w-full space-y-1.5 text-xs text-[#64748B] pl-5 list-disc text-left">
                   <li>
                     <BilingualText>{"Hệ thống tự động lưu câu trả lời mỗi khi bạn chuyển câu."}</BilingualText>
                   </li>
@@ -421,7 +421,7 @@ function Attempt({ attempt, courseId, lessonId }) {
   const isCriticalTimer = remaining !== null && remaining <= 20;
 
   return (
-    <section className="quiz-workspace-container w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <section className="quiz-workspace-container w-full max-w-none mx-auto py-6 space-y-6">
       {/* Sticky Header with Title and Countdown Timer */}
       <header className="sticky top-4 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-[#E8E5DF] p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -832,7 +832,7 @@ function Result({ result, courseId, lessonId }) {
   const continueUrl = passed ? nextLessonUrl : currentLessonUrl;
 
   return (
-    <section className="quiz-result-screen w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <section className="quiz-result-screen w-full max-w-none mx-auto py-6 sm:py-8 space-y-8">
       {/* Top Breadcrumb */}
       <div className="flex items-center justify-between">
         <Link
@@ -882,18 +882,22 @@ function Result({ result, courseId, lessonId }) {
         </p>
 
         {/* Circular Score Badge */}
-        <div className="flex justify-center my-4">
+        <div className="flex justify-center my-5">
           <div
-            className={`quiz-score relative flex flex-col items-center justify-center w-36 h-36 rounded-full border-4 shadow-md transition-all ${
-              passed
-                ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                : 'bg-amber-50 border-amber-500 text-amber-800'
-            }`}
+            className="quiz-score-ring relative grid place-items-center w-40 h-40 rounded-full p-2 shadow-[0_10px_28px_rgba(37,48,68,0.12)] transition-all"
+            style={{
+              background: `conic-gradient(${passed ? '#10B981' : '#F59E0B'} ${percentage * 3.6}deg, #E8E5DF 0deg)`,
+            }}
           >
-            <span className="text-4xl font-black tracking-tight">{percentage}%</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider mt-0.5 opacity-80">
-              <BilingualText vi={passed ? 'Đạt chuẩn' : 'Chưa đạt'} en={passed ? 'Passed' : 'Needs Practice'} />
-            </span>
+            <div className={`flex h-full w-full flex-col items-center justify-center rounded-full border bg-white ${passed ? 'border-emerald-100 text-emerald-800' : 'border-amber-100 text-amber-800'}`}>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-70">
+                <BilingualText vi="Kết quả" en="Score" />
+              </span>
+              <span className="mt-1 text-4xl font-black tracking-tight leading-none">{percentage}%</span>
+              <span className="mt-2 text-[10px] font-extrabold uppercase tracking-wider">
+                <BilingualText vi={passed ? 'Đạt chuẩn' : 'Chưa đạt'} en={passed ? 'Passed' : 'Needs Practice'} />
+              </span>
+            </div>
           </div>
         </div>
 

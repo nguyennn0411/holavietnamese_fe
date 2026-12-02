@@ -38,10 +38,10 @@
 
 .illustrated-activity-images figure {
   margin: 0;
-  padding: 10px;
-  border: 1px solid #e8e5df;
-  border-radius: 14px;
-  background: #fffdf9;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .illustrated-activity-zoom {
@@ -61,25 +61,6 @@
   width: 100%;
   height: auto;
   border-radius: inherit;
-}
-
-.illustrated-activity-zoom-icon {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #253044;
-}
-
-.illustrated-activity-images figcaption {
-  padding-top: 7px;
-  color: #64748b;
-  font-size: 0.8rem;
 }
 
 .illustrated-activity-modal {

@@ -609,9 +609,7 @@ function ActivityIllustrationLayout({ illustrations, children }) {
             aria-label={bilingualLabel(`Phóng to: ${title(image)}`, `Enlarge: ${title(image)}`)}
             onClick={() => setSelected(image)}>
             <ContentImage src={image.imageUrl} alt={title(image)} />
-            <span className="illustrated-activity-zoom-icon"><ZoomIn size={16} aria-hidden="true" /></span>
           </button>
-          {(image.captionVi || image.captionEn) && <figcaption>{title(image)}</figcaption>}
         </figure>)}
       </aside>
     </div>
@@ -798,39 +796,18 @@ function ActivityContent({ activity, lessonId, answer, setAnswer, busy, preview,
           )}
 
           {content.imageUrl && (
-            <div className="space-y-2 my-4">
+            <div className="my-4">
               <div
                 onClick={() => setZoomedImage(content.imageUrl)}
-                className="group relative rounded-2xl border border-[#E8E5DF]/80 overflow-hidden bg-gradient-to-b from-[#FFFDF9] to-[#FFF7E8] p-3 flex justify-center shadow-xs hover:shadow-md transition-all cursor-pointer max-w-3xl mx-auto"
+                className="relative overflow-hidden flex justify-center cursor-pointer max-w-3xl mx-auto"
                 title={bilingualLabel("Bấm để phóng to hình ảnh", "Click to enlarge image")}
               >
                 <ContentImage
-                  className="activity-content-image max-h-[500px] w-auto max-w-full object-contain rounded-xl group-hover:scale-[1.01] transition-transform"
+                  className="activity-content-image max-h-[500px] w-auto max-w-full object-contain rounded-xl"
                   src={content.imageUrl}
                   alt={content.captionVi || content.caption || content.captionEn || activity.titleVi || activity.title || bilingualLabel('Nội dung bài học', 'Lesson content')}
                 />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center pointer-events-none">
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 text-[#253044] text-xs font-bold px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1.5">
-                    <ZoomIn size={14} className="text-[#FF7A00]" />
-                    <span><BilingualText vi="Bấm để phóng to" en="Click to enlarge" /></span>
-                  </span>
-                </div>
               </div>
-              {(content.captionVi || content.caption || content.captionEn || content.sourcePage) && (
-                <div className="flex flex-wrap items-center justify-between text-xs text-[#64748B] px-1 max-w-3xl mx-auto">
-                  <span className="italic flex items-center gap-1.5">
-                    <BilingualText
-                      vi={content.captionVi || content.caption}
-                      en={content.captionEn}
-                    />
-                  </span>
-                  {content.sourcePage && (
-                    <span className="font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md text-[11px]">
-                      <BilingualText vi={`Trang giáo trình: ${content.sourcePage}`} en={`Textbook page: ${content.sourcePage}`} />
-                    </span>
-                  )}
-                </div>
-              )}
             </div>
           )}
 

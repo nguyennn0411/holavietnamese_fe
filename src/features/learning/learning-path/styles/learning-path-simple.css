@@ -782,7 +782,7 @@
    ========================================================================== */
 
 .learning-path-roadmap ol {
-  margin: 24px 0 0;
+  margin: 26px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -790,15 +790,15 @@
 .learning-path-roadmap li {
   position: relative;
   display: grid;
-  grid-template-columns: 40px 1fr;
-  gap: 16px;
-  min-height: 84px;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
 }
 
 .learning-path-roadmap li:not(:last-child)::after {
   content: '';
   position: absolute;
-  top: 40px;
+  top: 42px;
   bottom: 0;
   left: 20px;
   width: 2px;
@@ -808,8 +808,8 @@
 .learning-path-roadmap li > span {
   z-index: 1;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   place-items: center;
   border-radius: 50%;
   background: #FFFFFF;
@@ -843,21 +843,34 @@
 }
 
 .learning-path-roadmap li.is-locked {
-  opacity: 0.65;
+  opacity: 1;
 }
 
-.learning-path-roadmap li div {
-  padding: 2px 0 20px;
+.learning-path-roadmap li > div {
+  min-width: 0;
+  padding: 0 0 16px;
 }
 
 /* Hộp Bài học Roadmap */
 .learning-path-lesson-box {
-  padding: 14px 18px;
-  border: 1.5px solid #E8E5DF;
-  border-radius: 12px;
+  padding: 17px 20px;
+  border: 1px solid #E8E5DF;
+  border-radius: 14px;
   background: #FFFFFF !important;
-  box-shadow: 0 1px 3px rgba(67, 25, 20, 0.02);
+  box-shadow: 0 3px 12px rgba(37, 48, 68, 0.035);
   transition: all 0.2s ease;
+}
+
+.learning-path-roadmap li.is-in-progress .learning-path-lesson-box {
+  border-color: #FDBA74;
+  box-shadow: 0 5px 18px rgba(249, 115, 22, 0.1);
+}
+
+.learning-path-roadmap li.is-locked .learning-path-lesson-box {
+  border-style: dashed;
+  background: #FCFCFB !important;
+  box-shadow: none;
+  opacity: 0.72;
 }
 
 .learning-path-roadmap li a {
@@ -877,16 +890,24 @@
   display: block;
   margin-bottom: 3px;
   color: var(--text-secondary, #64748B);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
 }
 
 .learning-path-lesson-box strong {
   display: block;
-  margin-bottom: 4px;
-  font-size: 14px;
-  font-weight: 750;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 800;
   color: var(--text-primary, #253044);
+}
+
+.learning-path-lesson-box p {
+  margin: 0;
+  color: var(--text-secondary, #64748B);
+  font-size: 12px;
+  line-height: 1.65;
 }
 
 /* Hộp Cột mốc (Milestone Checkpoint) */
@@ -903,11 +924,11 @@
 }
 
 .learning-path-milestone-box {
-  padding: 18px 22px;
-  border: 2px solid #FDE68A;
+  padding: 18px 20px;
+  border: 1px solid #F6C56F;
   border-radius: 14px;
-  background: linear-gradient(135deg, #FFFDF7 0%, #FFFBEB 100%) !important;
-  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.08);
+  background: linear-gradient(135deg, #FFFCF5 0%, #FFF8E8 100%) !important;
+  box-shadow: 0 4px 16px rgba(180, 83, 9, 0.07);
   transition: all 0.2s ease;
 }
 
@@ -954,11 +975,14 @@
   margin-bottom: 4px;
   font-size: 15px;
   font-weight: 800;
-  color: #78350F;
+  color: var(--text-primary, #253044);
 }
 
 .learning-path-milestone-box p {
-  color: #92400E !important;
+  margin: 0;
+  color: var(--text-secondary, #64748B) !important;
+  font-size: 12px;
+  line-height: 1.65;
 }
 
 .learning-path-milestone-cta {
