@@ -200,7 +200,7 @@ export function RoleplaySessionPage() {
 
   if (!scenario) return null;
 
-  const suggestions = aiRoleplayService.getSuggestions(id, session?.messages?.length || 0);
+  const suggestions = aiRoleplayService.getSuggestions(id, session?.messages?.length || 0, session?.completedTasks);
   const totalTasks = scenario.objectives?.length || 1;
   const completedCount = session?.completedTasks?.length || 0;
   const progressPercent = Math.round((completedCount / totalTasks) * 100);
@@ -676,8 +676,8 @@ export function RoleplaySessionPage() {
               </strong>.
               <p className="mt-1.5 text-slate-600 font-normal">
                 <BilingualText
-                  vi={'Hãy xưng hô tự nhiên và dùng kính ngữ lịch sự như "Dạ", "ạ", "cho em hỏi" để ghi điểm tối đa nhé!'}
-                  en={'Use natural address terms and polite honorifics like "Dạ", "ạ", "cho em hỏi" to maximize your score!'}
+                  vi={scenario.learnerRole?.pronounGuideVi || 'Hãy giữ nhất quán cặp đại từ xưng hô phù hợp với vai diễn và thêm "dạ", "ạ", "nhé" tự nhiên như giao tiếp đời thường!'}
+                  en={scenario.learnerRole?.pronounGuideEn || 'Keep your address terms consistent with the role relationship and use natural spoken particles like "dạ", "ạ", "nhé"!'}
                 />
               </p>
             </div>
