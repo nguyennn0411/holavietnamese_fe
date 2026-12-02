@@ -42,3 +42,21 @@ test('AI Scenarios follow the Content Creator authoring -> Admin review workflow
   assert.match(builderPage, /handleAdminDecision\(['"]REJECT['"]\)/);
   assert.match(builderPage, /disabled=\{busy \|\| !reviewNoteInput\.trim\(\)\}/);
 });
+
+test('AI Scenarios support Excel workbook template, validate, and import like Courses', () => {
+  const service = read('src/features/ai/api/adminCultureAiService.js');
+  const listPage = read('src/features/ai/admin/AdminAiScenariosPage.jsx');
+  const builderPage = read('src/features/ai/admin/AdminScenarioBuilderPage.jsx');
+  const panel = read('src/features/ai/admin/AiScenarioWorkbookPanel.jsx');
+
+  assert.match(service, /\/workbook\/template/);
+  assert.match(service, /\/workbook\/validate/);
+  assert.match(service, /\/workbook\/import/);
+
+  assert.match(listPage, /\/content\/ai-scenarios\/new\?mode=import/);
+  assert.match(builderPage, /AiScenarioWorkbookPanel/);
+  assert.match(builderPage, /activeTab === ['"]import['"]/);
+  assert.match(panel, /scenarioWorkbookTemplate/);
+  assert.match(panel, /scenarioWorkbookValidate/);
+  assert.match(panel, /scenarioWorkbookImport/);
+});

@@ -204,7 +204,7 @@ export function ScenarioListPage() {
                     alt={isVi ? (sc.titleVi || sc.title) : (sc.titleEn || sc.title)}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
                   {/* Destination Tag */}
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#253044] border border-[#E8E5DF] text-[11px] font-bold shadow-xs">
@@ -219,10 +219,10 @@ export function ScenarioListPage() {
 
                   {/* Title Overlay in Photo */}
                   <div className="absolute bottom-3 inset-x-3 text-white">
-                    <span className="text-[10px] font-black uppercase text-[#FFCD00] tracking-wider block">
+                    <span className="text-[10px] font-black uppercase text-[#FFCD00] tracking-wider block truncate">
                       {isVi ? (sc.topicLabelVi || sc.topicLabel) : (sc.topicLabelEn || sc.topicLabel)} • {isVi ? (sc.durationVi || sc.duration) : (sc.durationEn || sc.duration)}
                     </span>
-                    <h3 className="text-base sm:text-lg font-black truncate drop-shadow-sm mt-0.5">
+                    <h3 className="!text-white text-base sm:text-lg font-black truncate drop-shadow-sm mt-0.5">
                       <BilingualText vi={sc.titleVi || sc.title} en={sc.titleEn || sc.title} />
                     </h3>
                   </div>
@@ -236,23 +236,31 @@ export function ScenarioListPage() {
                     </p>
 
                     {/* Role Play Snapshot Box */}
-                    <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E8E5DF]/70 space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#FF7A00] font-bold flex items-center gap-1">
-                          <span>AI:</span>
-                          <span className="text-[#253044]">{sc.aiRole.name}</span>
+                    <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E8E5DF]/70 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span className="text-[#FF7A00] font-bold flex items-center gap-1 shrink-0 max-w-[55%]">
+                          <span className="shrink-0">AI:</span>
+                          <span className="text-[#253044] truncate">{sc.aiRole.name}</span>
                         </span>
-                        <span className="text-[10px] text-[#64748B] italic">
+                        <span
+                          className="text-[11px] text-[#64748B] italic truncate min-w-0 text-right"
+                          title={isVi ? (sc.aiRole?.roleVi || sc.aiRole?.role) : (sc.aiRole?.roleEn || sc.aiRole?.role)}
+                        >
                           ({isVi ? (sc.aiRole?.roleVi || sc.aiRole?.role) : (sc.aiRole?.roleEn || sc.aiRole?.role)})
                         </span>
                       </div>
-                      <div className="flex items-center justify-between pt-1 border-t border-[#E8E5DF]/40">
-                        <span className="text-[#253044] font-bold flex items-center gap-1">
-                          <span><BilingualText vi="Bạn:" en="You:" /></span>
-                          <span>{isVi ? (sc.learnerRole?.roleVi || sc.learnerRole?.role) : (sc.learnerRole?.roleEn || sc.learnerRole?.role)}</span>
+                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E8E5DF]/40 min-w-0">
+                        <span className="text-[#253044] font-bold flex items-center gap-1 min-w-0 flex-1">
+                          <span className="shrink-0"><BilingualText vi="Bạn:" en="You:" /></span>
+                          <span
+                            className="truncate"
+                            title={isVi ? (sc.learnerRole?.roleVi || sc.learnerRole?.role) : (sc.learnerRole?.roleEn || sc.learnerRole?.role)}
+                          >
+                            {isVi ? (sc.learnerRole?.roleVi || sc.learnerRole?.role) : (sc.learnerRole?.roleEn || sc.learnerRole?.role)}
+                          </span>
                         </span>
-                        <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1">
-                          <Target size={11} />
+                        <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1 shrink-0 whitespace-nowrap">
+                          <Target size={11} className="shrink-0" />
                           <span>{sc.objectives.length} <BilingualText vi="nhiệm vụ" en="tasks" /></span>
                         </span>
                       </div>

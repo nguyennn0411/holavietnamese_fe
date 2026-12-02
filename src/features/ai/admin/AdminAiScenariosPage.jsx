@@ -363,6 +363,13 @@ export function AdminAiScenariosPage() {
         {canCreate && (
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             <Link
+              to="/content/ai-scenarios/new?mode=import"
+              className="button secondary"
+              style={{ fontSize: '13px', minHeight: '40px', height: '40px', padding: '0 16px' }}
+            >
+              <span>{label('Import từ Excel', 'Import from Excel')}</span>
+            </Link>
+            <Link
               to="/content/ai-scenarios/new"
               className="button"
               style={{ fontSize: '13px', minHeight: '40px', height: '40px', padding: '0 16px' }}

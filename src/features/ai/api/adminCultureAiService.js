@@ -687,6 +687,22 @@ export const adminCultureAiService = {
     return newSettings;
   },
 
+  async scenarioWorkbookTemplate() {
+    return axiosClient.get(aiScenarioManagementPath('/workbook/template'), { responseType: 'blob' });
+  },
+
+  async scenarioWorkbookValidate(file) {
+    const form = new FormData();
+    form.append('file', file);
+    return axiosClient.post(aiScenarioManagementPath('/workbook/validate'), form);
+  },
+
+  async scenarioWorkbookImport(file) {
+    const form = new FormData();
+    form.append('file', file);
+    return axiosClient.post(aiScenarioManagementPath('/workbook/import'), form);
+  },
+
   // --- AI USAGE STATS ---
   getUsageStats() {
     return {

@@ -1,9 +1,11 @@
 import { BilingualText, vietnameseLabel, bilingualLabel, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
-import { AlertCircle, CheckCircle2, Clock, Globe, Send, ShieldCheck } from 'lucide-react';
+import { AiScenarioWorkbookPanel } from '@/features/ai/admin/AiScenarioWorkbookPanel';
+import { HolaSelect } from '@/shared/components/common/HolaSelect';
+import { AlertCircle, CheckCircle2, Clock, FileSpreadsheet, FileText, Globe, Play, Save, Send, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function AdminScenarioBuilderPage() {
@@ -11,6 +13,7 @@ export function AdminScenarioBuilderPage() {
   const label = useBilingualLabel();
   const { isAdmin, isContentCreator, user } = useAuth();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const isNew = !id || id === 'new';
   const basePath = isAdmin ? '/admin/ai-scenarios' : '/content/ai-scenarios';
@@ -58,7 +61,7 @@ export function AdminScenarioBuilderPage() {
 
   const [busy, setBusy] = useState(false);
   const [reviewNoteInput, setReviewNoteInput] = useState('');
-  const [activeTab, setActiveTab] = useState('builder');
+  const [activeTab, setActiveTab] = useState(() => (isNew && searchParams.get('mode') === 'import' ? 'import' : 'builder'));
   const [simMessages, setSimMessages] = useState([]);
   const [simInput, setSimInput] = useState('');
 
@@ -254,38 +257,75 @@ export function AdminScenarioBuilderPage() {
           </h1>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={`button ${activeTab === 'builder' ? '' : 'secondary'}`}
-            onClick={() => setActiveTab('builder')}
-            style={{ fontSize: '13px' }}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div
+            role="tablist"
+            aria-label={label('Chế độ thiết kế kịch bản', 'Scenario studio mode')}
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#f4f1ec] border border-[#e6dfd5]"
           >
-            <BilingualText vi="Nội dung kịch bản" en="Scenario content" />
-          </button>
-          <button
-            type="button"
-            className={`button ${activeTab === 'simulation' ? '' : 'secondary'}`}
-            onClick={() => setActiveTab('simulation')}
-            style={{ fontSize: '13px' }}
-          >
-            <BilingualText vi="Thử nghiệm giả lập" en="Simulation test" />
-          </button>
-          {canEdit && (
+            {isNew && canEdit && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'import'}
+                className={`!min-h-0 !min-w-0 h-9 px-3.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer !border-0 ${
+                  activeTab === 'import'
+                    ? '!bg-[#EA580C] !text-white shadow-sm'
+                    : '!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-white/60'
+                }`}
+                onClick={() => setActiveTab('import')}
+              >
+                <FileSpreadsheet size={15} />
+                <BilingualText vi="Import từ Excel" en="Import from Excel" />
+              </button>
+            )}
             <button
               type="button"
-              className="button secondary"
+              role="tab"
+              aria-selected={activeTab === 'builder'}
+              className={`!min-h-0 !min-w-0 h-9 px-3.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer !border-0 ${
+                activeTab === 'builder'
+                  ? '!bg-[#EA580C] !text-white shadow-sm'
+                  : '!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-white/60'
+              }`}
+              onClick={() => setActiveTab('builder')}
+            >
+              <FileText size={15} />
+              <BilingualText vi="Nội dung kịch bản" en="Scenario content" />
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'simulation'}
+              className={`!min-h-0 !min-w-0 h-9 px-3.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer !border-0 ${
+                activeTab === 'simulation'
+                  ? '!bg-[#EA580C] !text-white shadow-sm'
+                  : '!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-white/60'
+              }`}
+              onClick={() => setActiveTab('simulation')}
+            >
+              <Play size={14} />
+              <BilingualText vi="Thử nghiệm giả lập" en="Simulation test" />
+            </button>
+          </div>
+
+          {canEdit && activeTab !== 'import' && (
+            <button
+              type="button"
+              className="button secondary !min-h-0 h-10 px-4 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5"
               disabled={busy}
               onClick={handleSaveDraft}
-              style={{ fontSize: '13px' }}
             >
+              <Save size={15} />
               <BilingualText vi={busy ? 'Đang lưu...' : 'Lưu bản nháp'} en={busy ? 'Saving...' : 'Save draft'} />
             </button>
           )}
         </div>
       </div>
 
-      {activeTab === 'builder' ? (
+      {activeTab === 'import' && isNew && canEdit ? (
+        <AiScenarioWorkbookPanel basePath={basePath} busy={busy} onBusyChange={setBusy} />
+      ) : activeTab === 'builder' ? (
         <form onSubmit={handleSaveDraft}>
           <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 1.2fr', gap: '24px', alignItems: 'start' }}>
             {/* Left Column: Authoring fields (read-only when !canEdit) */}
@@ -389,7 +429,7 @@ export function AdminScenarioBuilderPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-ink)' }}><BilingualText>{"Gợi ý câu trả lời mẫu cho học viên:"}</BilingualText></span>
                     {canEdit && (
-                      <button type="button" className="button secondary" onClick={handleAddHint} style={{ fontSize: '11px', padding: '4px 8px' }}><BilingualText>{"+ Thêm gợi ý"}</BilingualText></button>
+                      <button type="button" className="button secondary !min-h-0 !min-w-0 rounded-lg" onClick={handleAddHint} style={{ fontSize: '12px', padding: '5px 10px' }}><BilingualText>{"+ Thêm gợi ý"}</BilingualText></button>
                     )}
                   </div>
                   {formData.sampleHints.map((hint, idx) => (
@@ -415,7 +455,7 @@ export function AdminScenarioBuilderPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--color-ink)' }}><BilingualText>{"4. Danh sách nhiệm vụ"}</BilingualText></h3>
                   {canEdit && (
-                    <button type="button" className="button secondary" onClick={handleAddObjective} style={{ fontSize: '11px', padding: '4px 10px' }}><BilingualText>{"+ Thêm nhiệm vụ"}</BilingualText></button>
+                    <button type="button" className="button secondary !min-h-0 !min-w-0 rounded-lg" onClick={handleAddObjective} style={{ fontSize: '12px', padding: '5px 10px' }}><BilingualText>{"+ Thêm nhiệm vụ"}</BilingualText></button>
                   )}
                 </div>
 
@@ -450,7 +490,7 @@ export function AdminScenarioBuilderPage() {
             {/* Right Column: Review Workflow Card + Classification + End Conditions */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* Review & Approval Workflow Card (matching CourseStudio) */}
-              <div className="admin-card" style={{ border: canReview ? '1.5px solid #93c5fd' : undefined }}>
+              <div className="admin-card" style={{ border: canReview ? '1.5px solid #fed7aa' : undefined }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
                   <ShieldCheck size={18} style={{ color: 'var(--color-red-hover)' }} />
                   <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--color-ink)' }}>
@@ -458,9 +498,22 @@ export function AdminScenarioBuilderPage() {
                   </h3>
                 </div>
 
-                <div style={{ marginBottom: '12px', fontSize: '13px', color: 'var(--color-forest)' }}>
-                  <BilingualText vi="Trạng thái hiện tại: " en="Current status: " />
-                  <strong>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', fontSize: '13px', color: 'var(--color-muted)' }}>
+                  <span><BilingualText vi="Trạng thái hiện tại:" en="Current status:" /></span>
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold"
+                    style={
+                      formData.status === 'ACTIVE'
+                        ? { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' }
+                        : formData.status === 'REVIEW'
+                          ? { background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe' }
+                          : formData.status === 'REJECTED'
+                            ? { background: '#fee2e2', color: '#b91c1c', border: '1px solid #fecaca' }
+                            : formData.status === 'ARCHIVED'
+                              ? { background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1' }
+                              : { background: '#fef3c7', color: '#b45309', border: '1px solid #fde68a' }
+                    }
+                  >
                     {formData.status === 'ACTIVE'
                       ? label('Đã xuất bản (ACTIVE)', 'Published (ACTIVE)')
                       : formData.status === 'REVIEW'
@@ -470,7 +523,7 @@ export function AdminScenarioBuilderPage() {
                           : formData.status === 'ARCHIVED'
                             ? label('Lưu trữ (ARCHIVED)', 'Archived (ARCHIVED)')
                             : label('Bản nháp (DRAFT)', 'Draft (DRAFT)')}
-                  </strong>
+                  </span>
                 </div>
 
                 {formData.reviewNote && (
@@ -497,13 +550,15 @@ export function AdminScenarioBuilderPage() {
                 {canEdit && (
                   <div>
                     {readinessIssues.length > 0 ? (
-                      <ul style={{ margin: '0 0 14px', paddingLeft: '18px', fontSize: '12.5px', color: '#b45309' }}>
-                        {readinessIssues.map((issue, idx) => (
-                          <li key={idx} style={{ marginBottom: '4px' }}>{issue}</li>
-                        ))}
-                      </ul>
+                      <div style={{ padding: '10px 12px', borderRadius: '10px', background: '#fffbeb', border: '1px solid #fde68a', marginBottom: '14px' }}>
+                        <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: '#b45309' }}>
+                          {readinessIssues.map((issue, idx) => (
+                            <li key={idx} style={{ marginBottom: idx === readinessIssues.length - 1 ? 0 : '4px' }}>{issue}</li>
+                          ))}
+                        </ul>
+                      </div>
                     ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 12px', borderRadius: '8px', background: '#ecfdf5', color: '#047857', fontSize: '12.5px', fontWeight: 600, marginBottom: '14px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 12px', borderRadius: '10px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#047857', fontSize: '12.5px', fontWeight: 600, marginBottom: '14px' }}>
                         <CheckCircle2 size={16} />
                         <BilingualText vi="Kịch bản đã đủ điều kiện gửi Admin kiểm duyệt." en="Scenario is ready to submit for Admin review." />
                       </div>
@@ -511,10 +566,10 @@ export function AdminScenarioBuilderPage() {
 
                     <button
                       type="button"
-                      className="button"
+                      className="button !min-h-0 h-10 rounded-xl"
                       disabled={busy || !isReadyToSubmit}
                       onClick={handleSaveAndSubmit}
-                      style={{ width: '100%', justifyContent: 'center', fontSize: '13px' }}
+                      style={{ width: '100%', justifyContent: 'center', fontSize: '13px', fontWeight: 700 }}
                     >
                       <Send size={15} />
                       <BilingualText vi={busy ? 'Đang gửi...' : 'Gửi kiểm duyệt'} en={busy ? 'Submitting...' : 'Submit for review'} />
@@ -551,20 +606,20 @@ export function AdminScenarioBuilderPage() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
                       <button
                         type="button"
-                        className="button"
+                        className="button !min-h-0 h-10 rounded-xl"
                         disabled={busy || !isReadyToSubmit}
                         onClick={() => handleAdminDecision('APPROVE')}
-                        style={{ width: '100%', justifyContent: 'center', background: '#15803d', borderColor: '#15803d', fontSize: '13px' }}
+                        style={{ width: '100%', justifyContent: 'center', fontSize: '13px', fontWeight: 700 }}
                       >
                         <Globe size={15} />
                         <BilingualText vi="Phê duyệt & xuất bản" en="Approve & publish" />
                       </button>
                       <button
                         type="button"
-                        className="button secondary"
+                        className="button secondary !min-h-0 h-10 rounded-xl"
                         disabled={busy || !reviewNoteInput.trim()}
                         onClick={() => handleAdminDecision('REJECT')}
-                        style={{ width: '100%', justifyContent: 'center', color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2', fontSize: '13px' }}
+                        style={{ width: '100%', justifyContent: 'center', color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2', fontSize: '13px', fontWeight: 600 }}
                       >
                         <BilingualText vi="Yêu cầu chỉnh sửa" en="Request revisions" />
                       </button>
@@ -586,41 +641,76 @@ export function AdminScenarioBuilderPage() {
                 <div className="admin-card">
                   <h3 style={{ margin: '0 0 14px', fontSize: '16px', color: 'var(--color-ink)' }}><BilingualText>{"Phân loại kịch bản"}</BilingualText></h3>
 
-                  <label><BilingualText>{"Trình độ (CEFR):"}</BilingualText><select value={formData.level} onChange={e => setFormData({ ...formData, level: e.target.value })}>
-                      <option value="A1">{vietnameseLabel("A1 - Sơ cấp 1")}</option>
-                      <option value="A2">{vietnameseLabel("A2 - Sơ cấp 2")}</option>
-                      <option value="B1">{vietnameseLabel("B1 - Trung cấp 1")}</option>
-                      <option value="B2">{vietnameseLabel("B2 - Trung cấp 2")}</option>
-                      <option value="C1">{vietnameseLabel("C1 - Nâng cao")}</option>
-                    </select>
-                  </label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <div>
+                      <span style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: 'var(--color-ink)', marginBottom: '6px' }}>
+                        <BilingualText>{"Trình độ (CEFR):"}</BilingualText>
+                      </span>
+                      <HolaSelect
+                        fullWidth
+                        align="left"
+                        disabled={!canEdit || busy}
+                        value={formData.level}
+                        onChange={val => setFormData({ ...formData, level: val })}
+                        options={[
+                          { value: 'A1', label: vietnameseLabel('A1 - Sơ cấp 1') },
+                          { value: 'A2', label: vietnameseLabel('A2 - Sơ cấp 2') },
+                          { value: 'B1', label: vietnameseLabel('B1 - Trung cấp 1') },
+                          { value: 'B2', label: vietnameseLabel('B2 - Trung cấp 2') },
+                          { value: 'C1', label: vietnameseLabel('C1 - Nâng cao') },
+                        ]}
+                      />
+                    </div>
 
-                  <label style={{ marginTop: '12px' }}><BilingualText>{"Chủ đề kịch bản:"}</BilingualText><select value={formData.topic} onChange={e => setFormData({ ...formData, topic: e.target.value })}>
-                      <option value="dining">{vietnameseLabel("Ẩm thực & Quán xá")}</option>
-                      <option value="shopping">{vietnameseLabel("Mua sắm & Mặc cả")}</option>
-                      <option value="travel">{vietnameseLabel("Di chuyển & Du lịch")}</option>
-                      <option value="hospitality">{vietnameseLabel("Khách sạn & Nghỉ dưỡng")}</option>
-                      <option value="social">{vietnameseLabel("Gia đình & Bạn bè")}</option>
-                      <option value="work">{vietnameseLabel("Giao tiếp công sở")}</option>
-                    </select>
-                  </label>
+                    <div>
+                      <span style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: 'var(--color-ink)', marginBottom: '6px' }}>
+                        <BilingualText>{"Chủ đề kịch bản:"}</BilingualText>
+                      </span>
+                      <HolaSelect
+                        fullWidth
+                        align="left"
+                        disabled={!canEdit || busy}
+                        value={formData.topic}
+                        onChange={val => setFormData({ ...formData, topic: val })}
+                        options={[
+                          { value: 'dining', label: vietnameseLabel('Ẩm thực & Quán xá') },
+                          { value: 'shopping', label: vietnameseLabel('Mua sắm & Mặc cả') },
+                          { value: 'travel', label: vietnameseLabel('Di chuyển & Du lịch') },
+                          { value: 'hospitality', label: vietnameseLabel('Khách sạn & Nghỉ dưỡng') },
+                          { value: 'social', label: vietnameseLabel('Gia đình & Bạn bè') },
+                          { value: 'work', label: vietnameseLabel('Giao tiếp công sở') },
+                        ]}
+                      />
+                    </div>
 
-                  <label style={{ marginTop: '12px' }}><BilingualText>{"Độ khó hiển thị:"}</BilingualText><select value={formData.difficulty || 'Dễ'} onChange={e => setFormData({ ...formData, difficulty: e.target.value })}>
-                      <option value="Dễ">{vietnameseLabel("Dễ")}</option>
-                      <option value="Dễ - Trung bình">{vietnameseLabel("Dễ - Trung bình")}</option>
-                      <option value="Trung bình">{vietnameseLabel("Trung bình")}</option>
-                      <option value="Nâng cao">{vietnameseLabel("Nâng cao")}</option>
-                      <option value="Thử thách">{vietnameseLabel("Thử thách")}</option>
-                    </select>
-                  </label>
+                    <div>
+                      <span style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: 'var(--color-ink)', marginBottom: '6px' }}>
+                        <BilingualText>{"Độ khó hiển thị:"}</BilingualText>
+                      </span>
+                      <HolaSelect
+                        fullWidth
+                        align="left"
+                        disabled={!canEdit || busy}
+                        value={formData.difficulty || 'Dễ'}
+                        onChange={val => setFormData({ ...formData, difficulty: val })}
+                        options={[
+                          { value: 'Dễ', label: vietnameseLabel('Dễ') },
+                          { value: 'Dễ - Trung bình', label: vietnameseLabel('Dễ - Trung bình') },
+                          { value: 'Trung bình', label: vietnameseLabel('Trung bình') },
+                          { value: 'Nâng cao', label: vietnameseLabel('Nâng cao') },
+                          { value: 'Thử thách', label: vietnameseLabel('Thử thách') },
+                        ]}
+                      />
+                    </div>
 
-                  <label style={{ marginTop: '12px' }}><BilingualText>{"Địa điểm bối cảnh:"}</BilingualText><input
-                      type="text"
-                      value={formData.destination}
-                      onChange={e => setFormData({ ...formData, destination: e.target.value })}
-                      placeholder={vietnameseLabel("Hà Nội, Sài Gòn, Đà Nẵng...")}
-                    />
-                  </label>
+                    <label><BilingualText>{"Địa điểm bối cảnh:"}</BilingualText><input
+                        type="text"
+                        value={formData.destination}
+                        onChange={e => setFormData({ ...formData, destination: e.target.value })}
+                        placeholder={vietnameseLabel("Hà Nội, Sài Gòn, Đà Nẵng...")}
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 <div className="admin-card">
