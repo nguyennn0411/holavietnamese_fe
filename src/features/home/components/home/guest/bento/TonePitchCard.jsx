@@ -13,7 +13,8 @@ import { TONE_LIST } from '@/features/home/components/home/data/homeData';
  * Bento 1: Tone Pitch Curves Visualizer Card
  */
 export function TonePitchCard() {
-  const [activeTone, setActiveTone] = useState('HOI');
+  const [activeTone, setActiveTone] = useState(null);
+  const selectedTone = activeTone ? VIETNAMESE_TONES[activeTone] : null;
 
   const handlePlayTone = (tId) => {
     setActiveTone(tId);
@@ -71,14 +72,34 @@ export function TonePitchCard() {
 
       {/* Live ToneCurveGraph Component Embedded Directly */}
       <div className="w-full">
-        <ToneCurveGraph
-          tone={VIETNAMESE_TONES[activeTone]}
-          interactive={true}
-          onPlay={() => {
-            const item = TONE_LIST.find((x) => x.id === activeTone);
-            if (item) speakVietnamese(item.word);
-          }}
-        />
+        {selectedTone ? (
+          <ToneCurveGraph
+            tone={selectedTone}
+            interactive={true}
+            onPlay={() => {
+              const item = TONE_LIST.find((x) => x.id === activeTone);
+              if (item) speakVietnamese(item.word);
+            }}
+          />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-[#E8E5DF] bg-[#FFFCF7] px-4 py-10 text-center flex flex-col items-center justify-center gap-2">
+            <span className="w-10 h-10 rounded-full bg-[#FFF0DC] text-[#EA580C] flex items-center justify-center">
+              <Volume2 className="w-5 h-5" strokeWidth={2.2} />
+            </span>
+            <p className="text-sm font-bold text-[#253044] m-0">
+              <BilingualText
+                vi="Chọn một thanh điệu phía trên để bắt đầu"
+                en="Select a tone above to get started"
+              />
+            </p>
+            <p className="text-xs text-[#64748B] m-0">
+              <BilingualText
+                vi="Đồ thị cao độ và âm thanh mẫu sẽ hiển thị ngay khi bạn bấm chọn."
+                en="The pitch contour and sample audio will appear once you choose a tone."
+              />
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Tone Details Ribbon */}
@@ -86,7 +107,17 @@ export function TonePitchCard() {
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C]" />
           <span>
-            <BilingualText vi="Mẹo nhớ:" en="Memory tip:" /> <strong className="text-[#253044]">{VIETNAMESE_TONES[activeTone]?.mnemonicTip}</strong>
+            {selectedTone ? (
+              <>
+                <BilingualText vi="Mẹo nhớ:" en="Memory tip:" />{' '}
+                <strong className="text-[#253044]">{selectedTone.mnemonicTip}</strong>
+              </>
+            ) : (
+              <BilingualText
+                vi="Bấm vào từng thanh điệu để xem mẹo ghi nhớ nhanh."
+                en="Click any tone to view its quick memory tip."
+              />
+            )}
           </span>
         </div>
         <Link

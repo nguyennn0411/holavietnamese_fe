@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { aiRoleplayService, evaluateObjectives, SCENARIOS } from '../src/features/ai/api/aiRoleplayService.js';
 
 function createMemoryStorage() {
@@ -76,12 +77,15 @@ test('objectives only complete when matching keywords are mentioned and never ju
   );
   assert.deepEqual(res4.session.completedTasks, ['task-1', 'task-2', 'task-3']);
 
-  // Mentioning QR / payment completes task-4
+  // Mentioning QR / payment completes task-4 and shows numeric/masked account xxxxxxxxx1234 (never license plate)
   const res5 = await aiRoleplayService.sendRoleplayMessage(
     'bat-xe-om-cong-nghe',
     'Tới nơi rồi, chú cho cháu quét mã QR thanh toán nhé',
   );
   assert.deepEqual(res5.session.completedTasks, ['task-1', 'task-2', 'task-3', 'task-4']);
+  assert.match(res5.aiMsg.text, /xxxxxxxxx1234/);
+  assert.doesNotMatch(res5.aiMsg.text, /29-B1/);
+  assert.match(res2.aiMsg.text, /^Ừ,/);
 
   // Stale localStorage sessions with premature 4/4 completion are repaired from actual user messages
   aiRoleplayService.saveRoleplaySession('bat-xe-om-cong-nghe', {
@@ -97,5 +101,24 @@ test('objectives only complete when matching keywords are mentioned and never ju
   const repaired = aiRoleplayService.getRoleplaySession('bat-xe-om-cong-nghe');
   assert.deepEqual(repaired.completedTasks, ['task-1', 'task-3']);
   assert.equal(repaired.completionReported, false);
+});
+
+test('RoleplayResultPage shows visible sonner popup toast, prevents duplicate saves, and sends note field', async () => {
+  const source = await fs.readFile(
+    new URL('../src/features/ai/pages/roleplay/RoleplayResultPage.jsx', import.meta.url),
+    'utf8',
+  );
+  const heritageCss = await fs.readFile(
+    new URL('../src/styles/heritage.css', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(source, /import\s*\{\s*toast\s*\}\s*from\s*['"]sonner['"]/);
+  assert.match(source, /toast\.success\(/);
+  assert.match(source, /toast\.info\(/);
+  assert.match(source, /note:\s*`Biểu thức Roleplay:/);
+  assert.doesNotMatch(source, /notes:\s*`Biểu thức Roleplay:/);
+  assert.match(source, /Đã lưu/);
+  assert.doesNotMatch(heritageCss, /\.ui-notice,\.auth-message,\.p4-toast/);
 });
 

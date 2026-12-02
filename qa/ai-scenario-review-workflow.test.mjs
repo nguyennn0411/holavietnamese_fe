@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+test('AI Scenarios follow the Content Creator authoring -> Admin review workflow like Courses', () => {
+  const routes = read('src/constants/routes.js');
+  const adminRoute = read('src/shared/components/common/AdminRoute.jsx');
+  const layout = read('src/shared/layouts/AdminLayout.jsx');
+  const router = read('src/app/router/AppRouter.jsx');
+  const service = read('src/features/ai/api/adminCultureAiService.js');
+  const listPage = read('src/features/ai/admin/AdminAiScenariosPage.jsx');
+  const builderPage = read('src/features/ai/admin/AdminScenarioBuilderPage.jsx');
+
+  // Routes, navigation & role path separation (/content/ai-scenarios vs /admin/ai-scenarios)
+  assert.match(routes, /CONTENT_AI_SCENARIOS:\s*['"]\/content\/ai-scenarios['"]/);
+  assert.match(adminRoute, /['"]\/content\/ai-scenarios['"]/);
+  assert.match(adminRoute, /['"]\/admin\/ai-scenarios['"]/);
+  assert.match(layout, /to === ROUTES\.ADMIN_AI_SCENARIOS\) finalTo = ROUTES\.CONTENT_AI_SCENARIOS/);
+  assert.match(router, /path=\{ROUTES\.CONTENT_AI_SCENARIOS\}/);
+  assert.match(router, /path=\{ROUTES\.CONTENT_AI_SCENARIO_NEW\}/);
+  assert.match(router, /path=\{ROUTES\.CONTENT_AI_SCENARIO_BUILDER\}/);
+
+  // Management API endpoints route by role and expose submit + review
+  assert.match(service, /managementApiPath\(`\/ai\/scenarios\$\{suffix\}`\)/);
+  assert.match(service, /\/submit`\)/);
+  assert.match(service, /\/review`/);
+
+  // Only Content Creator sees "+ Create new scenario" and "Submit"; Admin sees review queue & Approve/Reject
+  assert.match(listPage, /const canCreate = isContentCreator && !isAdmin/);
+  assert.match(listPage, /to="\/content\/ai-scenarios\/new"/);
+  assert.match(listPage, /submitScenarioRecord\(sc\.id\)/);
+  assert.match(listPage, /reviewScenarioRecord\(sc\.id,\s*['"]APPROVE['"]/);
+  assert.match(listPage, /Chờ Admin duyệt/);
+  assert.match(listPage, /Cần chỉnh sửa/);
+
+  // Scenario Builder locks editing for Admin and requires rejection note on REJECT
+  assert.match(builderPage, /const canEdit = isContentCreator && !isAdmin/);
+  assert.match(builderPage, /const canReview = isAdmin && !isNew && formData\.status === ['"]REVIEW['"]/);
+  assert.match(builderPage, /handleAdminDecision\(['"]APPROVE['"]\)/);
+  assert.match(builderPage, /handleAdminDecision\(['"]REJECT['"]\)/);
+  assert.match(builderPage, /disabled=\{busy \|\| !reviewNoteInput\.trim\(\)\}/);
+});

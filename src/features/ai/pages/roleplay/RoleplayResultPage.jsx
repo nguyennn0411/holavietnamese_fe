@@ -1,11 +1,14 @@
 import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/shared/components/common/Ui';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { aiRoleplayService } from '@/features/ai/api/aiRoleplayService';
 import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
 import axiosClient from '@/shared/api/axiosClient';
+
+const normalizePhraseKey = (text) => String(text || '').trim().toLowerCase();
 
 export function RoleplayResultPage() {
   const { id } = useParams();
@@ -14,7 +17,9 @@ export function RoleplayResultPage() {
   const bLabel = useBilingualLabel();
   const navigate = useNavigate();
   const [result, setResult] = useState(() => aiRoleplayService.getResult(id));
-  const [toastMessage, setToastMessage] = useState('');
+  const [savingPhrases, setSavingPhrases] = useState(() => new Set());
+  const [savedPhrases, setSavedPhrases] = useState(() => new Set());
+  const savingRef = useRef(new Set());
 
   useEffect(() => {
     let isCurrent = true;
@@ -30,6 +35,20 @@ export function RoleplayResultPage() {
       }
 
       if (localStorage.getItem('token')) {
+        vocabularyService.list()
+          .then(entries => {
+            if (!isCurrent || !Array.isArray(entries)) return;
+            setSavedPhrases(prev => {
+              const next = new Set(prev);
+              entries.forEach(entry => {
+                const key = normalizePhraseKey(entry?.word);
+                if (key) next.add(key);
+              });
+              return next;
+            });
+          })
+          .catch(() => {});
+
         axiosClient.get(`/api/ai/sessions/${id}`)
           .then(res => {
             if (!isCurrent) return;
@@ -56,21 +75,52 @@ export function RoleplayResultPage() {
     return () => { isCurrent = false; };
   }, [id]);
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3500);
-  };
-
   const handleSaveExpression = async (item) => {
+    const phrase = String(item?.phrase || '').trim();
+    const key = normalizePhraseKey(phrase);
+    if (!key || savingRef.current.has(key)) return;
+
+    if (savedPhrases.has(key)) {
+      toast.info(bilingualLabel(
+        `"${phrase}" đã có trong Sổ từ vựng cá nhân của bạn rồi.`,
+        `"${phrase}" is already in your Vocabulary Notebook.`,
+      ));
+      return;
+    }
+
+    savingRef.current.add(key);
+    setSavingPhrases(prev => new Set(prev).add(key));
     try {
       await vocabularyService.add({
-        word: item.phrase,
+        word: phrase,
         meaning: item.meaning,
-        notes: `Biểu thức Roleplay: ${result.scenarioTitle}`,
+        note: `Biểu thức Roleplay: ${result.scenarioTitle}`,
       });
-      showToast(`Đã lưu "${item.phrase}" vào Sổ từ vựng!`);
+      setSavedPhrases(prev => new Set(prev).add(key));
+      toast.success(bilingualLabel(
+        `Đã lưu "${phrase}" vào Sổ từ vựng cá nhân!`,
+        `Saved "${phrase}" to your Vocabulary Notebook!`,
+      ));
     } catch (e) {
-      showToast(`Lưu từ vựng: ${e.message || 'Không thể lưu từ vựng.'}`);
+      if (e?.status === 409 || /already saved/i.test(e?.message || '')) {
+        setSavedPhrases(prev => new Set(prev).add(key));
+        toast.info(bilingualLabel(
+          `"${phrase}" đã có trong Sổ từ vựng cá nhân của bạn rồi.`,
+          `"${phrase}" is already in your Vocabulary Notebook.`,
+        ));
+      } else {
+        toast.error(bilingualLabel(
+          `Không thể lưu "${phrase}": ${e?.message || 'Vui lòng thử lại.'}`,
+          `Failed to save "${phrase}": ${e?.message || 'Please try again.'}`,
+        ));
+      }
+    } finally {
+      savingRef.current.delete(key);
+      setSavingPhrases(prev => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
     }
   };
 
@@ -96,7 +146,10 @@ export function RoleplayResultPage() {
         taggedIssues: selectedIssues,
       });
       setIsReviewSubmitted(true);
-      showToast('Đã gửi đánh giá thành công! Dữ liệu đã đồng bộ lên Admin kiểm toán.');
+      toast.success(bilingualLabel(
+        'Đã gửi đánh giá thành công! Dữ liệu đã đồng bộ lên Admin kiểm toán.',
+        'Review submitted successfully! Synchronized with Admin AI Audit.',
+      ));
     } catch (err) {
       console.warn('[Roleplay Result] Backend review post failed, syncing fallback:', err);
       try {
@@ -118,7 +171,10 @@ export function RoleplayResultPage() {
         localStorage.setItem('hola_admin_ai_reviews_v1', JSON.stringify(stored));
       } catch (ignored) {}
       setIsReviewSubmitted(true);
-      showToast('Đã ghi nhận đánh giá của bạn vào hệ thống!');
+      toast.success(bilingualLabel(
+        'Đã ghi nhận đánh giá của bạn vào hệ thống!',
+        'Your review has been recorded!',
+      ));
     } finally {
       setIsSubmittingReview(false);
     }
@@ -134,13 +190,6 @@ export function RoleplayResultPage() {
 
   return (
     <div className="p4-container roleplay-result-page w-full max-w-full px-0 py-6 space-y-8">
-      {toastMessage && (
-        <div className="p4-toast">
-          
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {/* Breadcrumb */}
       <nav style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--color-forest)', marginBottom: '16px' }}>
         <Link to="/ai-scenarios" style={{ color: 'var(--color-red-hover)', textDecoration: 'none' }}><BilingualText vi="← Danh sách kịch bản" en="← Scenario List" /></Link>
@@ -240,24 +289,42 @@ export function RoleplayResultPage() {
             <BilingualText vi="Biểu thức & Cấu trúc đã luyện tập" en="Practiced Expressions & Structures" /></h2>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {result.practicedExpressions?.map((expr, idx) => (
-              <div
-                key={idx}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'var(--color-cream)', border: '1px solid var(--color-border)', borderRadius: '12px' }}
-              >
-                <div>
-                  <strong style={{ fontSize: '14px', color: 'var(--color-ink)' }}>"{expr.phrase}"</strong>
-                  <div style={{ fontSize: '12px', color: 'var(--color-red-hover)' }}>{expr.meaning}</div>
-                </div>
-
-                <button
-                  className="message-action-btn"
-                  onClick={() => handleSaveExpression(expr)}
-                  style={{ background: 'var(--color-surface)', borderColor: 'var(--color-gold)', color: 'var(--color-red-hover)' }}
+            {result.practicedExpressions?.map((expr, idx) => {
+              const key = normalizePhraseKey(expr?.phrase);
+              const isSaving = savingPhrases.has(key);
+              const isSaved = savedPhrases.has(key);
+              return (
+                <div
+                  key={idx}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '12px 14px', background: 'var(--color-cream)', border: '1px solid var(--color-border)', borderRadius: '12px' }}
                 >
-                  <BilingualText vi="Lưu từ" en="Save word" /></button>
-              </div>
-            ))}
+                  <div>
+                    <strong style={{ fontSize: '14px', color: 'var(--color-ink)' }}>"{expr.phrase}"</strong>
+                    <div style={{ fontSize: '12px', color: 'var(--color-red-hover)' }}>{expr.meaning}</div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="message-action-btn"
+                    disabled={isSaving}
+                    onClick={() => handleSaveExpression(expr)}
+                    style={
+                      isSaved
+                        ? { background: '#ECFDF5', borderColor: '#10B981', color: '#047857', fontWeight: 700, flexShrink: 0 }
+                        : { background: 'var(--color-surface)', borderColor: 'var(--color-gold)', color: 'var(--color-red-hover)', opacity: isSaving ? 0.65 : 1, flexShrink: 0 }
+                    }
+                  >
+                    {isSaving ? (
+                      <BilingualText vi="Đang lưu..." en="Saving..." />
+                    ) : isSaved ? (
+                      <BilingualText vi="✓ Đã lưu" en="✓ Saved" />
+                    ) : (
+                      <BilingualText vi="Lưu từ" en="Save word" />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

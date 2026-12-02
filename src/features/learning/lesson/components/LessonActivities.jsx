@@ -381,7 +381,7 @@ function ActivityWorkspace({
 
         {/* Thanh chuyển bước hoạt động (Segmented steps) */}
         <nav
-          className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none"
+          className="flex flex-wrap items-center gap-2 pt-1"
           aria-label={bilingualLabel("Các hoạt động trong bài học", "Lesson activities")}
         >
           {activities.map((item, i) => {
@@ -397,18 +397,18 @@ function ActivityWorkspace({
                 key={item.id}
                 onClick={() => change(i)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                className={`lesson-activity-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-all cursor-pointer border ${
                   isCurrent
-                    ? 'bg-[#FF7A00] text-white shadow-md'
+                    ? 'bg-[#FF7A00] text-white border-[#FF7A00] shadow-sm'
                     : isDone
-                    ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
-                    : 'bg-[#FFF7E8] hover:bg-[#FFF2D6] text-[#253044] border border-[#E8E5DF]/60'
+                    ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200'
+                    : 'bg-[#FFF7E8] hover:bg-[#FFF2D6] text-[#334155] border-[#E8E5DF]'
                 }`}
               >
                 {isDone ? (
-                  <CheckCircle2 size={13} className={isCurrent ? 'text-white' : 'text-emerald-700'} />
+                  <CheckCircle2 size={14} className={isCurrent ? 'text-white shrink-0' : 'text-emerald-700 shrink-0'} />
                 ) : (
-                  <Icon size={13} />
+                  <Icon size={14} className="shrink-0" />
                 )}
                 <span>{i + 1}. <BilingualText vi={item.titleVi || item.title} en={item.title} /></span>
               </button>

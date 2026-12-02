@@ -1055,16 +1055,16 @@ export const aiRoleplayService = {
         explanation = 'Khi hành khách báo đã quét QR xong, tài xế xác nhận "chú nhận được tiền rồi nhé" và chúc khách đi tham quan vui vẻ.';
       } else if (lower.includes('qr') || lower.includes('chuyển khoản') || lower.includes('thanh toán')) {
         aiText = isEn
-          ? 'Okay kiddo, my QR code is right behind the seat—that will be 35,000 VND! Let me know once you scan it.'
-          : 'Oke cháu, mã QR chú dán ngay sau yên xe đó, của cháu ba mươi lăm nghìn nha. Cháu quét xong báo chú kiểm tra nhé!';
-        translation = 'Okay kiddo, my QR code is right behind the seat—35,000 VND please. Let me know once you scan it!';
-        explanation = 'Bác Hùng chỉ chỗ dán mã QR và báo giá cước rõ ràng bằng khẩu ngữ đời thường.';
-      } else if (lower.includes('kẹt') || lower.includes('tắc') || lower.includes('đường') || lower.includes('thời tiết')) {
+          ? 'Okay kiddo, my QR code is right behind the seat (account xxxxxxxxx1234)—that will be 35,000 VND! Let me know once you scan it.'
+          : 'Oke cháu, mã QR chú dán ngay sau yên xe (STK xxxxxxxxx1234), của cháu 35.000đ nha. Cháu quét xong báo chú kiểm tra nhé!';
+        translation = 'Okay kiddo, my QR code is right behind the seat (account xxxxxxxxx1234)—35,000 VND please. Let me know once you scan it!';
+        explanation = 'Bác Hùng chỉ chỗ dán mã QR kèm số tài khoản dạng số che (STK xxxxxxxxx1234, không bao giờ có chữ cái như biển số xe) và báo giá cước rõ ràng.';
+      } else if (lower.includes('kẹt') || lower.includes('tắc') || lower.includes('đường') || lower.includes('thời tiết') || lower.includes('mát') || lower.includes('trời')) {
         aiText = isEn
-          ? 'Traffic is a bit busy near the intersection at this hour, but I know a shortcut so we will be there in ten minutes!'
-          : 'Ờ giờ này khúc ngã tư hơi đông xe một tí, mà chú rành đường tắt bên hông nên tầm mười phút là tới nơi thôi, cháu cứ yên tâm nha!';
-        translation = 'It is a little crowded at the intersection right now, but I know a side shortcut so we will arrive in about ten minutes!';
-        explanation = 'Cách mở đầu "Ờ giờ này..." kết hợp từ "chú rành đường tắt" mang đậm khẩu ngữ tài xế Việt Nam hàng ngày.';
+          ? 'Yeah, the weather is nice for a ride! Traffic is a bit busy near the intersection, but I know a shortcut so we will be there in ten minutes!'
+          : 'Ừ, giờ này khúc ngã tư hơi đông xe một tí, mà chú rành đường tắt bên hông nên tầm mười phút là tới nơi thôi, cháu cứ yên tâm nha!';
+        translation = 'Yeah, it is a little crowded at the intersection right now, but I know a side shortcut so we will arrive in about ten minutes!';
+        explanation = 'Người Việt thường đáp gọn "Ừ," khi đồng tình hoặc bắt chuyện trên xe thay vì lặp lại nguyên câu cảm thán của người đối diện.';
       } else if (lower.includes('biển số') || lower.includes('app') || lower.includes('mũ') || lower.includes('nón')) {
         aiText = isEn
           ? 'Sure thing, check the app carefully—my plate is 29-B1 456.78! Put this helmet on and hop on when you are ready.'

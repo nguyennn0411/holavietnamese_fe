@@ -408,7 +408,7 @@ export function AdminContentListPage({ kind }) {
                                 <AdminActionLink
                                   tone={pendingReview ? 'approve' : isAdmin ? 'detail' : 'neutral'}
                                   icon={pendingReview ? Check : isAdmin ? Eye : Pencil}
-                                  to={`${isAdmin ? '/admin' : '/content'}/${kind}/${item.id}${pendingReview ? '?step=publish' : ''}`}
+                                  to={`${isAdmin ? '/admin' : '/content'}/${kind}/${item.id}`}
                                 >
                                   <BilingualText
                                     vi={

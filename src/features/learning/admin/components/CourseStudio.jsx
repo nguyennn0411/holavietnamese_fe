@@ -68,6 +68,7 @@ export function CourseStudio({ course, reload = () => {} }) {
   const [importedCourseId, setImportedCourseId] = useState(null);
   const [importedCourses, setImportedCourses] = useState([]);
   const [infoEditorOpen, setInfoEditorOpen] = useState(false);
+  const [maxVisitedStepIndex, setMaxVisitedStepIndex] = useState(0);
   const dirty = useRef(false);
   const modules = course?.modules || [];
   const lessons = modules.flatMap(m => m.lessons || []);
@@ -80,6 +81,16 @@ export function CourseStudio({ course, reload = () => {} }) {
   const structureComplete = Boolean(structureStarted && readiness.data && !(readiness.data.issues || []).length);
   const stepComplete = { info: infoComplete, curriculum: structureComplete, preview: false, publish: ready };
   const currentStepIndex = steps.findIndex(item => item.id === step);
+
+  useEffect(() => {
+    setMaxVisitedStepIndex(0);
+  }, [course?.id]);
+
+  useEffect(() => {
+    if (currentStepIndex > 0) {
+      setMaxVisitedStepIndex(prev => (currentStepIndex > prev ? currentStepIndex : prev));
+    }
+  }, [currentStepIndex]);
   const currentSummary = step === 'info'
     ? infoComplete ? label('Thông tin bắt buộc đã đầy đủ.') : `${metadataIssues.length || 1} ${label('mục thông tin cần bổ sung.')}`
     : step === 'curriculum' ? `${modules.length} ${label('học phần')} · ${lessons.length} ${label('bài học')} · ${readiness.data?.issues?.length || 0} ${label('mục cần hoàn thiện.')}`
@@ -185,14 +196,16 @@ export function CourseStudio({ course, reload = () => {} }) {
     {course && <nav className="studio-steps" aria-label={label("Các bước chỉnh sửa khóa học")}>
       {steps.map((item, index) => {
         const isActive = step === item.id;
-        const isSubmittedOrPublished = ['REVIEW', 'PUBLISHED'].includes(course?.status);
+        const isPublished = course?.status === 'PUBLISHED';
+        const creatorSubmitted = !isAdmin && course?.status === 'REVIEW';
         const stepDataReady = item.id === 'info'
           ? infoComplete
           : item.id === 'curriculum' || item.id === 'preview'
           ? structureComplete
-          : ready && isSubmittedOrPublished;
+          : ready && (isPublished || creatorSubmitted);
+        const passedStep = isPublished || creatorSubmitted || index < maxVisitedStepIndex;
         const isComplete = Boolean(
-          stepDataReady && (item.id === 'info' || isSubmittedOrPublished || index < currentStepIndex)
+          stepDataReady && passedStep && (!isActive || isPublished || (creatorSubmitted && item.id === 'publish'))
         );
         return (
           <button
@@ -207,7 +220,7 @@ export function CourseStudio({ course, reload = () => {} }) {
             <span className="studio-step-body">
               <strong className="studio-step-title"><BilingualText>{item.title}</BilingualText></strong>
               <small className="studio-step-desc"><BilingualText>{item.description}</BilingualText></small>
-              <span className="studio-step-state"><BilingualText>{isActive ? 'Đang thực hiện' : isComplete ? 'Hoàn tất' : item.id === 'preview' ? 'Bước kiểm tra' : 'Chưa bắt đầu'}</BilingualText></span>
+              <span className="studio-step-state"><BilingualText>{isComplete ? 'Hoàn tất' : isActive ? 'Đang thực hiện' : item.id === 'preview' ? 'Bước kiểm tra' : 'Chưa bắt đầu'}</BilingualText></span>
             </span>
           </button>
         );

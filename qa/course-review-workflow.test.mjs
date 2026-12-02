@@ -11,8 +11,10 @@ test('content creator and admin course review UI uses the protected workflow', (
 
   assert.match(page, /isAdmin && kind === 'courses' \? 'REVIEW' : ''/);
   assert.match(page, /Chờ Admin duyệt/);
-  assert.match(page, /step=publish/);
+  assert.doesNotMatch(page, /step=publish/);
 
+  assert.match(studio, /const passedStep = isPublished \|\| creatorSubmitted \|\| index < maxVisitedStepIndex;/);
+  assert.match(studio, /stepDataReady && passedStep && \(!isActive \|\| isPublished \|\| \(creatorSubmitted && item\.id === 'publish'\)\)/);
   assert.match(studio, /contentService\.submitCourse\(course\.id\)/);
   assert.match(studio, /contentService\.reviewCourse\(course\.id, 'APPROVE'/);
   assert.match(studio, /contentService\.reviewCourse\(course\.id, 'REJECT'/);

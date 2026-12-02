@@ -60,6 +60,7 @@ export function AdminRoute() {
     '/content/import',
     '/content/imports',
     '/content/destinations',
+    '/content/ai-scenarios',
   ];
   const adminPrefixes = [
     '/admin/culture',
@@ -73,6 +74,7 @@ export function AdminRoute() {
     '/admin/import',
     '/admin/imports',
     '/admin/destinations',
+    '/admin/ai-scenarios',
   ];
 
   if (isAdmin) {

@@ -1124,24 +1124,42 @@
 }
 .wb-success-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   gap: 12px;
 }
 .wb-success-course-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  min-width: 0;
   padding: 14px 16px;
   border-radius: 12px;
   background: #ffffff;
   border: 1px solid #bbf7d0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
+.wb-success-course-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .wb-success-course-meta strong {
   display: block;
   font-size: 13px;
+  line-height: 1.4;
   color: #253044;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.wb-success-course-card > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.wb-success-course-card .wb-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .wb-success-course-meta small {
   display: block;

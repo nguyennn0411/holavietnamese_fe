@@ -116,11 +116,14 @@ export const ROUTES = {
   CONTENT_DESTINATIONS: '/content/destinations',
   CONTENT_DESTINATION_DETAIL: '/content/destinations/:id',
 
-  // Content Creator Văn hóa
+  // Content Creator Văn hóa & AI
   CONTENT_CULTURE: '/content/culture',
   CONTENT_CULTURE_EDIT: '/content/culture/:id',
   CONTENT_CULTURE_NEW: '/content/culture/new',
   CONTENT_CULTURE_CATEGORIES: '/content/culture-categories',
+  CONTENT_AI_SCENARIOS: '/content/ai-scenarios',
+  CONTENT_AI_SCENARIO_BUILDER: '/content/ai-scenarios/:id',
+  CONTENT_AI_SCENARIO_NEW: '/content/ai-scenarios/new',
 
   // Admin Văn hóa & AI Tutor & Roleplay 
   ADMIN_CULTURE: '/admin/culture',

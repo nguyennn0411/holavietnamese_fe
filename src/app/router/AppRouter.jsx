@@ -283,6 +283,9 @@ export function AppRouter() {
                 <Route path={ROUTES.ADMIN_CULTURE_EDIT} element={<AdminCultureEditPage />} />
                 <Route path={ROUTES.CONTENT_CULTURE_CATEGORIES} element={<AdminCultureCategoriesPage />} />
                 <Route path={ROUTES.ADMIN_CULTURE_CATEGORIES} element={<AdminCultureCategoriesPage />} />
+                <Route path={ROUTES.CONTENT_AI_SCENARIOS} element={<AdminAiScenariosPage />} />
+                <Route path={ROUTES.CONTENT_AI_SCENARIO_NEW} element={<AdminScenarioBuilderPage />} />
+                <Route path={ROUTES.CONTENT_AI_SCENARIO_BUILDER} element={<AdminScenarioBuilderPage />} />
                 <Route path={ROUTES.ADMIN_AI_SCENARIOS} element={<AdminAiScenariosPage />} />
                 <Route path={ROUTES.ADMIN_AI_SCENARIO_NEW} element={<AdminScenarioBuilderPage />} />
                 <Route path={ROUTES.ADMIN_AI_SCENARIO_BUILDER} element={<AdminScenarioBuilderPage />} />

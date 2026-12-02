@@ -4,6 +4,7 @@ import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath } from '@/shared/api/managementApiPath';
 
 const cultureManagementPath = (suffix = '') => managementApiPath(`/culture${suffix}`);
+const aiScenarioManagementPath = (suffix = '') => managementApiPath(`/ai/scenarios${suffix}`);
 
 const STORAGE_ADMIN_CULTURE = 'hola_admin_culture_articles_v1';
 const STORAGE_ADMIN_CATEGORIES = 'hola_admin_culture_categories_v1';
@@ -386,21 +387,32 @@ export const adminCultureAiService = {
   },
 
   async listScenarioRecords() {
-    const response = await axiosClient.get('/api/admin/ai/scenarios');
+    const response = await axiosClient.get(aiScenarioManagementPath());
     const records = response?.result ?? response;
     if (!Array.isArray(records)) return [];
 
     return records.map(scenarioFromApi);
   },
   async saveScenarioRecord(data) {
-    const response = await axiosClient.post('/api/admin/ai/scenarios', scenarioToApiPayload(data));
+    const response = await axiosClient.post(aiScenarioManagementPath(), scenarioToApiPayload(data));
+    return scenarioFromApi(response?.result ?? response);
+  },
+  async submitScenarioRecord(id) {
+    const response = await axiosClient.post(aiScenarioManagementPath(`/${encodeURIComponent(id)}/submit`));
+    return scenarioFromApi(response?.result ?? response);
+  },
+  async reviewScenarioRecord(id, decision, note = '') {
+    const response = await axiosClient.post(aiScenarioManagementPath(`/${encodeURIComponent(id)}/review`), {
+      decision,
+      note,
+    });
     return scenarioFromApi(response?.result ?? response);
   },
   async deleteScenarioRecord(id) {
-    await axiosClient.delete(`/api/admin/ai/scenarios/${encodeURIComponent(id)}`);
+    await axiosClient.delete(aiScenarioManagementPath(`/${encodeURIComponent(id)}`));
   },
   async updateScenarioRecordStatus(id, status) {
-    const response = await axiosClient.patch(`/api/admin/ai/scenarios/${encodeURIComponent(id)}/status`, { status });
+    const response = await axiosClient.patch(aiScenarioManagementPath(`/${encodeURIComponent(id)}/status`), { status });
     return scenarioFromApi(response?.result ?? response);
   },
 

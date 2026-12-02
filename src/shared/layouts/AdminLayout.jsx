@@ -111,20 +111,15 @@ export function AdminLayout() {
   const managerAuthoringPaths = [ROUTES.CONTENT_COURSES, ROUTES.CONTENT_LESSONS, ROUTES.CONTENT_QUESTIONS, ROUTES.CONTENT_QUIZZES];
 
   const visibleGroups = groups.map(group => {
-    let groupTitle = group.title;
-    let groupTitleEn = group.titleEn;
-    if (isContentCreator && !isAdmin && group.title === 'Văn hóa & AI') {
-      groupTitle = 'Văn hóa';
-      groupTitleEn = 'Culture';
-    }
     return {
       ...group,
-      title: groupTitle,
-      titleEn: groupTitleEn,
+      title: group.title,
+      titleEn: group.titleEn,
       links: group.links.filter(([to]) => {
         if (to === ROUTES.ADMIN_VOCABULARY) return vocabularyAllowed;
         if (to === ROUTES.ADMIN_DESTINATIONS) return exploreAllowed;
         if (to === ROUTES.CONTENT_CULTURE || to === ROUTES.CONTENT_CULTURE_CATEGORIES || to === ROUTES.ADMIN_CULTURE || to === ROUTES.ADMIN_CULTURE_CATEGORIES) return cultureAllowed;
+        if (to === ROUTES.ADMIN_AI_SCENARIOS || to === ROUTES.CONTENT_AI_SCENARIOS) return isAdmin || isContentCreator;
         if (managerAuthoringPaths.includes(to)) {
           return to === ROUTES.CONTENT_COURSES ? (isAdmin || isContentCreator) : (isContentCreator && !isAdmin);
         }
@@ -138,6 +133,7 @@ export function AdminLayout() {
           if (to === ROUTES.ADMIN_CULTURE_CATEGORIES) finalTo = ROUTES.CONTENT_CULTURE_CATEGORIES;
           if (to === ROUTES.ADMIN_VOCABULARY) finalTo = ROUTES.CONTENT_VOCABULARY;
           if (to === ROUTES.ADMIN_DESTINATIONS) finalTo = ROUTES.CONTENT_DESTINATIONS;
+          if (to === ROUTES.ADMIN_AI_SCENARIOS) finalTo = ROUTES.CONTENT_AI_SCENARIOS;
         }
         let resolvedLabel = labelVi;
         let resolvedLabelEn = labelEn;

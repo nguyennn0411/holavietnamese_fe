@@ -87,7 +87,7 @@ export function DiacriticKeyboardCard() {
             </button>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-[#E8E5DF]/60">
+        <div className="flex items-center justify-between gap-2 bg-white px-3.5 py-2 rounded-xl border border-[#EA580C]/50 focus-within:border-[#EA580C] focus-within:ring-2 focus-within:ring-[#EA580C]/20 transition-all">
           <input
             ref={inputRef}
             id={inputId}
@@ -99,7 +99,7 @@ export function DiacriticKeyboardCard() {
             autoCapitalize="none"
             autoComplete="off"
             spellCheck={false}
-            className="min-w-0 flex-1 !border-0 !bg-transparent !px-0 !py-1 !shadow-none text-base font-black text-[#253044] placeholder:font-normal placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b3127]"
+            className="diacritic-typing-input min-w-0 flex-1 !min-h-0 !border-0 !bg-transparent !px-0 !py-1 !shadow-none !outline-none text-lg font-black text-[#253044] placeholder:font-normal placeholder:text-slate-500"
           />
           <button
             type="button"
@@ -146,7 +146,7 @@ export function DiacriticKeyboardCard() {
               speakVietnamese(w);
               audioFeedback.playTap();
             }}
-            className="px-2.5 py-0.5 rounded-lg bg-[#FFF7E8] hover:bg-[#FFF0DC] border border-[#E8E5DF]/80 text-[#253044] text-[11px] font-bold shrink-0 transition-colors cursor-pointer"
+            className="secondary !min-h-0 !px-3 !py-1 rounded-lg bg-[#FFF7E8] hover:bg-[#FFF0DC] border border-[#E8E5DF]/80 text-[#253044] text-[12px] font-bold shrink-0 transition-colors cursor-pointer"
           >
             {w}
           </button>
