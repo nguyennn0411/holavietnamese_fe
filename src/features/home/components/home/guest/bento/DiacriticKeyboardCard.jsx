@@ -1,20 +1,46 @@
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
-﻿import React, { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Keyboard, Delete, Volume2 } from 'lucide-react';
 import { audioFeedback } from '@/utils/audioFeedback';
 import { speakVietnamese } from '@/utils/speech';
 import { DIACRITIC_CHARS, SAMPLE_PRESET_WORDS } from '@/features/home/components/home/data/homeData';
 
-/**
- * Bento 3: Virtual Diacritic Keyboard Notepad Card
- */
+const graphemes = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('vi', { granularity: 'grapheme' })
+  : null;
+
 export function DiacriticKeyboardCard() {
   const [typedText, setTypedText] = useState('Phở bò');
+  const inputRef = useRef(null);
+  const inputId = useId();
+
+  function replaceText(text, start, end) {
+    const input = inputRef.current;
+    input.setRangeText(text, start ?? input.selectionStart, end ?? input.selectionEnd, 'end');
+    setTypedText(input.value);
+  }
+
+  function deleteText() {
+    const { value, selectionStart, selectionEnd } = inputRef.current;
+    const before = value.slice(0, selectionStart);
+    const previous = graphemes?.segment(before).containing(before.length - 1)?.segment
+      ?? Array.from(before).at(-1);
+    const start = selectionStart === selectionEnd ? selectionStart - (previous?.length ?? 0) : selectionStart;
+    replaceText('', start, selectionEnd);
+    audioFeedback.playTap();
+  }
+
+  function preserveInputFocus(event) {
+    if (event.button === 0 && document.activeElement === inputRef.current && event.target.closest('button')) {
+      event.preventDefault();
+    }
+  }
 
   return (
     <motion.div
       whileHover={{ y: -3 }}
+      onMouseDown={preserveInputFocus}
       className="w-full bg-white/92 backdrop-blur-xs border border-[#E8E5DF]/70 rounded-3xl p-6 sm:p-8 shadow-[0_8px_30px_rgb(67,25,20,0.04)] flex flex-col justify-between space-y-4 text-left"
     >
       <div className="space-y-1.5">
@@ -31,23 +57,20 @@ export function DiacriticKeyboardCard() {
           <BilingualText vi="Bàn phím gõ dấu 1-chạm tương tác" en="One-touch Interactive Diacritic Keyboard" />
         </h3>
         <p className="text-xs text-[#64748B]">
-          <BilingualText vi="Bấm phím để chèn dấu tiếng Việt và phát âm ngay lập tức:" en="Press keys to insert Vietnamese accents and pronounce immediately:" />
+          <BilingualText vi="Gõ trực tiếp hoặc dùng các phím dấu bên dưới. Bấm nút loa để nghe nội dung vừa nhập." en="Type directly or use the accent keys below. Press the speaker to hear what you typed." />
         </p>
       </div>
 
       {/* Interactive Notepad Display */}
       <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E8E5DF] space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-[10px] font-bold uppercase text-[#64748B]"><BilingualText vi="Khung gõ thử:" en="Practice typing:" /></span>
+          <label htmlFor={inputId} className="text-[10px] font-bold uppercase text-[#64748B]"><BilingualText vi="Khung gõ thử" en="Practice typing" /></label>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setTypedText((prev) => prev.slice(0, -1));
-                audioFeedback.playTap();
-              }}
+              onClick={deleteText}
               className="secondary text-[11px] text-[#64748B] hover:text-[#EA580C] font-bold flex items-center gap-0.5 cursor-pointer !min-h-0 !p-1 bg-transparent border-0"
-              title={bilingualLabel("Xóa ký tự cuối", "Delete last character")}
+              title={bilingualLabel('Xóa phần được chọn hoặc ký tự trước con trỏ', 'Delete the selection or the previous character')}
             >
               <Delete size={12} />
               <span><BilingualText vi="Xóa" en="Delete" /></span>
@@ -55,7 +78,7 @@ export function DiacriticKeyboardCard() {
             <button
               type="button"
               onClick={() => {
-                setTypedText('');
+                replaceText('', 0, inputRef.current.value.length);
                 audioFeedback.playTap();
               }}
               className="secondary text-[11px] text-[#64748B] hover:text-[#EA580C] font-bold cursor-pointer !min-h-0 !p-1 bg-transparent border-0"
@@ -65,9 +88,19 @@ export function DiacriticKeyboardCard() {
           </div>
         </div>
         <div className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-[#E8E5DF]/60">
-          <span className="font-black text-[#253044] text-base truncate">
-            {typedText || <span className="text-stone-300 font-normal italic"><BilingualText vi="Bấm phím bên dưới…" en="Press keys below…" /></span>}
-          </span>
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="text"
+            lang="vi"
+            value={typedText}
+            onChange={(event) => setTypedText(event.target.value)}
+            placeholder={bilingualLabel('Gõ tiếng Việt ở đây…', 'Type Vietnamese here…')}
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            className="min-w-0 flex-1 !border-0 !bg-transparent !px-0 !py-1 !shadow-none text-base font-black text-[#253044] placeholder:font-normal placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b3127]"
+          />
           <button
             type="button"
             onClick={() => {
@@ -90,7 +123,7 @@ export function DiacriticKeyboardCard() {
             key={char}
             type="button"
             onClick={() => {
-              setTypedText((prev) => prev + char);
+              replaceText(char);
               speakVietnamese(char);
               audioFeedback.playTap();
             }}
@@ -109,7 +142,7 @@ export function DiacriticKeyboardCard() {
             key={w}
             type="button"
             onClick={() => {
-              setTypedText(w);
+              replaceText(w, 0, inputRef.current.value.length);
               speakVietnamese(w);
               audioFeedback.playTap();
             }}

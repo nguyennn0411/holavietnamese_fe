@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, Menu, X } from 'lucide-react';
+import { ChevronLeft, LockKeyhole, Menu, X } from 'lucide-react';
 import { Brand } from '@/shared/components/layout/Brand';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
@@ -10,55 +10,68 @@ import { siteContentIcon } from '@/shared/components/common/siteContentIcons';
 import { MENU_PLACEMENTS } from '@/config/siteContentDefaults';
 
 function useGuestItems() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation('navigation');
   const { getMenuItems } = useSiteContent();
   const language = i18n.resolvedLanguage || i18n.language || 'en';
   return useMemo(() => getMenuItems(MENU_PLACEMENTS.GUEST).map((item) => {
-    let targetPath = safeInternalPath(item.path);
-    if (targetPath === '/edtech/dashboard') {
-      targetPath = '/learning-path';
-    }
+    const targetPath = safeInternalPath(item.path);
+    const isRoadmap = item.code === 'GUEST_LEARNING_PATH'
+      || ['/learning-path', '/edtech/dashboard'].includes(targetPath);
     return {
       ...item,
-      to: targetPath,
-      label: localizedSiteField(item, 'label', language),
+      to: isRoadmap ? '/#learning-path' : targetPath,
+      label: isRoadmap ? t('guestRoadmap') : localizedSiteField(item, 'label', language),
+      requiresSignIn: !isRoadmap && item.authRequired,
       icon: siteContentIcon(item.iconKey),
       end: targetPath === '/',
     };
-  }), [getMenuItems, language]);
+  }), [getMenuItems, language, t]);
 }
 
 function GuestNavigation({ collapsed = false, onNavigate }) {
   const location = useLocation();
   const guestItems = useGuestItems();
-  const isLearningPathRoute = location.pathname === '/learning-path' || location.pathname === '/edtech/dashboard' || location.pathname.startsWith('/learning-path');
+  const { t } = useTranslation('navigation');
+  const labelClass = collapsed ? 'sidebar-link__label' : 'sidebar-link__label !max-w-none !opacity-100 !translate-x-0';
 
-  return <nav className="guest-sidebar__nav" aria-label="Guest navigation">
-    {guestItems.map(({ id, code, to, label, icon: Icon, end }) => {
+  return <nav className="guest-sidebar__nav" aria-label={t('guestNavigation')}>
+    {guestItems.map(({ id, code, to, label, icon: Icon, end, requiresSignIn }) => {
       if (!to) return <div key={id ?? code} className="guest-sidebar__link is-disabled" aria-disabled="true" title={label}>
         <span className="sidebar-link__icon"><Icon /></span>
-        <b className="sidebar-link__label">{label}</b>
+        <b className={labelClass}>{label}</b>
       </div>;
       const [path, hash = ''] = to.split('#');
-      const isLearningPathItem = path === '/learning-path' || path === '/edtech/dashboard' || code === 'GUEST_LEARNING_PATH';
-      const active = isLearningPathRoute && isLearningPathItem
-        ? true
+      const active = hash
+        ? location.pathname === path && location.hash === '#' + hash
         : end
-          ? location.pathname === path && !location.hash
-          : hash
-            ? location.pathname === path && location.hash === `#${hash}`
-            : location.pathname === path || location.pathname.startsWith(`${path}/`);
-      return <Link key={id ?? code} to={to} onClick={onNavigate} className={`guest-sidebar__link ${active ? 'is-active' : ''}`} aria-current={active ? 'page' : undefined} title={collapsed ? label : undefined}>
-        <span className="sidebar-link__icon"><Icon /></span>
-        <b className="sidebar-link__label">{label}</b>
-      </Link>;
+          ? location.pathname === path && (!location.hash || location.hash === '#mini-lesson')
+          : location.pathname === path || location.pathname.startsWith(path + '/');
+      const accessibleLabel = requiresSignIn ? t('guestSignInRequired', { label }) : label;
+
+      return (
+        <Link
+          key={id ?? code}
+          to={to}
+          onClick={onNavigate}
+          className={'guest-sidebar__link' + (active ? ' is-active' : '')}
+          aria-label={accessibleLabel}
+          aria-current={active ? (hash ? 'location' : 'page') : undefined}
+          title={collapsed || requiresSignIn ? accessibleLabel : undefined}
+        >
+          <span className="sidebar-link__icon"><Icon aria-hidden="true" /></span>
+          <b className={labelClass}>
+            {label}
+            {requiresSignIn && <LockKeyhole aria-hidden="true" className="ml-1 align-middle !inline-block !h-3 !w-3" />}
+          </b>
+        </Link>
+      );
     })}
   </nav>;
 }
 
 export function GuestSidebar({ collapsed, onToggle }) {
   const { t } = useTranslation('navigation');
-  return <aside className="guest-sidebar" aria-label="Public site navigation">
+  return <aside className="guest-sidebar" aria-label={t('guestNavigation')}>
     <button
       type="button"
       className="sidebar-toggle-btn secondary"
@@ -85,12 +98,12 @@ export function GuestTopbar({ onOpenMenu }) {
   })?.label || t('home'), [guestItems, location.pathname, t]);
 
   return <header className="guest-topbar">
-    <button type="button" className="guest-topbar__menu" onClick={onOpenMenu} aria-label="Open navigation"><Menu /></button>
+    <button type="button" className="guest-topbar__menu" onClick={onOpenMenu} aria-label={t('guestOpenNavigation')}><Menu /></button>
     <div className="guest-topbar__title"><small>HolaVietnamese</small><strong>{title}</strong></div>
     <div className="guest-topbar__actions">
       <LanguageSwitcher compact />
       <Link to="/login" className="guest-topbar__signin">{t('signIn')}</Link>
-      <Link to="/welcome" className="guest-topbar__cta">{t('getStarted')}</Link>
+      <Link to="/#mini-lesson" className="guest-topbar__cta">{t('guestTryLesson')}</Link>
     </div>
   </header>;
 }
@@ -121,11 +134,11 @@ export function GuestMobileDrawer({ open, onClose }) {
   }, [open, onClose]);
 
   return <AnimatePresence>{open && <>
-    <motion.button type="button" className="guest-drawer__backdrop" aria-label="Close navigation" onClick={onClose} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} />
-    <motion.aside ref={drawerRef} className="guest-drawer" role="dialog" aria-modal="true" aria-label="Guest navigation" initial={{x:'-100%'}} animate={{x:0}} exit={{x:'-100%'}} transition={{type:'spring',damping:28,stiffness:280}}>
-      <div className="guest-drawer__head"><button ref={closeRef} type="button" onClick={onClose} aria-label="Close navigation"><X/></button></div>
+    <motion.button type="button" className="guest-drawer__backdrop" aria-label={t('guestCloseNavigation')} onClick={onClose} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} />
+    <motion.aside ref={drawerRef} className="guest-drawer" role="dialog" aria-modal="true" aria-label={t('guestNavigation')} initial={{x:'-100%'}} animate={{x:0}} exit={{x:'-100%'}} transition={{type:'spring',damping:28,stiffness:280}}>
+      <div className="guest-drawer__head"><button ref={closeRef} type="button" onClick={onClose} aria-label={t('guestCloseNavigation')}><X/></button></div>
       <GuestNavigation onNavigate={onClose}/>
-      <div className="guest-drawer__actions"><Link to="/login" onClick={onClose}>{t('signIn')}</Link><Link to="/welcome" onClick={onClose}>{t('learnFree')}</Link></div>
+      <div className="guest-drawer__actions"><Link to="/login" onClick={onClose}>{t('signIn')}</Link><Link to="/#mini-lesson" onClick={onClose}>{t('guestTryLesson')}</Link></div>
     </motion.aside>
   </>}</AnimatePresence>;
 }

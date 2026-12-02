@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Users, Flame } from 'lucide-react';
+
 import { cn } from '@/utils/cn';
 
 /**
- * Lucian UX/UI Prompt #210 & #253 - Live learner pulse & activity social proof.
- * Displays live active learners count with breathing pulse and real-time activity chips.
+ * Rotates illustrative learner activity while a live data source is unavailable.
  */
 export function LiveLearnerPulse({ className }) {
   const { i18n } = useTranslation();
@@ -42,9 +41,8 @@ export function LiveLearnerPulse({ className }) {
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
           <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
         </span>
-        <span className="font-bold text-surface-ink">1,420+</span>
-        <span className="text-surface-muted hidden sm:inline">
-          {isVi ? 'học viên trực tuyến' : 'online learners'}
+        <span className="font-bold text-surface-ink">
+          {isVi ? 'Minh họa: 1.420+ học viên trực tuyến' : 'Example: 1,420+ online learners'}
         </span>
       </div>
 
