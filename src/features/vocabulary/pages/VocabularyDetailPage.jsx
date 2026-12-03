@@ -16,6 +16,7 @@ import { DictionaryAttribution, DictionaryAudio, DictionaryExample, DictionaryWo
 import { RegionalComparison } from '@/features/explore/regional/components/RegionalComparison';
 import { partOfSpeechLabel, dictionaryMeaning, definitionOf } from '@/features/vocabulary/models/Dictionary';
 import { VocabularyCatalogPage } from '@/features/vocabulary/pages/VocabularyCatalogPage';
+import { RelatedLessons } from '@/features/explore/components/RelatedLessons';
 import '@/features/vocabulary/components/dictionary.css';
 
 // Hien thi chi tiet muc tu duoi dang modal tren trang tu dien
@@ -248,6 +249,8 @@ export function DictionaryEntry({ entry, links, regional, onNotebookChanged = ()
           <RegionalComparison comparison={regional} />
         </section>
       )}
+
+      <RelatedLessons type="vocabulary" id={entry.id} />
 
       {/* Hien thi thong tin nguon goc cua muc tu */}
       {entry.lexical?.etymologies?.length > 0 && (

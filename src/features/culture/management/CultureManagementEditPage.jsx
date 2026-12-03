@@ -24,6 +24,8 @@ export function CultureManagementEditPage() {
     category: 'culinary',
     categoryName: 'Food (Ẩm thực)',
     region: 'Toàn quốc',
+    recommendedLevel: '',
+    topic: '',
     destination: 'Hà Nội',
     author: 'Biên tập viên Hola',
     authorRole: 'Chuyên gia văn hóa ẩm thực',
@@ -437,6 +439,22 @@ export function CultureManagementEditPage() {
                     <option value="Miền Bắc">{vietnameseLabel("Miền Bắc")}</option>
                     <option value="Miền Trung">{vietnameseLabel("Miền Trung")}</option>
                     <option value="Miền Nam">{vietnameseLabel("Miền Nam")}</option>
+                  </select>
+                </label>
+                <label style={{ marginTop: '12px' }}><BilingualText vi="Trình độ đề xuất:" en="Recommended level:" /><select
+                    value={formData.recommendedLevel ?? ''}
+                    onChange={e => setFormData({ ...formData, recommendedLevel: e.target.value })}
+                  >
+                    <option value="">{bilingualLabel('Chưa phân loại', 'Not classified')}</option>
+                    {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(level => <option key={level} value={level}>{level}</option>)}
+                  </select>
+                </label>
+                <label style={{ marginTop: '12px' }}><BilingualText vi="Chủ đề học:" en="Learning topic:" /><select
+                    value={formData.topic ?? ''}
+                    onChange={e => setFormData({ ...formData, topic: e.target.value })}
+                  >
+                    <option value="">{bilingualLabel('Chưa phân loại', 'Not classified')}</option>
+                    {['FOOD', 'TRAVEL', 'DAILY_LIFE', 'WORK', 'FAMILY', 'CULTURE', 'HISTORY', 'EDUCATION', 'TRANSPORTATION', 'SHOPPING'].map(topic => <option key={topic} value={topic}>{topic}</option>)}
                   </select>
                 </label>
 

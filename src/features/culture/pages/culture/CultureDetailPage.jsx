@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cultureService } from '@/features/culture/api/cultureService';
+import { RelatedLessons } from '@/features/explore/components/RelatedLessons';
 import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
 import { aiTutorService } from '@/features/ai/api/aiTutorService';
 import { Breadcrumb, SpeakButton, Notice, EmptyState, Artwork } from '@/shared/components/common/Ui';
@@ -293,6 +294,7 @@ export function CultureDetailPage() {
           )}
         </aside>
       </div>
+      <RelatedLessons type="culture" id={article.id} />
     </article>
   );
 }

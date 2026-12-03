@@ -4,7 +4,7 @@ import { Plus, Trash2, Pencil } from 'lucide-react';
 import { Modal } from '@/shared/components/common/Modal';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { vocabularyManagementService } from '@/features/vocabulary/api/vocabularyManagementService';
-import { newExample, newMeaning, vocabularyDraft, vocabularyPayload } from '@/features/vocabulary/models/VocabularyManagement';
+import { newExample, newMeaning, vocabularyDraft, vocabularyPayload, VOCABULARY_TOPICS } from '@/features/vocabulary/models/VocabularyManagement';
 import { DictionaryAttribution } from '@/features/vocabulary/components/DictionaryElements';
 import '@/features/vocabulary/components/dictionary.css';
 
@@ -19,6 +19,8 @@ function VocabularyDetail({ entry, onEdit, canEdit }) {
           <div><dt><BilingualText>{"Từ vựng"}</BilingualText></dt><dd><strong>{entry.word}</strong></dd></div>
           <div><dt><BilingualText>{"Phiên âm"}</BilingualText></dt><dd>{entry.pronunciation || '—'}</dd></div>
           <div><dt><BilingualText>{"Từ loại"}</BilingualText></dt><dd>{entry.partOfSpeech}</dd></div>
+          <div><dt><BilingualText vi="Trình độ CEFR" en="CEFR level" /></dt><dd>{entry.cefrLevel || '—'}</dd></div>
+          <div><dt><BilingualText vi="Chủ đề học" en="Learning topic" /></dt><dd>{entry.topic || '—'}</dd></div>
           <div className="is-wide"><dt><BilingualText>{"Audio URL"}</BilingualText></dt><dd style={{ overflowWrap: 'anywhere' }}>{entry.audioUrl || '—'}</dd></div>
           <div><dt><BilingualText>{"Trạng thái"}</BilingualText></dt><dd><AdminStatusBadge status={entry.status || 'DRAFT'} size="sm" /></dd></div>
           <div><dt><BilingualText>{"Ngày xuất bản"}</BilingualText></dt><dd>{dateText(entry.publishedAt)}</dd></div>
@@ -147,6 +149,20 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
                 <label>
                   <span><BilingualText>{"Từ loại"}</BilingualText> <span className="studio-required">*</span></span>
                   <input value={draft.partOfSpeech} onChange={(event) => change('partOfSpeech', event.target.value)} required maxLength={40} placeholder={label("Ví dụ: phrase, noun, verb")} />
+                </label>
+                <label>
+                  <span><BilingualText vi="Trình độ CEFR" en="CEFR level" /></span>
+                  <select value={draft.cefrLevel} onChange={(event) => change('cefrLevel', event.target.value)}>
+                    <option value="">{label('Chưa phân loại', 'Not classified')}</option>
+                    {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(level => <option key={level} value={level}>{level}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span><BilingualText vi="Chủ đề học" en="Learning topic" /></span>
+                  <select value={draft.topic} onChange={(event) => change('topic', event.target.value)}>
+                    <option value="">{label('Chưa phân loại', 'Not classified')}</option>
+                    {VOCABULARY_TOPICS.map(topic => <option key={topic} value={topic}>{topic}</option>)}
+                  </select>
                 </label>
                 <label>
                   <span><BilingualText>{"Audio URL"}</BilingualText></span>

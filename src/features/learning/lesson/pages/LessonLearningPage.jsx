@@ -9,6 +9,7 @@ import { LessonContent } from '@/features/learning/lesson/components/LessonConte
 import { LessonNavigation } from '@/features/learning/lesson/components/LessonNavigation';
 import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
 import { LessonActivities } from '@/features/learning/lesson/components/LessonActivities';
+import { LessonRelatedContent } from '@/features/learning/lesson/components/LessonRelatedContent';
 import { useAiSidebar } from '@/features/ai/context/AiSidebarContext';
 import { ArrowLeft, CheckCircle2, Bookmark, ChevronLeft, ChevronRight, Check, AlertCircle, Lock } from 'lucide-react';
 
@@ -357,6 +358,8 @@ function LessonScreen({ courseId, lessonId }) {
                       </div>
                     }
                   />
+
+                  <LessonRelatedContent lessonId={lesson.id} />
 
                   {/* Bài có hoạt động được tự hoàn thành từ tiến độ hoạt động và quiz. */}
                   <LessonNavigation

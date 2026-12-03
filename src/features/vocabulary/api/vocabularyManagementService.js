@@ -2,7 +2,7 @@ import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath } from '@/shared/api/managementApiPath';
 
 const resultOf = (response) => response?.result ?? response;
-const paramsOf = filters => Object.fromEntries(['keyword', 'status', 'partOfSpeech', 'page', 'size']
+const paramsOf = filters => Object.fromEntries(['keyword', 'status', 'partOfSpeech', 'level', 'topic', 'page', 'size']
   .filter(key => filters[key] !== '' && filters[key] != null).map(key => [key, filters[key]]));
 const vocabularyPath = (suffix = '') => managementApiPath(`/vocabulary${suffix}`);
 

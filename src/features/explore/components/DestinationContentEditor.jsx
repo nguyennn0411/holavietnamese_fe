@@ -1,5 +1,5 @@
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { Notice } from '@/shared/components/common/Ui';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -26,16 +26,18 @@ function Editor({ destinationId, initial, editable, embedded, onChange }) {
   const [words, setWords] = useState(initial.vocabulary);
   const [cultures, setCultures] = useState(initial.cultures || []);
   const [scenarios, setScenarios] = useState(initial.scenarios);
+  const [lessonIdsInput, setLessonIdsInput] = useState((initial.lessonIds || []).join(', '));
+  const lessonIds = useMemo(() => [...new Set(lessonIdsInput.split(',').map(value => Number(value.trim())).filter(value => Number.isInteger(value) && value > 0))], [lessonIdsInput]);
   const [pending, setPending] = useState(false), [error, setError] = useState(null), [message, setMessage] = useState('');
   useEffect(() => {
-    onChange?.({ vocabularyIds: words.map(word => word.id), cultureIds: cultures.map(culture => culture.id), scenarioIds: scenarios.map(scenario => scenario.id) });
-  }, [words, cultures, scenarios, onChange]);
+    onChange?.({ vocabularyIds: words.map(word => word.id), cultureIds: cultures.map(culture => culture.id), scenarioIds: scenarios.map(scenario => scenario.id), lessonIds });
+  }, [words, cultures, scenarios, lessonIds, onChange]);
   async function save(event) {
     event.preventDefault(); if (pending) return;
     setPending(true); setError(null); setMessage('');
     try {
-      const result = await destinationExploreService.save(destinationId, { vocabularyIds: words.map(w => w.id), cultureIds: cultures.map(c => c.id), scenarioIds: scenarios.map(s => s.id) });
-      setWords(result.vocabulary); setScenarios(result.scenarios); setMessage(bilingualLabel('Đã lưu nội dung Khám phá.', 'Explore content saved.'));
+      const result = await destinationExploreService.save(destinationId, { vocabularyIds: words.map(w => w.id), cultureIds: cultures.map(c => c.id), scenarioIds: scenarios.map(s => s.id), lessonIds });
+      setWords(result.vocabulary); setScenarios(result.scenarios); setLessonIdsInput((result.lessonIds || []).join(', ')); setMessage(bilingualLabel('Đã lưu nội dung Khám phá.', 'Explore content saved.'));
     } catch (failure) { setError(failure); }
     finally { setPending(false); }
   }
@@ -43,6 +45,17 @@ function Editor({ destinationId, initial, editable, embedded, onChange }) {
     <Selector kind="vocabulary" selected={words} onChange={setWords} editable={editable} />
     <Selector kind="culture" selected={cultures} onChange={setCultures} editable={editable} />
     <Selector kind="scenario" selected={scenarios} onChange={setScenarios} editable={editable} />
+    <section className="destination-content-selector">
+      <h3><BilingualText vi="Bài học liên kết" en="Linked lessons" /></h3>
+      {editable ? <label>
+        <BilingualText vi="ID bài học (phân tách bằng dấu phẩy)" en="Lesson IDs (comma-separated)" />
+        <input
+          value={lessonIdsInput}
+          onChange={event => setLessonIdsInput(event.target.value)}
+          placeholder="12, 13, 14"
+        />
+      </label> : <p>{lessonIds.length ? lessonIds.join(', ') : <BilingualText vi="Chưa liên kết bài học." en="No linked lessons." />}</p>}
+    </section>
     <p className="muted"><BilingualText vi="Biến thể ngôn ngữ đã xuất bản hiển thị theo vùng của điểm đến và từ chuẩn được chọn." en="Published regional variations display according to destination region and standard word selected." /></p>
     {editable && !embedded && <button type="submit">{pending ? <BilingualText vi="Đang lưu…" en="Saving…" /> : <BilingualText vi="Lưu nội dung liên kết" en="Save linked content" />}</button>}
   </fieldset>;

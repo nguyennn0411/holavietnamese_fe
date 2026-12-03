@@ -40,7 +40,13 @@ export const partOfSpeechLabel = (value, language = 'vi') => {
 
 export function dictionaryQuery(params) {
   const rawPage = Number(params.get('page') || 0);
-  return { keyword: params.get('keyword') || '', page: Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0, size: 20 };
+  return {
+    keyword: params.get('keyword') || '',
+    level: params.get('level') || '',
+    topic: params.get('topic') || '',
+    page: Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0,
+    size: 20,
+  };
 }
 
 export function highlightedParts(text, word) {

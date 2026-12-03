@@ -8,6 +8,7 @@ import { ContentImage } from '@/shared/components/common/ContentImage';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { DestinationRegion } from '@/features/explore/components/DestinationMetadata';
 import { DestinationExploreContent } from '@/features/explore/components/DestinationExploreContent';
+import { RelatedLessons } from '@/features/explore/components/RelatedLessons';
 import { VietnamDiscoveryMap } from '@/features/explore/components/VietnamDiscoveryMap';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { DESTINATION_REGIONS } from '@/features/explore/models/Destination';
@@ -267,6 +268,7 @@ export function DestinationDetailPage() {
             </section>}
 
             <DestinationExploreContent key={destination.id} destinationId={destination.id} />
+            <RelatedLessons type="destinations" id={destination.id} />
             <div className="actions pt-4">
               <Link
                 className="button secondary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] font-semibold text-xs shadow-xs transition-all"

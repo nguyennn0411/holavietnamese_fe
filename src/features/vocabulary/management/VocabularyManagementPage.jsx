@@ -17,7 +17,7 @@ import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import '@/features/vocabulary/components/management/vocabulary-management.css';
 
-const emptyFilters = { keyword: '', status: '', partOfSpeech: '' };
+const emptyFilters = { keyword: '', status: '', partOfSpeech: '', level: '', topic: '' };
 const PAGE_SIZE = 10;
 
 const VOCABULARY_STATUS_DOTS = {
@@ -368,6 +368,28 @@ export function VocabularyManagementPage() {
           />
 
           <AdminFilterSelect
+            ariaLabel={label('Trình độ', 'Level')}
+            value={query.level}
+            options={[
+              { value: '', label: label('Tất cả trình độ', 'All levels') },
+              ...['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(value => ({ value, label: value })),
+            ]}
+            onChange={(val) => filter('level', val)}
+            minWidth="120px"
+          />
+
+          <AdminFilterSelect
+            ariaLabel={label('Chủ đề', 'Topic')}
+            value={query.topic}
+            options={[
+              { value: '', label: label('Tất cả chủ đề', 'All topics') },
+              ...['FOOD', 'TRAVEL', 'DAILY_LIFE', 'WORK', 'FAMILY', 'CULTURE', 'HISTORY', 'EDUCATION', 'TRANSPORTATION', 'SHOPPING'].map(value => ({ value, label: value })),
+            ]}
+            onChange={(val) => filter('topic', val)}
+            minWidth="160px"
+          />
+
+          <AdminFilterSelect
             ariaLabel={label("Trạng thái", "Status")}
             value={query.status}
             options={vocabularyStatusOptions}
@@ -401,7 +423,7 @@ export function VocabularyManagementPage() {
             <span><BilingualText>{"Tìm kiếm"}</BilingualText></span>
           </button>
 
-          {(keyword || query.status || query.partOfSpeech) && (
+          {(keyword || query.status || query.partOfSpeech || query.level || query.topic) && (
             <button
               type="button"
               onClick={() => {
@@ -453,6 +475,8 @@ export function VocabularyManagementPage() {
                   <tr>
                     <th><BilingualText>{"Từ vựng"}</BilingualText></th>
                     <th><BilingualText>{"Từ loại"}</BilingualText></th>
+                    <th><BilingualText vi="Trình độ" en="Level" /></th>
+                    <th><BilingualText vi="Chủ đề" en="Topic" /></th>
                     <th><BilingualText>{"Trạng thái"}</BilingualText></th>
                     <th style={{ textAlign: 'right' }}><BilingualText>{"Thao tác"}</BilingualText></th>
                   </tr>
@@ -465,6 +489,8 @@ export function VocabularyManagementPage() {
                         {item.pronunciation && <div className="muted">{item.pronunciation}</div>}
                       </td>
                       <td>{item.partOfSpeech}</td>
+                      <td>{item.cefrLevel || '—'}</td>
+                      <td>{item.topic || '—'}</td>
                       <td>
                         <AdminStatusBadge status={item.status} />
                       </td>

@@ -1,6 +1,10 @@
 import { VocabularyEntry } from '@/features/vocabulary/models/VocabularyEntry'
 import axiosClient from '@/shared/api/axiosClient'
 export const vocabularyService = {
+  async summary(options = {}) {
+    const response = await axiosClient.get('/api/me/vocabulary/summary', options)
+    return response?.result ?? response
+  },
   async list(filters = {}, options = {}) {
     const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== '' && value != null))
     return (await axiosClient.get('/api/me/vocabulary', { ...options, params })).map(v => new VocabularyEntry(v))

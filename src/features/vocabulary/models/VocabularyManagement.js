@@ -1,6 +1,7 @@
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 export const VOCABULARY_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED'];
+export const VOCABULARY_TOPICS = ['FOOD', 'TRAVEL', 'DAILY_LIFE', 'WORK', 'FAMILY', 'CULTURE', 'HISTORY', 'EDUCATION', 'TRANSPORTATION', 'SHOPPING'];
 
 export const newExample = () => ({ exampleVi: '', translationEn: '', audioUrl: '', displayOrder: 0 });
 export const newMeaning = () => ({ translationEn: '', definitionEn: '', definitionVi: '', labels: [], usageNote: '', displayOrder: 0, examples: [] });
@@ -10,6 +11,8 @@ export function vocabularyDraft(entry) {
     word: entry?.word ?? '',
     pronunciation: entry?.pronunciation ?? '',
     partOfSpeech: entry?.partOfSpeech ?? '',
+    cefrLevel: entry?.cefrLevel ?? '',
+    topic: entry?.topic ?? '',
     audioUrl: entry?.audioUrl ?? '',
     status: entry?.status ?? 'DRAFT',
     meanings: entry ? (entry.meanings ?? []).map((meaning) => ({
@@ -49,6 +52,8 @@ export function vocabularyPayload(draft) {
     word: required(draft.word, 'Từ vựng', 200),
     pronunciation: optional(draft.pronunciation),
     partOfSpeech: required(draft.partOfSpeech, 'Từ loại', 40),
+    cefrLevel: optional(draft.cefrLevel),
+    topic: optional(draft.topic),
     audioUrl: optional(draft.audioUrl),
     status: draft.status,
     meanings: draft.meanings.map((meaning) => ({
