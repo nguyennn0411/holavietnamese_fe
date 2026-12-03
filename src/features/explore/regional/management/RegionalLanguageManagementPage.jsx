@@ -4,12 +4,12 @@ import { PageHeader, Breadcrumb, EmptyState, Notice } from '@/shared/components/
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { Modal } from '@/shared/components/common/Modal';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { adminRegionalVocabularyService } from '@/features/explore/regional/api/regionalVocabularyService';
-import { adminVocabularyService } from '@/features/vocabulary/api/adminVocabularyService';
+import { regionalVocabularyManagementService } from '@/features/explore/regional/api/regionalVocabularyService';
+import { vocabularyManagementService } from '@/features/vocabulary/api/vocabularyManagementService';
 import { REGIONAL_REGIONS, REGIONAL_STATUSES, regionalDraft, regionalPayload } from '@/features/explore/regional/models/RegionalVocabulary';
 import { getBackOfficeRoutes, ROUTES } from '@/constants/routes';
 import '@/features/explore/regional/components/regional.css';
-import '@/features/vocabulary/components/admin/admin-vocabulary.css';
+import '@/features/vocabulary/components/management/vocabulary-management.css';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { canReviewVocabulary, canWriteVocabulary } from '@/utils/permissions/contentAccess';
 import { AdminActionButton, AdminActionGroup } from '@/shared/components/common/AdminTableActions';
@@ -42,7 +42,7 @@ const REGIONAL_STATUS_DOTS = {
 
 const PAGE_SIZE = 10;
 
-export function AdminRegionalLanguagePage() {
+export function RegionalLanguageManagementPage() {
   const location = useLocation();
   const managementRoutes = getBackOfficeRoutes(location.pathname);
   const adminArea = location.pathname === ROUTES.ADMIN || location.pathname.startsWith(`${ROUTES.ADMIN}/`);
@@ -64,9 +64,9 @@ export function AdminRegionalLanguagePage() {
 
   const actionPending = useRef(false);
   const resource = useAsyncResource(
-    useCallback((signal) => adminRegionalVocabularyService.list({ ...query, page, size: PAGE_SIZE }, { signal }), [query, page])
+    useCallback((signal) => regionalVocabularyManagementService.list({ ...query, page, size: PAGE_SIZE }, { signal }), [query, page])
   );
-  const masters = useAsyncResource(useCallback((signal) => adminVocabularyService.list({}, { signal }), []));
+  const masters = useAsyncResource(useCallback((signal) => vocabularyManagementService.list({}, { signal }), []));
 
   const filter = (key, value) => {
     setPage(0);
@@ -105,11 +105,11 @@ export function AdminRegionalLanguagePage() {
     setError(null);
     setMessage('');
     try {
-      if (action === 'SUBMIT') await adminRegionalVocabularyService.submitReview(entry.id);
-      else if (action === 'ARCHIVE') await adminRegionalVocabularyService.archive(entry.id);
-      else if (action === 'RESTORE') await adminRegionalVocabularyService.restore(entry.id);
-      else if (action === 'REVISE') await adminRegionalVocabularyService.revise(entry.id);
-      else await adminRegionalVocabularyService.review(entry.id, action);
+      if (action === 'SUBMIT') await regionalVocabularyManagementService.submitReview(entry.id);
+      else if (action === 'ARCHIVE') await regionalVocabularyManagementService.archive(entry.id);
+      else if (action === 'RESTORE') await regionalVocabularyManagementService.restore(entry.id);
+      else if (action === 'REVISE') await regionalVocabularyManagementService.revise(entry.id);
+      else await regionalVocabularyManagementService.review(entry.id, action);
       setMessage(
         action === 'SUBMIT'
           ? label('Đã gửi biến thể đi duyệt.', 'Variant submitted for review.')
@@ -154,7 +154,7 @@ export function AdminRegionalLanguagePage() {
     setError(null);
     setMessage('');
     try {
-      const approved = await adminRegionalVocabularyService.approveAllPending();
+      const approved = await regionalVocabularyManagementService.approveAllPending();
       setMessage(
         approved > 0
           ? label(`Đã duyệt và xuất bản ${approved} biến thể vùng miền.`, `Approved and published ${approved} regional variants.`)
@@ -172,7 +172,7 @@ export function AdminRegionalLanguagePage() {
   }
 
   return (
-    <section className="admin-regional-page admin-vocabulary-page">
+    <section className="admin-regional-page vocabulary-management-page">
       <Breadcrumb
         items={[
           {
@@ -553,15 +553,15 @@ export function AdminRegionalLanguagePage() {
 
 function RegionalDetail({ id, onClose }) {
   const label = useBilingualLabel();
-  const resource = useAsyncResource(useCallback((signal) => adminRegionalVocabularyService.get(id, { signal }), [id]));
+  const resource = useAsyncResource(useCallback((signal) => regionalVocabularyManagementService.get(id, { signal }), [id]));
   return (
-    <Modal className="admin-vocabulary-modal regional-detail-modal" title={label('Chi tiết biến thể vùng miền', 'Regional Variant Details')} onClose={onClose}>
-      <div className="admin-vocabulary-detail">
+    <Modal className="vocabulary-management-modal regional-detail-modal" title={label('Chi tiết biến thể vùng miền', 'Regional Variant Details')} onClose={onClose}>
+      <div className="vocabulary-management-detail">
         <ResourceState resource={resource}>
           {(entry) => (
             <>
-              <div className="admin-vocabulary-modal-body">
-                <dl className="admin-vocabulary-detail-meta regional-detail-meta">
+              <div className="vocabulary-management-modal-body">
+                <dl className="vocabulary-management-detail-meta regional-detail-meta">
               <DetailField title={label('Từ vựng chuẩn', 'Standard vocabulary')} value={`${entry.masterWord} · ID #${entry.vocabularyId}`} />
               <DetailField title={label('Vùng sử dụng', 'Region')} value={label(REGIONAL_REGIONS.find((region) => region.value === entry.region) || entry.region)} />
               <DetailField title={label('Biến thể', 'Variant')} value={entry.word} />
@@ -576,7 +576,7 @@ function RegionalDetail({ id, onClose }) {
               <DetailField title={label('Trạng thái', 'Status')} value={<AdminStatusBadge status={entry.status || 'DRAFT'} size="sm" />} />
                 </dl>
               </div>
-              <div className="admin-vocabulary-modal-footer">
+              <div className="vocabulary-management-modal-footer">
                 <button type="button" className="admin-btn admin-btn-secondary" onClick={onClose}>
                   <BilingualText>{"Đóng"}</BilingualText>
                 </button>
@@ -614,7 +614,7 @@ function RegionalEditor({ entry, masters, onClose, onSaved }) {
       const payload = regionalPayload(draft);
       writing.current = true;
       setPending(true);
-      await (entry.id ? adminRegionalVocabularyService.update(entry.id, payload) : adminRegionalVocabularyService.create(payload));
+      await (entry.id ? regionalVocabularyManagementService.update(entry.id, payload) : regionalVocabularyManagementService.create(payload));
       onSaved();
     } catch (failure) {
       setError(failure);
@@ -626,7 +626,7 @@ function RegionalEditor({ entry, masters, onClose, onSaved }) {
 
   return (
     <Modal
-      className="admin-vocabulary-modal regional-editor-modal"
+      className="vocabulary-management-modal regional-editor-modal"
       title={entry.id ? label('Chỉnh sửa biến thể vùng miền', 'Edit Regional Variant') : label('Thêm biến thể vùng miền', 'Add Regional Variant')}
       onClose={onClose}
       busy={pending}

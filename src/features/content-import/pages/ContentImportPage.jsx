@@ -10,7 +10,7 @@ import { getBackOfficeRoutes } from '@/constants/routes';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import '@/features/content-import/components/content-import.css';
 
-export function AdminImportPage() {
+export function ContentImportPage() {
   const location = useLocation();
   const managementRoutes = getBackOfficeRoutes(location.pathname);
   const label = useBilingualLabel();

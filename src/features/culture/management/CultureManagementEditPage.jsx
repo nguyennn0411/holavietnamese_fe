@@ -2,12 +2,12 @@ import { BilingualText, vietnameseLabel, bilingualLabel, useTextLanguage } from 
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { Check, Send } from 'lucide-react';
 import { toast } from 'sonner';
 
-export function AdminCultureEditPage() {
+export function CultureManagementEditPage() {
   useTextLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
@@ -44,12 +44,12 @@ export function AdminCultureEditPage() {
   useEffect(() => {
     let mounted = true;
 
-    adminCultureAiService.getCategories().then((res) => {
+    backOfficeCultureAiService.getCategories().then((res) => {
       if (mounted && Array.isArray(res)) setCategories(res);
     });
 
     if (!isNew) {
-      adminCultureAiService.getArticle(id).then((existing) => {
+      backOfficeCultureAiService.getArticle(id).then((existing) => {
         if (!mounted || !existing) return;
         setFormData({
           ...existing,
@@ -119,7 +119,7 @@ export function AdminCultureEditPage() {
 
     setIsSubmitting(true);
     try {
-      await adminCultureAiService.saveArticle(payload);
+      await backOfficeCultureAiService.saveArticle(payload);
       let successMsg = 'Đã lưu bài viết văn hóa thành công!';
       if (targetStatus === 'IN_REVIEW') {
         successMsg = 'Đã gửi bài viết cho Admin phê duyệt!';

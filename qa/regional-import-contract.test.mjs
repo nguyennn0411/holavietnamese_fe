@@ -22,7 +22,7 @@ client.defaults.adapter = async config => {
 };
 const service = async file => load((await fs.readFile(new URL(file === 'contentImportService' ? `../src/features/content-import/api/${file}.js` : `../src/features/explore/regional/api/${file}.js`, import.meta.url), 'utf8'))
   .replace(/import axiosClient from [^;\n]+;?/, 'const axiosClient = globalThis.__regionalImportContract.client;'));
-const { regionalVocabularyService, adminRegionalVocabularyService } = await service('regionalVocabularyService');
+const { regionalVocabularyService, regionalVocabularyManagementService } = await service('regionalVocabularyService');
 const { contentImportService } = await service('contentImportService');
 const jobId = 'e7c658d0-7bc0-49d0-9ac0-221e5538d0ca';
 
@@ -44,26 +44,26 @@ test('Regional reads preserve filters, cancellation and publication decisions fr
   assert.equal(calls[1].url, '/api/regional-vietnamese/search');
   assert.deepEqual(calls[0].params, { keyword: 'Thơm', region: 'SOUTH' }); assert.equal(calls[0].signal, controller.signal);
   await regionalVocabularyService.get(12); assert.equal(calls[2].url, '/api/regional-vietnamese/12');
-  await adminRegionalVocabularyService.list({ vocabularyId: 12, status: 'DRAFT', page: 2, size: 20 });
+  await regionalVocabularyManagementService.list({ vocabularyId: 12, status: 'DRAFT', page: 2, size: 20 });
   assert.equal(calls[3].url, '/api/admin/regional-language');
   assert.deepEqual(calls[3].params, { vocabularyId: 12, status: 'DRAFT', page: 2, size: 20 });
-  await adminRegionalVocabularyService.get(9); assert.equal(calls[4].url, '/api/admin/regional-language/9');
+  await regionalVocabularyManagementService.get(9); assert.equal(calls[4].url, '/api/admin/regional-language/9');
 });
 test('Regional administration uses existing POST and PUT semantics and never deletes records', async () => {
   calls.length = 0; const payload = regionalPayload({ ...regionalDraft(), vocabularyId: 12, region: 'NORTH', word: 'Dứa', meaning: 'Pineapple' });
-  await adminRegionalVocabularyService.create(payload); await adminRegionalVocabularyService.update(9, { ...payload, status: 'ARCHIVED' });
+  await regionalVocabularyManagementService.create(payload); await regionalVocabularyManagementService.update(9, { ...payload, status: 'ARCHIVED' });
   assert.equal(calls[0].method, 'post'); assert.equal(calls[1].method, 'put'); assert.equal(calls[1].url, '/api/admin/regional-language/9');
   assert.equal(JSON.parse(calls[1].data).status, 'ARCHIVED');
   result = 4;
-  assert.equal(await adminRegionalVocabularyService.approveAllPending(), 4);
+  assert.equal(await regionalVocabularyManagementService.approveAllPending(), 4);
   assert.equal(calls[2].method, 'post');
   assert.equal(calls[2].url, '/api/admin/regional-language/review/approve-all');
-  await assert.rejects(() => adminRegionalVocabularyService.update('undefined', payload));
+  await assert.rejects(() => regionalVocabularyManagementService.update('undefined', payload));
 });
 test('Regional administration exposes the guarded approve-all action', async () => {
-  const page = await fs.readFile(new URL('../src/features/explore/regional/admin/AdminRegionalLanguagePage.jsx', import.meta.url), 'utf8');
+  const page = await fs.readFile(new URL('../src/features/explore/regional/management/RegionalLanguageManagementPage.jsx', import.meta.url), 'utf8');
   assert.ok(page.includes('mayReview &&'));
-  assert.ok(page.includes('adminRegionalVocabularyService.approveAllPending()'));
+  assert.ok(page.includes('regionalVocabularyManagementService.approveAllPending()'));
   assert.ok(page.includes('confirmationDialog'));
 });
 test('Excel preview uploads the file with a browser multipart boundary and authenticated client', async () => {
@@ -105,24 +105,24 @@ test('Import history keeps pagination and uses the persisted job detail endpoint
   assert.equal(ROUTES.ADMIN_REGIONAL_LANGUAGE, '/admin/vocabulary/regional-language');
   assert.equal(ROUTES.CONTENT_REGIONAL_LANGUAGE, '/content/vocabulary/regional-language');
   const app = await fs.readFile(new URL('../src/app/router/AppRouter.jsx', import.meta.url), 'utf8');
-  const adminRoutes = app.slice(app.indexOf('<Route element={<AdminRoute />}>'));
+  const adminRoutes = app.slice(app.indexOf('<Route element={<BackOfficeRoute />}>'));
   for (const route of ['ADMIN_REGIONAL_LANGUAGE', 'ADMIN_IMPORT', 'ADMIN_IMPORT_HISTORY', 'CONTENT_REGIONAL_LANGUAGE', 'CONTENT_IMPORT', 'CONTENT_IMPORT_HISTORY']) assert.ok(adminRoutes.includes(`path={ROUTES.${route}}`));
 });
 
 test('Import preview explains regional columns, reconciles duplicates and paginates every result list', async () => {
-  const uploadPage = await fs.readFile(new URL('../src/features/content-import/pages/AdminImportPage.jsx', import.meta.url), 'utf8');
+  const uploadPage = await fs.readFile(new URL('../src/features/content-import/pages/ContentImportPage.jsx', import.meta.url), 'utf8');
   const resultView = await fs.readFile(new URL('../src/features/content-import/components/ImportJobResult.jsx', import.meta.url), 'utf8');
-  const regionalAdmin = await fs.readFile(new URL('../src/features/explore/regional/admin/AdminRegionalLanguagePage.jsx', import.meta.url), 'utf8');
+  const regionalAdmin = await fs.readFile(new URL('../src/features/explore/regional/management/RegionalLanguageManagementPage.jsx', import.meta.url), 'utf8');
   const actions = await fs.readFile(new URL('../src/shared/components/common/AdminTableActions.jsx', import.meta.url), 'utf8');
   const actionStyles = await fs.readFile(new URL('../src/styles/admin.css', import.meta.url), 'utf8');
   const standardizedAdminPages = await Promise.all([
     '../src/features/admin/pages/AdminUsersPage.jsx',
-    '../src/features/admin/pages/AdminContentPages.jsx',
+    '../src/features/learning/management/pages/ContentManagementPages.jsx',
     '../src/features/admin/pages/AdminRolesPage.jsx',
-    '../src/features/learning/admin/pages/AdminQuizPages.jsx',
+    '../src/features/learning/management/pages/QuizManagementPages.jsx',
     '../src/features/learning/admin/pages/AdminAchievementsPage.jsx',
     '../src/features/learning/admin/pages/AdminXpRulesPage.jsx',
-    '../src/features/vocabulary/admin/AdminVocabularyPage.jsx',
+    '../src/features/vocabulary/management/VocabularyManagementPage.jsx',
   ].map(path => fs.readFile(new URL(path, import.meta.url), 'utf8')));
 
   for (const contract of ['regional_*', 'NORTH/CENTRAL/SOUTH', 'bỏ qua']) assert.ok(uploadPage.includes(contract));
@@ -136,7 +136,7 @@ test('Import preview explains regional columns, reconciles duplicates and pagina
   assert.ok(regionalAdmin.includes('pageSize={PAGE_SIZE}'));
   assert.match(regionalAdmin, /<AdminPagination\s+currentPage=\{data\.number \+ 1\}/);
   assert.ok(regionalAdmin.includes('tone="detail"'));
-  assert.ok(regionalAdmin.includes('adminRegionalVocabularyService.get'));
+  assert.ok(regionalAdmin.includes('regionalVocabularyManagementService.get'));
   assert.ok(uploadPage.includes('contentImportService.updatePreview'));
   for (const status of ['IMPORTED_WITH_SKIPS', 'SKIPPED']) assert.ok(resultView.includes(status));
   assert.ok(actions.includes('AdminActionLink'));

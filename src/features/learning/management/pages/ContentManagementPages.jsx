@@ -1,8 +1,8 @@
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { CourseThumbnail } from '@/features/learning/course/components/CourseInfo';
-import { CourseStudio } from '@/features/learning/admin/components/CourseStudio';
-import { ActivityEditor } from '@/features/learning/admin/components/ActivityEditor';
-import { canIllustrateActivity } from '@/features/learning/admin/utils/activityIllustrations';
+import { CourseStudio } from '@/features/learning/management/components/CourseStudio';
+import { ActivityEditor } from '@/features/learning/management/components/ActivityEditor';
+import { canIllustrateActivity } from '@/features/learning/management/utils/activityIllustrations';
 import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { contentService } from '@/features/learning/api/contentService';
@@ -10,7 +10,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { PageHeader, EmptyState, Notice, Breadcrumb } from '@/shared/components/common/Ui';
 import { Modal } from '@/shared/components/common/Modal';
-import { ContentForm } from '@/features/learning/admin/components/ContentForm';
+import { ContentForm } from '@/features/learning/management/components/ContentForm';
 import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { LessonActivities } from '@/features/learning/lesson/components/LessonActivities';
 import { useAuth } from '@/features/auth/context/AuthContext';
@@ -20,7 +20,7 @@ import { AdminFilterSelect } from '@/shared/components/common/AdminFilterSelect'
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { AlertCircle, Archive, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, Clock, Eye, Info, Layers, Pencil, Plus, Search, X } from 'lucide-react';
-import './lesson-builder.css';
+import '../styles/lesson-builder.css';
 
 const CONTENT_STATUS_DOTS = {
   DRAFT: '#F59E0B',
@@ -101,7 +101,7 @@ const STATUS_BANNER_CONFIG = {
 
 const labels = { courses: 'Khóa học', lessons: 'Bài học', quizzes: 'Quiz' };
 
-export function AdminContentListPage({ kind }) {
+export function ContentManagementListPage({ kind }) {
   const { isAdmin, isContentCreator } = useAuth();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -490,7 +490,7 @@ export function AdminContentListPage({ kind }) {
   );
 }
 
-export function AdminCourseBuilderPage() {
+export function CourseManagementBuilderPage() {
   const { courseId } = useParams();
   const resource = useAsyncResource(useCallback((signal) => contentService.get('courses', courseId, signal), [courseId]));
   return <ResourceState resource={resource}>{(course) => <CourseBuilder key={course.id} course={course} reload={resource.reload} />}</ResourceState>;
@@ -500,7 +500,7 @@ function CourseBuilder({ course, reload }) {
   return <CourseStudio course={course} reload={reload} />;
 }
 
-export function AdminLessonBuilderPage() {
+export function LessonManagementBuilderPage() {
   const { lessonId } = useParams();
   const resource = useAsyncResource(useCallback((signal) => contentService.get('lessons', lessonId, signal), [lessonId]));
   return <ResourceState resource={resource}>{(lesson) => <LessonBuilder key={lesson.id} lesson={lesson} reload={resource.reload} />}</ResourceState>;
@@ -766,7 +766,7 @@ function LessonBuilder({ lesson, reload }) {
   );
 }
 
-export function AdminCoursePreviewPage() {
+export function CourseManagementPreviewPage() {
   const { isAdmin } = useAuth();
   const { courseId } = useParams();
   const resource = useAsyncResource(useCallback((signal) => contentService.get('courses', courseId, signal), [courseId]));
@@ -805,7 +805,7 @@ export function AdminCoursePreviewPage() {
   );
 }
 
-export function AdminLessonPreviewPage() {
+export function LessonManagementPreviewPage() {
   const { isAdmin } = useAuth();
   const { lessonId } = useParams();
   const resource = useAsyncResource(useCallback((signal) => contentService.preview('lessons', lessonId, signal), [lessonId]));
@@ -830,4 +830,4 @@ export function AdminLessonPreviewPage() {
   );
 }
 
-export default AdminContentListPage;
+export default ContentManagementListPage;

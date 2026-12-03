@@ -1,9 +1,9 @@
 import { BilingualText, useBilingualLabel, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
-import { adminVocabularyService } from '@/features/vocabulary/api/adminVocabularyService';
+import { vocabularyManagementService } from '@/features/vocabulary/api/vocabularyManagementService';
 import { ResourceState } from '@/shared/components/common/ResourceState';
-import { AdminVocabularyModal } from '@/features/vocabulary/components/admin/AdminVocabularyModal';
-import { VOCABULARY_STATUSES } from '@/features/vocabulary/models/AdminVocabulary';
+import { VocabularyManagementModal } from '@/features/vocabulary/components/management/VocabularyManagementModal';
+import { VOCABULARY_STATUSES } from '@/features/vocabulary/models/VocabularyManagement';
 import { Breadcrumb, PageHeader } from '@/shared/components/common/Ui';
 import { Link, useLocation } from 'react-router-dom';
 import { getBackOfficeRoutes, ROUTES } from '@/constants/routes';
@@ -15,7 +15,7 @@ import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { AdminFilterSelect } from '@/shared/components/common/AdminFilterSelect';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
-import '@/features/vocabulary/components/admin/admin-vocabulary.css';
+import '@/features/vocabulary/components/management/vocabulary-management.css';
 
 const emptyFilters = { keyword: '', status: '', partOfSpeech: '' };
 const PAGE_SIZE = 10;
@@ -27,7 +27,7 @@ const VOCABULARY_STATUS_DOTS = {
   ARCHIVED: '#64748B',
 };
 
-export function AdminVocabularyPage() {
+export function VocabularyManagementPage() {
   const label = useBilingualLabel();
   const location = useLocation();
   const managementRoutes = getBackOfficeRoutes(location.pathname);
@@ -52,7 +52,7 @@ export function AdminVocabularyPage() {
   useEffect(() => {
     const controller = new AbortController();
     setResource((state) => ({ ...state, loading: true, error: null }));
-    adminVocabularyService
+    vocabularyManagementService
       .search({ ...query, page, size: PAGE_SIZE }, { signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted) {
@@ -86,14 +86,14 @@ export function AdminVocabularyPage() {
   async function transition(item, action) {
     const result =
       action === 'SUBMIT'
-        ? await adminVocabularyService.submitReview(item.id)
+        ? await vocabularyManagementService.submitReview(item.id)
         : action === 'ARCHIVE'
-        ? await adminVocabularyService.archive(item.id)
+        ? await vocabularyManagementService.archive(item.id)
         : action === 'RESTORE'
-        ? await adminVocabularyService.restore(item.id)
+        ? await vocabularyManagementService.restore(item.id)
         : action === 'REVISE'
-        ? await adminVocabularyService.revise(item.id)
-        : await adminVocabularyService.review(item.id, action);
+        ? await vocabularyManagementService.revise(item.id)
+        : await vocabularyManagementService.review(item.id, action);
     setMessage(
       action === 'SUBMIT'
         ? bilingualLabel('Đã gửi từ vựng đi duyệt.', 'Vocabulary submitted for review.')
@@ -128,7 +128,7 @@ export function AdminVocabularyPage() {
     setBulkApproving(true);
     setActionError(null);
     try {
-      const approved = await adminVocabularyService.approveAllPending();
+      const approved = await vocabularyManagementService.approveAllPending();
       setMessage(
         approved > 0
           ? label(`Đã duyệt và xuất bản ${approved} từ vựng.`, `Approved and published ${approved} vocabulary entries.`)
@@ -164,7 +164,7 @@ export function AdminVocabularyPage() {
   ];
 
   return (
-    <div className="admin-vocabulary-page">
+    <div className="vocabulary-management-page">
       <Breadcrumb
         items={[
           {
@@ -441,13 +441,13 @@ export function AdminVocabularyPage() {
               <BilingualText>{"Không có từ vựng phù hợp."}</BilingualText>
             </div>
           ) : (
-            <div className="admin-card admin-vocabulary-table-card">
-              <table className="admin-table admin-vocabulary-table">
+            <div className="admin-card vocabulary-management-table-card">
+              <table className="admin-table vocabulary-management-table">
                 <colgroup>
-                  <col className="admin-vocabulary-col-word" />
-                  <col className="admin-vocabulary-col-type" />
-                  <col className="admin-vocabulary-col-status" />
-                  <col className="admin-vocabulary-col-actions" />
+                  <col className="vocabulary-management-col-word" />
+                  <col className="vocabulary-management-col-type" />
+                  <col className="vocabulary-management-col-status" />
+                  <col className="vocabulary-management-col-actions" />
                 </colgroup>
                 <thead>
                   <tr>
@@ -543,7 +543,7 @@ export function AdminVocabularyPage() {
       </ResourceState>
 
       {modal && (
-        <AdminVocabularyModal
+        <VocabularyManagementModal
           key={`${modal.mode}-${modal.id ?? 'new'}`}
           {...modal}
           canEdit={mayWrite}
@@ -557,4 +557,4 @@ export function AdminVocabularyPage() {
   );
 }
 
-export default AdminVocabularyPage;
+export default VocabularyManagementPage;

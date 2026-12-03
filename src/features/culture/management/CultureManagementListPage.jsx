@@ -2,14 +2,14 @@ import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/compo
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { Check, Eye, Loader2, Pencil, Power, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 
-export function AdminCultureListPage() {
+export function CultureManagementListPage() {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { isAdmin, isContentCreator } = useAuth();
   const cultureBasePath = isAdmin ? '/admin/culture' : '/content/culture';
@@ -28,7 +28,7 @@ export function AdminCultureListPage() {
   // Load categories
   useEffect(() => {
     let mounted = true;
-    adminCultureAiService.getCategories().then((res) => {
+    backOfficeCultureAiService.getCategories().then((res) => {
       if (mounted && Array.isArray(res)) setCategories(res);
     });
     return () => {
@@ -38,7 +38,7 @@ export function AdminCultureListPage() {
 
   const loadArticles = () => {
     setIsLoading(true);
-    adminCultureAiService
+    backOfficeCultureAiService
       .getArticles({
         search,
         category: categoryFilter,
@@ -61,7 +61,7 @@ export function AdminCultureListPage() {
 
   const handleStatusChange = async (id, newStatus) => {
     try {
-      await adminCultureAiService.updateArticleStatus(id, newStatus);
+      await backOfficeCultureAiService.updateArticleStatus(id, newStatus);
       let successMsg = `Đã cập nhật trạng thái bài viết sang: ${newStatus}`;
       if (newStatus === 'PUBLISHED') {
         successMsg = 'Đã phê duyệt và xuất bản bài viết thành công!';
@@ -91,7 +91,7 @@ export function AdminCultureListPage() {
     if (!accepted) return;
 
     try {
-      await adminCultureAiService.deleteArticle(id);
+      await backOfficeCultureAiService.deleteArticle(id);
       toast.success(bilingualLabel('Đã xóa bài viết thành công.', 'Article deleted successfully.'));
       loadArticles();
     } catch (err) {

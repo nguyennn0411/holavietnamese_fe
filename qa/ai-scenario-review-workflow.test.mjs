@@ -6,12 +6,12 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 
 test('AI Scenarios follow the Content Creator authoring -> Admin review workflow like Courses', () => {
   const routes = read('src/constants/routes.js');
-  const adminRoute = read('src/shared/components/common/AdminRoute.jsx');
-  const layout = read('src/shared/layouts/AdminLayout.jsx');
+  const adminRoute = read('src/shared/components/common/BackOfficeRoute.jsx');
+  const layout = read('src/shared/layouts/BackOfficeLayout.jsx');
   const router = read('src/app/router/AppRouter.jsx');
-  const service = read('src/features/ai/api/adminCultureAiService.js');
-  const listPage = read('src/features/ai/admin/AdminAiScenariosPage.jsx');
-  const builderPage = read('src/features/ai/admin/AdminScenarioBuilderPage.jsx');
+  const service = read('src/features/ai/api/backOfficeCultureAiService.js');
+  const listPage = read('src/features/ai/management/AiScenariosManagementPage.jsx');
+  const builderPage = read('src/features/ai/management/AiScenarioManagementBuilderPage.jsx');
 
   // Routes, navigation & role path separation (/content/ai-scenarios vs /admin/ai-scenarios)
   assert.match(routes, /CONTENT_AI_SCENARIOS:\s*['"]\/content\/ai-scenarios['"]/);
@@ -44,10 +44,10 @@ test('AI Scenarios follow the Content Creator authoring -> Admin review workflow
 });
 
 test('AI Scenarios support Excel workbook template, validate, and import like Courses', () => {
-  const service = read('src/features/ai/api/adminCultureAiService.js');
-  const listPage = read('src/features/ai/admin/AdminAiScenariosPage.jsx');
-  const builderPage = read('src/features/ai/admin/AdminScenarioBuilderPage.jsx');
-  const panel = read('src/features/ai/admin/AiScenarioWorkbookPanel.jsx');
+  const service = read('src/features/ai/api/backOfficeCultureAiService.js');
+  const listPage = read('src/features/ai/management/AiScenariosManagementPage.jsx');
+  const builderPage = read('src/features/ai/management/AiScenarioManagementBuilderPage.jsx');
+  const panel = read('src/features/ai/management/AiScenarioWorkbookPanel.jsx');
 
   assert.match(service, /\/workbook\/template/);
   assert.match(service, /\/workbook\/validate/);

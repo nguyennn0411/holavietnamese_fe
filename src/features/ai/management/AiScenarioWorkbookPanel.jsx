@@ -18,8 +18,8 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
-import '@/features/learning/admin/styles/course-studio.css';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
+import '@/features/learning/management/styles/course-studio.css';
 
 function downloadWorkbook(blob, filename) {
   const url = URL.createObjectURL(blob instanceof Blob ? blob : new Blob([blob]));
@@ -101,7 +101,7 @@ export function AiScenarioWorkbookPanel({ basePath = '/content/ai-scenarios', bu
       prev.map((f) => (f.id === item.id ? { ...f, status: 'validating', errors: [], errorMessage: null } : f)),
     );
     try {
-      const result = await adminCultureAiService.scenarioWorkbookValidate(item.file);
+      const result = await backOfficeCultureAiService.scenarioWorkbookValidate(item.file);
       const isValid = Boolean(result?.valid);
       const errors = Array.isArray(result?.errors) ? result.errors : [];
       setFileItems((prev) =>
@@ -154,7 +154,7 @@ export function AiScenarioWorkbookPanel({ basePath = '/content/ai-scenarios', bu
       prev.map((f) => (f.id === item.id ? { ...f, status: 'importing', errorMessage: null } : f)),
     );
     try {
-      const result = await adminCultureAiService.scenarioWorkbookImport(item.file);
+      const result = await backOfficeCultureAiService.scenarioWorkbookImport(item.file);
       const createdList = Array.isArray(result?.scenarios) ? result.scenarios : [];
       const count = result?.importedCount ?? createdList.length;
       setFileItems((prev) =>
@@ -270,7 +270,7 @@ export function AiScenarioWorkbookPanel({ basePath = '/content/ai-scenarios', bu
           disabled={locked}
           onClick={async () => {
             try {
-              const blob = await adminCultureAiService.scenarioWorkbookTemplate();
+              const blob = await backOfficeCultureAiService.scenarioWorkbookTemplate();
               downloadWorkbook(blob, 'ai-scenario-template.xlsx');
             } catch (err) {
               setError(err?.message || label('Không thể tải file mẫu.'));

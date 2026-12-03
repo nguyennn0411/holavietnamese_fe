@@ -39,7 +39,7 @@ export const destinationService = {
   },
 };
 
-export const adminDestinationService = {
+export const destinationManagementService = {
   async list(filters = {}, options = {}) {
     return resultOf(await axiosClient.get(destinationManagementPath(), {
       ...options, params: paramsOf(filters, ['keyword', 'status', 'region', 'page', 'size']),

@@ -337,7 +337,7 @@ const INITIAL_REVIEWS = [
   },
 ];
 
-export const adminCultureAiService = {
+export const backOfficeCultureAiService = {
   async loadAiSettings() {
     const response = await axiosClient.get('/api/admin/ai/settings');
     return response?.result ?? response;

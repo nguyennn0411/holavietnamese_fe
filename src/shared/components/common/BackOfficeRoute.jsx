@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { canImportVocabulary, canReadExplore, canReadVocabulary, canReadCulture } from '@/utils/permissions/contentAccess';
 
-export function AdminRoute() {
+export function BackOfficeRoute() {
   const { isAuthenticated, user, loading } = useAuth();
   const location = useLocation();
 
@@ -96,4 +96,4 @@ export function AdminRoute() {
   return <Outlet />;
 }
 
-export default AdminRoute;
+export default BackOfficeRoute;

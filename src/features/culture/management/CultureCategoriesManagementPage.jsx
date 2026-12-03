@@ -2,14 +2,14 @@ import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/compo
 import { Modal } from '@/shared/components/common/Modal';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { ChevronDown, ChevronUp, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 
-export function AdminCultureCategoriesPage() {
+export function CultureCategoriesManagementPage() {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { isAdmin } = useAuth();
   const cultureBasePath = isAdmin ? '/admin/culture' : '/content/culture';
@@ -23,8 +23,8 @@ export function AdminCultureCategoriesPage() {
   const loadCategories = () => {
     setIsLoading(true);
     Promise.all([
-      adminCultureAiService.getCategories(),
-      adminCultureAiService.getArticles().catch(() => []),
+      backOfficeCultureAiService.getCategories(),
+      backOfficeCultureAiService.getArticles().catch(() => []),
     ])
       .then(([catsRes, articlesRes]) => {
         const catList = Array.isArray(catsRes) ? catsRes : [];
@@ -90,7 +90,7 @@ export function AdminCultureCategoriesPage() {
     const reordered = list.map((item, idx) => ({ ...item, displayOrder: idx + 1, order: idx + 1 }));
     setCategories(reordered);
     try {
-      await adminCultureAiService.reorderCategories(reordered);
+      await backOfficeCultureAiService.reorderCategories(reordered);
       toast.success(bilingualLabel('Đã cập nhật thứ tự danh mục!', 'Category order updated!'));
     } catch (err) {
       toast.error(bilingualLabel(err.message || 'Lỗi sắp xếp danh mục.'));
@@ -102,7 +102,7 @@ export function AdminCultureCategoriesPage() {
     if (!editingCategory.name?.trim()) return;
 
     try {
-      await adminCultureAiService.saveCategory(editingCategory);
+      await backOfficeCultureAiService.saveCategory(editingCategory);
       setEditingCategory(null);
       toast.success(bilingualLabel('Đã lưu thông tin danh mục thành công!', 'Category saved successfully!'));
       loadCategories();
@@ -123,7 +123,7 @@ export function AdminCultureCategoriesPage() {
     if (!accepted) return;
 
     try {
-      await adminCultureAiService.deleteCategory(id);
+      await backOfficeCultureAiService.deleteCategory(id);
       toast.success(bilingualLabel('Đã xóa danh mục.', 'Category deleted.'));
       loadCategories();
     } catch (err) {

@@ -13,7 +13,7 @@ import '@/features/content-import/components/content-import.css';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { AdminActionButton, AdminActionGroup } from '@/shared/components/common/AdminTableActions';
 
-export function AdminImportHistoryPage() {
+export function ContentImportHistoryPage() {
   const label = useBilingualLabel();
   const location = useLocation();
   const managementRoutes = getBackOfficeRoutes(location.pathname);

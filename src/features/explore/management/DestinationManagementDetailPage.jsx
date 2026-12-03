@@ -8,13 +8,13 @@ import { DestinationForm } from '@/features/explore/components/DestinationForm';
 import { DestinationContentEditor } from '@/features/explore/components/DestinationContentEditor';
 import { DestinationMetadata, DestinationRegion, DestinationStatusBadge } from '@/features/explore/components/DestinationMetadata';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { adminDestinationService } from '@/features/explore/api/destinationService';
+import { destinationManagementService } from '@/features/explore/api/destinationService';
 import { getBackOfficeRoutes } from '@/constants/routes';
 import '@/features/explore/components/destinations.css';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { canManageExploreLinks, canReviewExplore, canWriteExplore } from '@/utils/permissions/contentAccess';
 
-export function AdminDestinationDetailPage() {
+export function DestinationManagementDetailPage() {
   useTextLanguage();
   const location = useLocation();
   const managementRoutes = getBackOfficeRoutes(location.pathname);
@@ -27,16 +27,16 @@ export function AdminDestinationDetailPage() {
   const [params, setParams] = useSearchParams();
   const editing = params.get('edit') === '1';
   const [message, setMessage] = useState('');
-  const resource = useAsyncResource(useCallback(signal => adminDestinationService.get(id, { signal }), [id]));
+  const resource = useAsyncResource(useCallback(signal => destinationManagementService.get(id, { signal }), [id]));
   function saved() {
     setMessage(bilingualLabel('Đã lưu điểm đến và toàn bộ nội dung liên kết.', 'Destination and all linked content saved.'));
     setParams({});
     resource.reload();
   }
   async function transition(action) {
-    if (action === 'SUBMIT') await adminDestinationService.submitReview(id);
-    else if (action === 'REVISE') await adminDestinationService.revise(id);
-    else await adminDestinationService.review(id, action);
+    if (action === 'SUBMIT') await destinationManagementService.submitReview(id);
+    else if (action === 'REVISE') await destinationManagementService.revise(id);
+    else await destinationManagementService.review(id, action);
     setMessage(action === 'SUBMIT' ? bilingualLabel('Đã gửi điểm đến đi duyệt.', 'Destination submitted for review.')
       : action === 'APPROVE' ? bilingualLabel('Đã duyệt và công khai điểm đến.', 'Destination approved and published.')
         : action === 'REJECT' ? bilingualLabel('Đã trả điểm đến về bản nháp.', 'Destination returned to draft.')

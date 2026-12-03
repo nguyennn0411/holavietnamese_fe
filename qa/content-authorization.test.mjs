@@ -45,17 +45,17 @@ test('an administrator can receive a narrowly scoped content permission', () => 
 });
 
 test('content creators can view Vocabulary import history without website-course imports', () => {
-  const page = readFileSync(new URL('../src/features/content-import/pages/AdminImportHistoryPage.jsx', import.meta.url), 'utf8');
-  const route = readFileSync(new URL('../src/shared/components/common/AdminRoute.jsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../src/features/content-import/pages/ContentImportHistoryPage.jsx', import.meta.url), 'utf8');
+  const route = readFileSync(new URL('../src/shared/components/common/BackOfficeRoute.jsx', import.meta.url), 'utf8');
 
   assert.match(route, /importPath \? canImportVocabulary\(user\)/);
   assert.doesNotMatch(page, /websiteImportService/);
 });
 
 test('content authoring navigation belongs to Content Creator and Admin receives review queues', () => {
-  const layout = readFileSync(new URL('../src/shared/layouts/AdminLayout.jsx', import.meta.url), 'utf8');
-  const contentPages = readFileSync(new URL('../src/features/admin/pages/AdminContentPages.jsx', import.meta.url), 'utf8');
-  const quizPages = readFileSync(new URL('../src/features/learning/admin/pages/AdminQuizPages.jsx', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../src/shared/layouts/BackOfficeLayout.jsx', import.meta.url), 'utf8');
+  const contentPages = readFileSync(new URL('../src/features/learning/management/pages/ContentManagementPages.jsx', import.meta.url), 'utf8');
+  const quizPages = readFileSync(new URL('../src/features/learning/management/pages/QuizManagementPages.jsx', import.meta.url), 'utf8');
 
   assert.match(layout, /managerAuthoringPaths/);
   assert.match(layout, /isContentCreator && !isAdmin/);
@@ -75,8 +75,8 @@ test('content authoring navigation belongs to Content Creator and Admin receives
 test('Vocabulary and Destination actions keep the Culture management button treatment', () => {
   const actions = readFileSync(new URL('../src/shared/components/common/AdminTableActions.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../src/styles/admin.css', import.meta.url), 'utf8');
-  const vocabulary = readFileSync(new URL('../src/features/vocabulary/admin/AdminVocabularyPage.jsx', import.meta.url), 'utf8');
-  const destinations = readFileSync(new URL('../src/features/explore/admin/AdminDestinationsPage.jsx', import.meta.url), 'utf8');
+  const vocabulary = readFileSync(new URL('../src/features/vocabulary/management/VocabularyManagementPage.jsx', import.meta.url), 'utf8');
+  const destinations = readFileSync(new URL('../src/features/explore/management/DestinationsManagementPage.jsx', import.meta.url), 'utf8');
 
   assert.match(actions, /warning: RotateCcw/);
   assert.match(styles, /\.admin-content \.admin-row-action--detail/);

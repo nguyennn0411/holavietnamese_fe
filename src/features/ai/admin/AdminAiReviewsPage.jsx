@@ -1,6 +1,6 @@
 import { BilingualText, vietnameseLabel, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { Lock, FlaskConical } from 'lucide-react';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 
@@ -19,7 +19,7 @@ export function AdminAiReviewsPage() {
   const [isTesting, setIsTesting] = useState(false);
 
   useEffect(() => {
-    adminCultureAiService.listReviewRecords().then(setReviews).catch(() => setReviews([]));
+    backOfficeCultureAiService.listReviewRecords().then(setReviews).catch(() => setReviews([]));
   }, []);
 
   const showToast = (msg) => {
@@ -29,7 +29,7 @@ export function AdminAiReviewsPage() {
 
   const handleUpdateStatus = async (id, newStatus) => {
     try {
-      const updated = await adminCultureAiService.updateReviewRecordStatus(id, newStatus);
+      const updated = await backOfficeCultureAiService.updateReviewRecordStatus(id, newStatus);
       setReviews(current => current.map(review => review.id === id ? { ...review, ...updated } : review));
       setSelectedReview(current => current?.id === id ? { ...current, ...updated } : current);
       showToast(bilingualLabel(`Đã cập nhật trạng thái kiểm tra chất lượng: ${newStatus}`, `Updated quality review status: ${newStatus}`));

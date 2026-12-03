@@ -7,14 +7,14 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { Notice } from '@/shared/components/common/Ui';
 import { Modal } from '@/shared/components/common/Modal';
-import { ContentForm } from '@/features/learning/admin/components/ContentForm';
+import { ContentForm } from '@/features/learning/management/components/ContentForm';
 import { CourseThumbnail, getCourseCover } from '@/features/learning/course/components/CourseInfo';
 import { LessonActivities } from '@/features/learning/lesson/components/LessonActivities';
 import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { BilingualText, useBilingualLabel, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
-import '@/features/learning/admin/styles/course-studio.css';
+import '@/features/learning/management/styles/course-studio.css';
 
 const steps = [
   { id: 'info', title: 'Thông tin khóa học', description: 'Tên, mục tiêu và ảnh bìa', icon: FileText },
@@ -42,7 +42,7 @@ const issueNames = {
 };
 const slugify = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 190).replace(/-$/g, '');
 
-export function AdminCourseCreatePage() {
+export function CourseManagementCreatePage() {
   const { isContentCreator, isAdmin } = useAuth();
   if (!isContentCreator || isAdmin) return <Notice><BilingualText vi="Bạn cần tài khoản Content Creator để tạo khóa học." en="You need a Content Creator account to create courses." /> <Link to={isAdmin ? "/admin/courses" : "/content/courses"}><BilingualText vi="Về danh sách" en="Back to list" /></Link></Notice>;
   return <CourseStudio />;

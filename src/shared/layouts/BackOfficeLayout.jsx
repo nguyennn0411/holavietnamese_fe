@@ -76,7 +76,7 @@ const groups = [
   },
 ];
 
-export function AdminLayout() {
+export function BackOfficeLayout() {
   useTextLanguage();
   const { user, logout, isAdmin, isContentCreator } = useAuth();
   const navigate = useNavigate();
@@ -267,4 +267,4 @@ export function AdminLayout() {
   );
 }
 
-export default AdminLayout;
+export default BackOfficeLayout;

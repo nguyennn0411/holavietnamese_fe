@@ -3,7 +3,7 @@ import { BilingualText, useBilingualLabel } from '@/shared/components/common/Bil
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { Notice } from '@/shared/components/common/Ui';
 import { destinationDraft, destinationPayload, DESTINATION_REGIONS } from '@/features/explore/models/Destination';
-import { adminDestinationService } from '@/features/explore/api/destinationService';
+import { destinationManagementService } from '@/features/explore/api/destinationService';
 import { DestinationContentEditor } from '@/features/explore/components/DestinationContentEditor';
 
 export function DestinationForm({ entry, onSaved, onCancel, onBusyChange }) {
@@ -28,8 +28,8 @@ export function DestinationForm({ entry, onSaved, onCancel, onBusyChange }) {
       setPending(true);
       onBusyChange?.(true);
       const saved = entry
-        ? (await adminDestinationService.updateManagement(entry.id, payload, exploreContent)).destination
-        : await adminDestinationService.create(payload);
+        ? (await destinationManagementService.updateManagement(entry.id, payload, exploreContent)).destination
+        : await destinationManagementService.create(payload);
       onSaved(saved);
     } catch (failure) {
       setError(failure);

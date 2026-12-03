@@ -16,7 +16,7 @@ export const regionalVocabularyService = {
   async page(filters = {}, options = {}) { return resultOf(await axiosClient.get('/api/regional-vietnamese/search', { ...options, params: paramsOf(filters) })); },
   async get(id, options = {}) { return resultOf(await axiosClient.get(`/api/regional-vietnamese/${pathId(id)}`, options)); },
 };
-export const adminRegionalVocabularyService = {
+export const regionalVocabularyManagementService = {
   async list(filters = {}, options = {}) { return resultOf(await axiosClient.get(managementPath(), { ...options, params: paramsOf(filters) })); },
   async get(id, options = {}) { return resultOf(await axiosClient.get(managementPath(`/${pathId(id)}`), options)); },
   async create(payload) { return resultOf(await axiosClient.post(managementPath(), payload)); },

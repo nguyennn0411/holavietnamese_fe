@@ -1,6 +1,6 @@
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 
 export function AdminAiUsagePage() {
@@ -10,7 +10,7 @@ export function AdminAiUsagePage() {
   const pageSize = 10;
 
   useEffect(() => {
-    adminCultureAiService.loadUsageStats()
+    backOfficeCultureAiService.loadUsageStats()
       .then(setUsageData)
       .catch(() => setUsageData({ summary: {}, modeBreakdown: [], recentLogs: [] }));
   }, []);

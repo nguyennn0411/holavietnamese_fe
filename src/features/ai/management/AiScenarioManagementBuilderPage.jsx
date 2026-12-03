@@ -2,13 +2,13 @@ import { BilingualText, vietnameseLabel, bilingualLabel, useBilingualLabel, useT
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
-import { AiScenarioWorkbookPanel } from '@/features/ai/admin/AiScenarioWorkbookPanel';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
+import { AiScenarioWorkbookPanel } from '@/features/ai/management/AiScenarioWorkbookPanel';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { AlertCircle, CheckCircle2, Clock, FileSpreadsheet, FileText, Globe, Play, Save, Send, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
-export function AdminScenarioBuilderPage() {
+export function AiScenarioManagementBuilderPage() {
   const lang = useTextLanguage();
   const label = useBilingualLabel();
   const { isAdmin, isContentCreator, user } = useAuth();
@@ -71,7 +71,7 @@ export function AdminScenarioBuilderPage() {
       return;
     }
     if (!isNew) {
-      adminCultureAiService.listScenarioRecords().then(records => {
+      backOfficeCultureAiService.listScenarioRecords().then(records => {
         const existing = records.find(item => item.id === id);
         if (existing) {
           const learnerRoleText = typeof existing.learnerRole === 'string'
@@ -139,7 +139,7 @@ export function AdminScenarioBuilderPage() {
     }
     setBusy(true);
     try {
-      const saved = await adminCultureAiService.saveScenarioRecord(buildPayload());
+      const saved = await backOfficeCultureAiService.saveScenarioRecord(buildPayload());
       setFormData(prev => ({ ...prev, id: saved.id, status: saved.status, createdBy: saved.createdBy }));
       toast.success(bilingualLabel('Đã lưu bản nháp kịch bản AI!', 'Saved AI scenario draft!'));
       if (isNew && saved?.id) {
@@ -160,9 +160,9 @@ export function AdminScenarioBuilderPage() {
     }
     setBusy(true);
     try {
-      const saved = await adminCultureAiService.saveScenarioRecord(buildPayload());
+      const saved = await backOfficeCultureAiService.saveScenarioRecord(buildPayload());
       const targetId = saved?.id || formData.id;
-      await adminCultureAiService.submitScenarioRecord(targetId);
+      await backOfficeCultureAiService.submitScenarioRecord(targetId);
       toast.success(bilingualLabel('Đã gửi kịch bản AI cho Admin kiểm duyệt!', 'Submitted AI scenario for Admin review!'));
       navigate(basePath);
     } catch (error) {
@@ -180,7 +180,7 @@ export function AdminScenarioBuilderPage() {
     }
     setBusy(true);
     try {
-      await adminCultureAiService.reviewScenarioRecord(formData.id || id, decision, reviewNoteInput);
+      await backOfficeCultureAiService.reviewScenarioRecord(formData.id || id, decision, reviewNoteInput);
       toast.success(
         decision === 'APPROVE'
           ? bilingualLabel('Kịch bản AI đã được phê duyệt và xuất bản!', 'AI scenario approved and published!')

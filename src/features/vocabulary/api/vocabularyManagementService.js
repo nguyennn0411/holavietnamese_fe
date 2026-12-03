@@ -6,7 +6,7 @@ const paramsOf = filters => Object.fromEntries(['keyword', 'status', 'partOfSpee
   .filter(key => filters[key] !== '' && filters[key] != null).map(key => [key, filters[key]]));
 const vocabularyPath = (suffix = '') => managementApiPath(`/vocabulary${suffix}`);
 
-export const adminVocabularyService = {
+export const vocabularyManagementService = {
   async search(filters = {}, options = {}) {
     return resultOf(await axiosClient.get(vocabularyPath('/search'), { ...options, params: paramsOf(filters) }));
   },

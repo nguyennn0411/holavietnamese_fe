@@ -8,8 +8,8 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { PageHeader, EmptyState, Notice, Breadcrumb } from '@/shared/components/common/Ui';
 import { Modal } from '@/shared/components/common/Modal';
-import { QuestionForm } from '@/features/learning/admin/components/QuestionForm';
-import { ContentForm } from '@/features/learning/admin/components/ContentForm';
+import { QuestionForm } from '@/features/learning/management/components/QuestionForm';
+import { ContentForm } from '@/features/learning/management/components/ContentForm';
 import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
 import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { useAuth } from '@/features/auth/context/AuthContext';
@@ -27,7 +27,7 @@ const QUESTION_STATUS_OPTIONS = [
   { value: 'ARCHIVED', label: bilingualLabel('Lưu trữ (ARCHIVED)', 'Archived'), dotColor: '#64748B' },
 ];
 
-export function AdminQuestionBankPage() {
+export function QuestionBankManagementPage() {
   const { isAdmin, isContentCreator } = useAuth();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -328,7 +328,7 @@ function QuestionEdit({ id, onCancel, onSaved }) {
   );
 }
 
-export function AdminQuizBuilderPage() {
+export function QuizManagementBuilderPage() {
   const { quizId } = useParams();
   const resource = useAsyncResource(useCallback((signal) => contentService.get('quizzes', quizId, signal), [quizId]));
   return <ResourceState resource={resource}>{(quiz) => <QuizBuilder key={quiz.id} quiz={quiz} reload={resource.reload} />}</ResourceState>;
@@ -739,7 +739,7 @@ function QuestionPicker({ selected, onAdd }) {
   );
 }
 
-export function AdminQuizPreviewPage() {
+export function QuizManagementPreviewPage() {
   const { quizId } = useParams();
   const resource = useAsyncResource(useCallback(async (signal) => {
     const [quiz, questions] = await Promise.all([contentService.get('quizzes', quizId, signal), contentService.preview('quizzes', quizId, signal)]);
@@ -776,4 +776,4 @@ function QuizPreview({ quiz, questions }) {
   );
 }
 
-export default AdminQuestionBankPage;
+export default QuestionBankManagementPage;

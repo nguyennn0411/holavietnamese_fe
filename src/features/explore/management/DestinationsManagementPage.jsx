@@ -7,7 +7,7 @@ import { ResourceState } from '@/shared/components/common/ResourceState';
 import { DestinationForm } from '@/features/explore/components/DestinationForm';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { destinationDate, DESTINATION_REGIONS, DESTINATION_STATUSES } from '@/features/explore/models/Destination';
-import { adminDestinationService } from '@/features/explore/api/destinationService';
+import { destinationManagementService } from '@/features/explore/api/destinationService';
 import { getBackOfficeRoutes } from '@/constants/routes';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { canReviewExplore, canWriteExplore } from '@/utils/permissions/contentAccess';
@@ -17,7 +17,7 @@ import { AdminActionButton, AdminActionGroup, AdminActionLink } from '@/shared/c
 
 const emptyFilters = { keyword: '', status: '', region: '' };
 
-export function AdminDestinationsPage() {
+export function DestinationsManagementPage() {
   const label = useBilingualLabel();
   const location = useLocation();
   const managementRoutes = getBackOfficeRoutes(location.pathname);
@@ -32,7 +32,7 @@ export function AdminDestinationsPage() {
   const pageSize = 10;
 
   const resource = useAsyncResource(useCallback(
-    signal => adminDestinationService.list({ ...query, page, size: pageSize }, { signal }),
+    signal => destinationManagementService.list({ ...query, page, size: pageSize }, { signal }),
     [query, page],
   ));
   const filter = (field, value) => {
@@ -48,11 +48,11 @@ export function AdminDestinationsPage() {
 
   async function transition(item, action) {
     try {
-      if (action === 'SUBMIT') await adminDestinationService.submitReview(item.id);
-      else if (action === 'ARCHIVE') await adminDestinationService.archive(item.id);
-      else if (action === 'RESTORE') await adminDestinationService.restore(item.id);
-      else if (action === 'REVISE') await adminDestinationService.revise(item.id);
-      else await adminDestinationService.review(item.id, action);
+      if (action === 'SUBMIT') await destinationManagementService.submitReview(item.id);
+      else if (action === 'ARCHIVE') await destinationManagementService.archive(item.id);
+      else if (action === 'RESTORE') await destinationManagementService.restore(item.id);
+      else if (action === 'REVISE') await destinationManagementService.revise(item.id);
+      else await destinationManagementService.review(item.id, action);
 
       const msg = action === 'SUBMIT'
         ? bilingualLabel('Đã gửi điểm đến đi duyệt.', 'Destination submitted for review.')

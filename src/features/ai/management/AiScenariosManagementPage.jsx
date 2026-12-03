@@ -2,7 +2,7 @@ import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/compo
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { toast } from 'sonner';
 import { AlertCircle, Archive, Check, Clock, Eye, Layers, Pencil, Play, RotateCcw, Send, ShieldCheck, Trash2 } from 'lucide-react';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
@@ -70,7 +70,7 @@ const STATUS_BANNER_CONFIG = {
   },
 };
 
-export function AdminAiScenariosPage() {
+export function AiScenariosManagementPage() {
   const { isAdmin, isContentCreator, user } = useAuth();
   const canCreate = isContentCreator && !isAdmin;
   const basePath = isAdmin ? '/admin/ai-scenarios' : '/content/ai-scenarios';
@@ -88,7 +88,7 @@ export function AdminAiScenariosPage() {
   const label = useBilingualLabel();
 
   useEffect(() => {
-    adminCultureAiService
+    backOfficeCultureAiService
       .listScenarioRecords()
       .then(setScenarios)
       .catch(error => toast.error(error.message))
@@ -96,7 +96,7 @@ export function AdminAiScenariosPage() {
 
     const refresh = () => {
       if (document.visibilityState !== 'visible') return;
-      adminCultureAiService.listScenarioRecords().then(setScenarios).catch(() => {});
+      backOfficeCultureAiService.listScenarioRecords().then(setScenarios).catch(() => {});
     };
     const timer = setInterval(refresh, 15000);
     window.addEventListener('focus', refresh);
@@ -125,7 +125,7 @@ export function AdminAiScenariosPage() {
   const handleSubmitForReview = async (sc) => {
     setBusyId(sc.id);
     try {
-      const updated = await adminCultureAiService.submitScenarioRecord(sc.id);
+      const updated = await backOfficeCultureAiService.submitScenarioRecord(sc.id);
       setScenarios(prev => prev.map(item => (item.id === sc.id ? updated : item)));
       toast.success(
         bilingualLabel(
@@ -155,7 +155,7 @@ export function AdminAiScenariosPage() {
     if (!accepted) return;
     setBusyId(sc.id);
     try {
-      const updated = await adminCultureAiService.reviewScenarioRecord(sc.id, 'APPROVE', '');
+      const updated = await backOfficeCultureAiService.reviewScenarioRecord(sc.id, 'APPROVE', '');
       setScenarios(prev => prev.map(item => (item.id === sc.id ? updated : item)));
       toast.success(
         bilingualLabel(
@@ -176,8 +176,8 @@ export function AdminAiScenariosPage() {
   const handleStatusChange = async (id, newStatus) => {
     setBusyId(id);
     try {
-      const updated = await adminCultureAiService.updateScenarioRecordStatus(id, newStatus);
-      adminCultureAiService.updateScenarioStatus(id, newStatus);
+      const updated = await backOfficeCultureAiService.updateScenarioRecordStatus(id, newStatus);
+      backOfficeCultureAiService.updateScenarioStatus(id, newStatus);
       setScenarios(prev => prev.map(sc => (sc.id === id ? (updated || { ...sc, status: newStatus }) : sc)));
       toast.success(
         bilingualLabel(
@@ -207,8 +207,8 @@ export function AdminAiScenariosPage() {
     if (!accepted) return;
     setBusyId(id);
     try {
-      await adminCultureAiService.deleteScenarioRecord(id);
-      adminCultureAiService.deleteScenario(id);
+      await backOfficeCultureAiService.deleteScenarioRecord(id);
+      backOfficeCultureAiService.deleteScenario(id);
       setScenarios(prev => prev.filter(sc => sc.id !== id));
       toast.success(bilingualLabel('Đã xóa kịch bản.', 'Scenario deleted.'));
     } catch (error) {
