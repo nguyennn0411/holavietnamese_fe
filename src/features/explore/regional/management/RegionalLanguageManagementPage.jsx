@@ -60,6 +60,7 @@ export function RegionalLanguageManagementPage() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [bulkApproving, setBulkApproving] = useState(false);
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const { confirm, confirmationDialog } = useConfirmDialog();
 
   const actionPending = useRef(false);
@@ -171,6 +172,44 @@ export function RegionalLanguageManagementPage() {
     }
   }
 
+  async function submitAllDrafts() {
+    if (
+      busy ||
+      bulkSubmitting ||
+      !(await confirm({
+        title: label('Gửi duyệt toàn bộ biến thể bản nháp?', 'Submit all draft regional variants?'),
+        description: label(
+          'Tất cả từ vựng vùng miền đang ở trạng thái Bản nháp sẽ được chuyển sang Chờ duyệt. Thao tác áp dụng cho toàn bộ dữ liệu, không chỉ trang hoặc bộ lọc hiện tại.',
+          'Every draft regional vocabulary variant will be moved to Pending review. This applies to all records, not only the current page or filter.',
+        ),
+        confirmLabel: label('Gửi duyệt toàn bộ', 'Submit all'),
+        tone: 'warning',
+      }))
+    ) return;
+
+    actionPending.current = true;
+    setBulkSubmitting(true);
+    setBusy(true);
+    setError(null);
+    setMessage('');
+    try {
+      const submitted = await regionalVocabularyManagementService.submitAllDrafts();
+      setMessage(
+        submitted > 0
+          ? label(`Đã gửi duyệt ${submitted} biến thể vùng miền.`, `Submitted ${submitted} regional variants for review.`)
+          : label('Không có biến thể vùng miền bản nháp để gửi duyệt.', 'No draft regional variants are available for review.'),
+      );
+      setPage(0);
+      resource.reload();
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      actionPending.current = false;
+      setBulkSubmitting(false);
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="admin-regional-page vocabulary-management-page">
       <Breadcrumb
@@ -194,6 +233,20 @@ export function RegionalLanguageManagementPage() {
         }
         actions={
           <>
+            {mayWrite && (
+              <button
+                type="button"
+                disabled={busy || bulkSubmitting}
+                onClick={submitAllDrafts}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+              >
+                <Send size={16} aria-hidden="true" />
+                <BilingualText
+                  vi={bulkSubmitting ? 'Đang gửi…' : 'Gửi duyệt toàn bộ'}
+                  en={bulkSubmitting ? 'Submitting…' : 'Submit all'}
+                />
+              </button>
+            )}
             {mayReview && (
               <button
                 type="button"
