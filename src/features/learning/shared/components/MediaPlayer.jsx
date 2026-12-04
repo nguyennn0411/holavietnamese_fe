@@ -1,6 +1,6 @@
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState } from 'react';
-import { mediaSource } from '@/shared/components/common/mediaSource';
+import { mediaSource, youtubeEmbedSource } from '@/shared/components/common/mediaSource';
 import { Volume2, Video, AlertCircle } from 'lucide-react';
 
 export function MediaPlayer({ videoUrl, audioUrl }) {
@@ -15,6 +15,7 @@ export function MediaPlayer({ videoUrl, audioUrl }) {
 function MediaAttempt({ value, type }) {
   useTextLanguage();
   const src = mediaSource(value, type);
+  const youtubeSrc = type === 'video' ? youtubeEmbedSource(value) : null;
   const [failed, setFailed] = useState(false);
   const label = type === 'video' ? 'video' : 'âm thanh';
 
@@ -33,6 +34,21 @@ function MediaAttempt({ value, type }) {
   const Player = type;
 
   if (type === 'video') {
+    if (youtubeSrc) {
+      return (
+        <div className="video-player-frame rounded-2xl overflow-hidden bg-black/90 shadow-sm border border-[#E8E5DF]/60">
+          <iframe
+            src={youtubeSrc}
+            title={bilingualLabel('Video YouTube của bài học', 'Lesson YouTube video')}
+            className="w-full aspect-video rounded-2xl"
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        </div>
+      );
+    }
     return (
       <div className="video-player-frame rounded-2xl overflow-hidden bg-black/90 shadow-sm border border-[#E8E5DF]/60">
         <Player

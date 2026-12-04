@@ -26,3 +26,40 @@ export function mediaSource(value, type = 'image') {
   if (scheme === 'data' && new RegExp(`^data:${type}/`, 'i').test(source)) return source;
   return null;
 }
+
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function youtubeStartSeconds(value) {
+  if (!value) return 0;
+  if (/^\d+$/.test(value)) return Number(value);
+  const match = value.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+  if (!match) return 0;
+  return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
+}
+
+/** Convert supported YouTube URLs to a privacy-enhanced embed URL. */
+export function youtubeEmbedSource(value) {
+  const source = mediaSource(value, 'video');
+  if (!source || !/^https?:/i.test(source)) return null;
+  try {
+    const url = new URL(source);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    let id = '';
+    if (host === 'youtu.be') {
+      id = url.pathname.split('/').filter(Boolean)[0] || '';
+    } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      if (url.pathname === '/watch') id = url.searchParams.get('v') || '';
+      else if (/^\/(?:embed|shorts|live)\//.test(url.pathname)) id = url.pathname.split('/')[2] || '';
+    } else {
+      return null;
+    }
+    if (!YOUTUBE_ID.test(id)) return null;
+    const embed = new URL(`https://www.youtube-nocookie.com/embed/${id}`);
+    const start = youtubeStartSeconds(url.searchParams.get('start') || url.searchParams.get('t'));
+    if (start > 0) embed.searchParams.set('start', String(start));
+    embed.searchParams.set('rel', '0');
+    return embed.toString();
+  } catch {
+    return null;
+  }
+}
