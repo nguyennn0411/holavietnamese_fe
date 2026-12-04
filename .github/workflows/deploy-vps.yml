@@ -1,10 +1,11 @@
+
 name: Deploy Frontend to VPS
 
 on:
   push:
     branches:
       - main
-  workflow_dispatch:    
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +16,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
