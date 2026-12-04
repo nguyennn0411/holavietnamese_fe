@@ -554,3 +554,306 @@
 }
 .lesson-vocabulary-editor{display:grid;gap:18px;margin-bottom:22px}.lesson-vocabulary-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}.lesson-vocabulary-heading h2{margin:0;font-size:20px}.lesson-vocabulary-heading p{margin:5px 0 0;color:#64748b;font-size:13px}.lesson-vocabulary-search{display:grid;grid-template-columns:minmax(200px,1fr) 120px 180px auto;align-items:end;gap:10px}.lesson-vocabulary-search label{display:grid;gap:5px;font-size:11px;font-weight:700;color:#64748b}.lesson-vocabulary-search input,.lesson-vocabulary-search select,.lesson-vocabulary-selected select{height:40px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;padding:0 10px}.lesson-vocabulary-results{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc}.lesson-vocabulary-results button{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;color:#253044}.lesson-vocabulary-results button:disabled{opacity:.45}.lesson-vocabulary-results small,.lesson-vocabulary-selected small{display:block;color:#64748b;font-size:10px}.lesson-vocabulary-selected{display:grid;gap:8px}.lesson-vocabulary-selected article{display:grid;grid-template-columns:minmax(160px,1fr) 170px auto auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:11px;background:#fff}.lesson-vocabulary-selected article>label{display:flex;align-items:center;gap:6px;font-size:12px}.lesson-vocabulary-actions{display:flex;gap:5px}.lesson-vocabulary-actions button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid #e2e8f0;border-radius:8px;background:#fff}.lesson-vocabulary-actions button:last-child{color:#dc2626}@media(max-width:850px){.lesson-vocabulary-search{grid-template-columns:1fr 1fr}.lesson-vocabulary-selected article{grid-template-columns:1fr 1fr}.lesson-vocabulary-actions{justify-self:end}}@media(max-width:520px){.lesson-vocabulary-heading{flex-direction:column}.lesson-vocabulary-search,.lesson-vocabulary-selected article{grid-template-columns:1fr}.lesson-vocabulary-actions{justify-self:start}}
 .lesson-context-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;border-top:1px solid #e4e7ec;padding-top:16px}.lesson-context-selector{display:grid;align-content:start;gap:10px;border:1px solid #e4e7ec;border-radius:12px;background:#fff;padding:14px}.lesson-context-selector h3{display:flex;align-items:center;gap:8px;margin:0;color:#253044}.lesson-context-search{display:flex;align-items:center;gap:8px;border:1px solid #d8dee8;border-radius:8px;padding:0 10px}.lesson-context-search input{width:100%;min-height:40px;border:0;outline:0;background:transparent}.lesson-context-options{display:grid;gap:6px;max-height:250px;overflow:auto}.lesson-context-options>button{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid #e4e7ec;border-radius:8px;background:#fff;padding:8px}.lesson-context-options>button.is-selected{border-color:#f97316;background:#fff7ed}.lesson-context-options>button>span{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#f1f5f9;color:#ea580c;font-weight:800}.lesson-context-options>button div{display:grid;min-width:0}.lesson-context-options small{color:#64748b}.lesson-context-selected{display:flex;flex-wrap:wrap;gap:6px}.lesson-context-selected>span{display:flex;align-items:center;gap:6px;border-radius:7px;background:#fff1e6;color:#9a3412;padding:6px 8px;font-size:12px;font-weight:700}.lesson-context-selected>span button{border:0;background:transparent;color:inherit;font-size:16px;line-height:1}@media(max-width:900px){.lesson-context-grid{grid-template-columns:1fr}}
+
+/* Lesson learning links use the same clear field rhythm as ActivityEditor. */
+.lesson-vocabulary-editor {
+  gap: 22px;
+  padding: 22px;
+  border-color: #E2E8F0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.035);
+}
+
+.lesson-vocabulary-heading {
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.lesson-vocabulary-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lesson-vocabulary-title-icon,
+.lesson-context-selector-heading > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #FED7AA;
+  border-radius: 10px;
+  background: #FFF7ED;
+  color: #EA580C;
+}
+
+.lesson-vocabulary-heading h2 {
+  color: #0F172A;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.lesson-vocabulary-heading p,
+.lesson-vocabulary-section-heading p,
+.lesson-context-heading p {
+  margin: 4px 0 0;
+  color: #64748B;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.lesson-vocabulary-search {
+  grid-template-columns: minmax(260px, 1fr) 120px 180px auto;
+  padding: 16px;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  background: #F8FAFC;
+}
+
+.lesson-vocabulary-search label {
+  gap: 7px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.lesson-vocabulary-search input,
+.lesson-vocabulary-search select,
+.lesson-vocabulary-selected select {
+  height: 42px;
+  border-color: #CBD5E1;
+  border-radius: 9px;
+  color: #0F172A;
+  font-size: 13px;
+}
+
+.lesson-vocabulary-search input:focus,
+.lesson-vocabulary-search select:focus,
+.lesson-vocabulary-selected select:focus,
+.lesson-context-search:focus-within {
+  outline: none;
+  border-color: #EA580C;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+.lesson-vocabulary-results {
+  padding: 10px;
+  border-style: dashed;
+}
+
+.lesson-vocabulary-results > button.secondary {
+  min-height: 38px;
+  background: #FFFFFF;
+  color: #1E293B;
+  box-shadow: none;
+}
+
+.lesson-vocabulary-results > button.secondary:hover:not(:disabled) {
+  border-color: #FB923C;
+  background: #FFF7ED;
+  color: #C2410C;
+}
+
+.lesson-vocabulary-linked-section {
+  display: grid;
+  gap: 12px;
+}
+
+.lesson-vocabulary-section-heading,
+.lesson-context-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lesson-vocabulary-section-heading h3,
+.lesson-context-heading h3 {
+  margin: 0;
+  color: #0F172A;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.lesson-vocabulary-section-heading > span {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #FFF7ED;
+  color: #C2410C;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.lesson-vocabulary-selected article {
+  min-height: 66px;
+  border-color: #E2E8F0;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+.lesson-vocabulary-selected article:hover {
+  border-color: #CBD5E1;
+  background: #FCFCFD;
+}
+
+.lesson-vocabulary-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed #CBD5E1;
+  border-radius: 10px;
+  background: #F8FAFC;
+  text-align: center;
+}
+
+.lesson-vocabulary-actions button {
+  background: #FFFFFF;
+  color: #475569;
+  box-shadow: none;
+}
+
+.lesson-vocabulary-actions button:hover:not(:disabled) {
+  border-color: #FDBA74;
+  background: #FFF7ED;
+  color: #C2410C;
+}
+
+.lesson-context-heading {
+  padding-top: 18px;
+  border-top: 1px solid #F1F5F9;
+}
+
+.lesson-context-grid {
+  gap: 16px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.lesson-context-selector {
+  gap: 14px;
+  padding: 16px;
+  border-color: #E2E8F0;
+  border-radius: 12px;
+  background: #FCFCFD;
+}
+
+.lesson-context-selector-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.lesson-context-selector-heading h4 {
+  margin: 0;
+  color: #0F172A;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.lesson-context-selector-heading small {
+  display: block;
+  margin-top: 3px;
+  color: #64748B;
+  font-size: 11px;
+}
+
+.lesson-context-search {
+  min-height: 42px;
+  border-color: #CBD5E1;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+
+.lesson-context-options {
+  gap: 8px;
+  max-height: 272px;
+  padding-right: 4px;
+}
+
+.lesson-context-options > button.lesson-context-option,
+.admin-content .lesson-context-options > button.lesson-context-option {
+  width: 100%;
+  min-height: 54px;
+  padding: 9px 10px;
+  justify-content: flex-start;
+  border: 1px solid #E2E8F0;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #1E293B;
+  box-shadow: none;
+}
+
+.lesson-context-options > button.lesson-context-option:hover,
+.admin-content .lesson-context-options > button.lesson-context-option:hover {
+  border-color: #FDBA74;
+  background: #FFF7ED;
+  color: #1E293B;
+}
+
+.lesson-context-options > button.lesson-context-option.is-selected {
+  border-color: #FB923C;
+  background: #FFF7ED;
+}
+
+.lesson-context-option strong {
+  overflow: hidden;
+  color: #1E293B;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lesson-context-option small {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lesson-context-selected {
+  align-items: center;
+  min-height: 34px;
+  padding-top: 10px;
+  border-top: 1px solid #F1F5F9;
+}
+
+.lesson-context-selected-label {
+  margin-right: 2px;
+  color: #64748B;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 850px) {
+  .lesson-vocabulary-search {
+    grid-template-columns: minmax(0, 1fr) minmax(120px, .45fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .lesson-vocabulary-editor {
+    padding: 16px;
+  }
+
+  .lesson-vocabulary-heading {
+    align-items: stretch;
+  }
+
+  .lesson-vocabulary-heading > button {
+    width: 100%;
+  }
+
+  .lesson-vocabulary-search {
+    grid-template-columns: 1fr;
+  }
+}
