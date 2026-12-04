@@ -46,6 +46,7 @@ export function VocabularyManagementPage() {
   const [message, setMessage] = useState('');
   const [actionError, setActionError] = useState(null);
   const [bulkApproving, setBulkApproving] = useState(false);
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const { confirm, confirmationDialog } = useConfirmDialog();
   const reload = () => setRevision((value) => value + 1);
 
@@ -143,6 +144,38 @@ export function VocabularyManagementPage() {
     }
   }
 
+  async function submitAllDrafts() {
+    if (
+      bulkSubmitting ||
+      !(await confirm({
+        title: label('Gửi duyệt toàn bộ bản nháp?', 'Submit all drafts for review?'),
+        description: label(
+          'Tất cả từ vựng DRAFT đã có đầy đủ trình độ và chủ đề sẽ được chuyển sang Chờ duyệt. Bản nháp còn thiếu dữ liệu sẽ được giữ lại để sửa.',
+          'Every DRAFT vocabulary entry with both level and topic will be moved to Pending review. Incomplete drafts will remain available for editing.',
+        ),
+        confirmLabel: label('Gửi duyệt toàn bộ', 'Submit all'),
+        tone: 'warning',
+      }))
+    ) return;
+
+    setBulkSubmitting(true);
+    setActionError(null);
+    try {
+      const submitted = await vocabularyManagementService.submitAllDrafts();
+      setMessage(
+        submitted > 0
+          ? label(`Đã gửi duyệt ${submitted} từ vựng.`, `Submitted ${submitted} vocabulary entries for review.`)
+          : label('Không có bản nháp hợp lệ để gửi duyệt.', 'No valid drafts are available for review.'),
+      );
+      setPage(0);
+      reload();
+    } catch (error) {
+      setActionError(error);
+    } finally {
+      setBulkSubmitting(false);
+    }
+  }
+
   const vocabularyStatusOptions = [
     { value: '', label: label('Tất cả trạng thái', 'All statuses'), dotColor: '#94A3B8' },
     ...VOCABULARY_STATUSES.map((st) => ({
@@ -185,6 +218,20 @@ export function VocabularyManagementPage() {
         }
         actions={
           <>
+            {mayWrite && (
+              <button
+                type="button"
+                disabled={bulkSubmitting}
+                onClick={submitAllDrafts}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', minHeight: '40px', height: '40px', padding: '0 16px', cursor: 'pointer' }}
+              >
+                <Send size={16} aria-hidden="true" />
+                <BilingualText
+                  vi={bulkSubmitting ? 'Đang gửi…' : 'Gửi duyệt toàn bộ'}
+                  en={bulkSubmitting ? 'Submitting…' : 'Submit all'}
+                />
+              </button>
+            )}
             {mayReview && (
               <button
                 type="button"
