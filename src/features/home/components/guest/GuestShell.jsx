@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { localizedSiteField, safeInternalPath, useSiteContent } from '@/features/admin/context/SiteContentContext';
 import { siteContentIcon } from '@/shared/components/common/siteContentIcons';
 import { MENU_PLACEMENTS } from '@/config/siteContentDefaults';
+import { ROUTES } from '@/constants/routes';
 
 function useGuestItems() {
   const { t, i18n } = useTranslation('navigation');
@@ -91,7 +92,7 @@ export function GuestTopbar({ onOpenMenu }) {
   const { t } = useTranslation('navigation');
   const location = useLocation();
   const guestItems = useGuestItems();
-  const title = useMemo(() => guestItems.find(({ to }) => {
+  const title = useMemo(() => location.pathname === ROUTES.TRIAL ? t('guestTryLesson') : guestItems.find(({ to }) => {
     if (!to) return false;
     const path = to.split('#')[0];
     return path === '/' ? location.pathname === '/' : location.pathname === path || location.pathname.startsWith(`${path}/`);
@@ -103,7 +104,7 @@ export function GuestTopbar({ onOpenMenu }) {
     <div className="guest-topbar__actions">
       <LanguageSwitcher compact />
       <Link to="/login" className="guest-topbar__signin">{t('signIn')}</Link>
-      <Link to="/#mini-lesson" className="guest-topbar__cta">{t('guestTryLesson')}</Link>
+      <Link to={ROUTES.TRIAL} className="guest-topbar__cta">{t('guestTryLesson')}</Link>
     </div>
   </header>;
 }
