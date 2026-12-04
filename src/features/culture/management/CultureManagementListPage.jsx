@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { Check, Eye, Loader2, Pencil, Power, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { Check, Eye, Loader2, Pencil, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 
@@ -59,18 +59,20 @@ export function CultureManagementListPage() {
     loadArticles();
   }, [search, categoryFilter, statusFilter]);
 
-  const handleStatusChange = async (id, newStatus) => {
+  const handleTransition = async (id, action) => {
     try {
-      await backOfficeCultureAiService.updateArticleStatus(id, newStatus);
-      let successMsg = `Đã cập nhật trạng thái bài viết sang: ${newStatus}`;
-      if (newStatus === 'PUBLISHED') {
+      if (action === 'SUBMIT') await backOfficeCultureAiService.submitArticleReview(id);
+      else if (action === 'WITHDRAW') await backOfficeCultureAiService.withdrawArticleReview(id);
+      else await backOfficeCultureAiService.reviewArticle(id, action);
+      let successMsg = 'Đã cập nhật trạng thái bài viết.';
+      if (action === 'APPROVE') {
         successMsg = 'Đã phê duyệt và xuất bản bài viết thành công!';
-      } else if (newStatus === 'IN_REVIEW') {
+      } else if (action === 'SUBMIT') {
         successMsg = 'Đã gửi bài viết cho Admin phê duyệt!';
-      } else if (newStatus === 'DRAFT') {
-        successMsg = isAdmin
-          ? 'Đã chuyển bài viết về bản nháp / từ chối duyệt.'
-          : 'Đã rút lại yêu cầu, chuyển bài viết về bản nháp.';
+      } else if (action === 'REJECT') {
+        successMsg = 'Đã từ chối duyệt và trả bài viết về bản nháp.';
+      } else if (action === 'WITHDRAW') {
+        successMsg = 'Đã rút yêu cầu duyệt và chuyển bài viết về bản nháp.';
       }
       toast.success(bilingualLabel(successMsg));
       loadArticles();
@@ -79,23 +81,23 @@ export function CultureManagementListPage() {
     }
   };
 
-  const handleDelete = async (id, title) => {
+  const handleArchive = async (id, title) => {
     const accepted = await confirm({
-      title: bilingualLabel('Xóa bài viết văn hóa?', 'Delete cultural article?'),
+      title: bilingualLabel('Lưu trữ bài viết văn hóa?', 'Archive cultural article?'),
       description: bilingualLabel(
-        `Bài viết “${title}” sẽ bị xóa và không thể khôi phục.`,
-        `Article “${title}” will be deleted and cannot be recovered.`
+        `Bài viết “${title}” sẽ được ẩn khỏi người học và có thể khôi phục sau.`,
+        `Article “${title}” will be hidden from learners and can be restored later.`
       ),
-      confirmLabel: bilingualLabel('Xóa bài viết', 'Delete article'),
+      confirmLabel: bilingualLabel('Lưu trữ', 'Archive'),
     });
     if (!accepted) return;
 
     try {
-      await backOfficeCultureAiService.deleteArticle(id);
-      toast.success(bilingualLabel('Đã xóa bài viết thành công.', 'Article deleted successfully.'));
+      await backOfficeCultureAiService.archiveArticle(id);
+      toast.success(bilingualLabel('Đã lưu trữ bài viết.', 'Article archived.'));
       loadArticles();
     } catch (err) {
-      toast.error(bilingualLabel(err.message || 'Lỗi khi xóa bài viết.'));
+      toast.error(bilingualLabel(err.message || 'Lỗi khi lưu trữ bài viết.'));
     }
   };
 
@@ -257,20 +259,20 @@ export function CultureManagementListPage() {
         </div>
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <Link
+          {isContentCreator && <Link
             to={categoriesBasePath}
             className="button secondary"
             style={{ fontSize: '13px', minHeight: '40px', height: '40px', padding: '0 16px' }}
           >
             <span>{label('Quản lý danh mục', 'Manage categories')}</span>
-          </Link>
-          <Link
+          </Link>}
+          {isContentCreator && <Link
             to={`${cultureBasePath}/new`}
             className="button"
             style={{ fontSize: '13px', minHeight: '40px', height: '40px', padding: '0 16px' }}
           >
             <span>{label('+ Thêm bài viết mới', '+ Add new article')}</span>
-          </Link>
+          </Link>}
         </div>
       </div>
 
@@ -437,7 +439,7 @@ export function CultureManagementListPage() {
                     <td style={{ ...tdStyle, textAlign: 'right', paddingRight: '20px', whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px', flexWrap: 'nowrap' }}>
                         {isAdmin ? (
-                          article.status !== 'PUBLISHED' ? (
+                          article.status === 'IN_REVIEW' ? (
                             <>
                               <button
                                 type="button"
@@ -449,7 +451,7 @@ export function CultureManagementListPage() {
                                   border: '1px solid #bbf7d0',
                                 }}
                                 title={label('Duyệt & Xuất bản bài viết', 'Approve & publish article')}
-                                onClick={() => handleStatusChange(article.id, 'PUBLISHED')}
+                                onClick={() => handleTransition(article.id, 'APPROVE')}
                               >
                                 <Check size={13} strokeWidth={2.4} />
                                 <span>{label('Duyệt', 'Approve')}</span>
@@ -465,30 +467,14 @@ export function CultureManagementListPage() {
                                     border: '1px solid #fde68a',
                                   }}
                                   title={label('Từ chối duyệt, trả về bản nháp', 'Reject to draft')}
-                                  onClick={() => handleStatusChange(article.id, 'DRAFT')}
+                                  onClick={() => handleTransition(article.id, 'REJECT')}
                                 >
                                   <RotateCcw size={13} strokeWidth={2.2} />
                                   <span>{label('Từ chối', 'Reject')}</span>
                                 </button>
                               )}
                             </>
-                          ) : (
-                            <button
-                              type="button"
-                              className="button secondary"
-                              style={{
-                                ...actionBtnBase,
-                                color: '#c2410c',
-                                background: '#fff7ed',
-                                border: '1px solid #fed7aa',
-                              }}
-                              title={label('Gỡ bài về bản nháp', 'Revert to draft')}
-                              onClick={() => handleStatusChange(article.id, 'DRAFT')}
-                            >
-                              <Power size={13} strokeWidth={2.2} />
-                              <span>{label('Gỡ bài', 'Revert')}</span>
-                            </button>
-                          )
+                          ) : null
                         ) : (
                           // Content Creator actions
                           article.status === 'DRAFT' ? (
@@ -502,7 +488,7 @@ export function CultureManagementListPage() {
                                 border: '1px solid #bfdbfe',
                               }}
                               title={label('Gửi bài viết cho Admin duyệt', 'Submit for admin review')}
-                              onClick={() => handleStatusChange(article.id, 'IN_REVIEW')}
+                              onClick={() => handleTransition(article.id, 'SUBMIT')}
                             >
                               <Send size={13} strokeWidth={2.2} />
                               <span>{label('Gửi duyệt', 'Submit')}</span>
@@ -518,7 +504,7 @@ export function CultureManagementListPage() {
                                 border: '1px solid #cbd5e1',
                               }}
                               title={label('Rút lại yêu cầu duyệt', 'Withdraw review request')}
-                              onClick={() => handleStatusChange(article.id, 'DRAFT')}
+                              onClick={() => handleTransition(article.id, 'WITHDRAW')}
                             >
                               <RotateCcw size={13} strokeWidth={2.2} />
                               <span>{label('Rút lại', 'Withdraw')}</span>
@@ -526,7 +512,7 @@ export function CultureManagementListPage() {
                           ) : null
                         )}
 
-                        <Link
+                        {isContentCreator && article.status === 'DRAFT' && <Link
                           to={`${cultureBasePath}/${article.id}`}
                           className="button secondary"
                           style={{
@@ -539,7 +525,7 @@ export function CultureManagementListPage() {
                         >
                           <Pencil size={13} strokeWidth={2.1} />
                           <span>{label('Sửa', 'Edit')}</span>
-                        </Link>
+                        </Link>}
 
                         <Link
                           to={`/culture/${article.id}`}
@@ -557,7 +543,7 @@ export function CultureManagementListPage() {
                           <span>{label('Xem', 'View')}</span>
                         </Link>
 
-                        <button
+                        {isContentCreator && article.status !== 'IN_REVIEW' && article.status !== 'ARCHIVED' && <button
                           type="button"
                           className="button secondary"
                           style={{
@@ -569,11 +555,11 @@ export function CultureManagementListPage() {
                             background: '#fef2f2',
                             border: '1px solid #fecaca',
                           }}
-                          title={label('Xóa bài viết', 'Delete article')}
-                          onClick={() => handleDelete(article.id, article.title)}
+                          title={label('Lưu trữ bài viết', 'Archive article')}
+                          onClick={() => handleArchive(article.id, article.title)}
                         >
                           <Trash2 size={14} strokeWidth={2.1} aria-hidden="true" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

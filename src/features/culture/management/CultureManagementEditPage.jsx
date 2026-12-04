@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { Check, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function CultureManagementEditPage() {
@@ -30,7 +30,7 @@ export function CultureManagementEditPage() {
     author: 'Biên tập viên Hola',
     authorRole: 'Chuyên gia văn hóa ẩm thực',
     readTime: '5 phút đọc',
-    status: isAdmin ? 'PUBLISHED' : 'DRAFT',
+    status: 'DRAFT',
     coverImage: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80',
     summary: '',
     content: '',
@@ -110,23 +110,24 @@ export function CultureManagementEditPage() {
       return;
     }
 
-    const targetStatus = overrideStatus || formData.status || (isAdmin ? 'PUBLISHED' : 'DRAFT');
+    const submitForReview = overrideStatus === 'IN_REVIEW';
 
     const payload = {
       ...formData,
-      status: targetStatus,
+      status: 'DRAFT',
       id: isNew ? undefined : formData.id,
       usefulPhrases: formData.usefulPhrases.filter(p => p.word?.trim()),
     };
 
     setIsSubmitting(true);
     try {
-      await backOfficeCultureAiService.saveArticle(payload);
+      const saved = await backOfficeCultureAiService.saveArticle(payload);
+      if (submitForReview) {
+        await backOfficeCultureAiService.submitArticleReview(saved.id || formData.id);
+      }
       let successMsg = 'Đã lưu bài viết văn hóa thành công!';
-      if (targetStatus === 'IN_REVIEW') {
+      if (submitForReview) {
         successMsg = 'Đã gửi bài viết cho Admin phê duyệt!';
-      } else if (targetStatus === 'PUBLISHED') {
-        successMsg = 'Đã phê duyệt và xuất bản bài viết thành công!';
       }
       showToast(bilingualLabel(successMsg));
       toast.success(bilingualLabel(successMsg));
@@ -138,6 +139,18 @@ export function CultureManagementEditPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!isContentCreator) {
+    return (
+      <div className="admin-content">
+        <div className="admin-card">
+          <h1><BilingualText vi="Trang này dành cho Content Creator" en="This page is for Content Creators" /></h1>
+          <p><BilingualText vi="Admin thực hiện phê duyệt hoặc từ chối tại danh sách kiểm duyệt." en="Admins approve or reject articles from the review list." /></p>
+          <Link className="button" to={cultureBasePath}><BilingualText vi="Quay lại danh sách" en="Back to list" /></Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="admin-content">
@@ -172,41 +185,7 @@ export function CultureManagementEditPage() {
             style={{ fontSize: '13px' }}
           ><BilingualText>{"Xem trước"}</BilingualText></button>
 
-          {isAdmin ? (
-            <>
-              <button
-                type="button"
-                className="button secondary"
-                disabled={isSubmitting}
-                onClick={(e) => handleSubmit(e, formData.status || 'PUBLISHED')}
-                style={{ fontSize: '13px', cursor: 'pointer' }}
-              >
-                <BilingualText>{isSubmitting ? 'Đang lưu...' : 'Lưu bài viết'}</BilingualText>
-              </button>
-              {formData.status !== 'PUBLISHED' && (
-                <button
-                  type="button"
-                  className="button"
-                  disabled={isSubmitting}
-                  onClick={(e) => handleSubmit(e, 'PUBLISHED')}
-                  style={{
-                    background: '#15803d',
-                    borderColor: '#15803d',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Check size={15} strokeWidth={2.4} />
-                  <BilingualText vi="Duyệt & Xuất bản" en="Approve & Publish" />
-                </button>
-              )}
-            </>
-          ) : (
-            // Content Creator actions
-            <>
+          <>
               <button
                 type="button"
                 className="button secondary"
@@ -234,8 +213,7 @@ export function CultureManagementEditPage() {
                 <Send size={14} strokeWidth={2.2} />
                 <BilingualText vi="Gửi kiểm duyệt" en="Submit for Review" />
               </button>
-            </>
-          )}
+          </>
         </div>
       </div>
 

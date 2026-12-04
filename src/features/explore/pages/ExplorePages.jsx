@@ -30,6 +30,7 @@ export function ExploreVietnamPage() {
   const [keyword, setKeyword] = useState('');
   const [activeDestinationId, setActiveDestinationId] = useState(null);
   const [personalizedLevel, setPersonalizedLevel] = useState('');
+  const [levelFallback, setLevelFallback] = useState(false);
   const location = useLocation();
   const detailRoute = location.pathname === ROUTES.EXPLORE ? ROUTES.DESTINATION_DETAIL : ROUTES.LEARNER_DESTINATION_DETAIL;
 
@@ -53,7 +54,14 @@ export function ExploreVietnamPage() {
   }, [isAuthenticated, viewerId]);
   const resource = useAsyncResource(useCallback(async signal => {
     if (!isAuthenticated) throw Object.assign(new Error(isVi ? 'Đăng nhập để khám phá điểm đến.' : 'Sign in to explore destinations.'), { status: 401 });
-    return destinationService.list(query, { signal });
+    const matching = await destinationService.list(query, { signal });
+    if (query.level && matching.length === 0) {
+      const alternatives = await destinationService.list({ ...query, level: '' }, { signal });
+      setLevelFallback(alternatives.length > 0);
+      return alternatives;
+    }
+    setLevelFallback(false);
+    return matching;
   }, [query, viewerId, isAuthenticated, isVi]));
 
   const handleRegionClick = (val) => {
@@ -109,6 +117,11 @@ export function ExploreVietnamPage() {
           {personalizedLevel && query.level === personalizedLevel && (
             <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
               <BilingualText vi={`Đang ưu tiên nội dung ${personalizedLevel}`} en={`Prioritizing ${personalizedLevel} content`} />
+            </span>
+          )}
+          {levelFallback && (
+            <span className="rounded-full bg-[#FFF7E8] px-3 py-1 text-xs font-semibold text-[#9A3412]">
+              <BilingualText vi={`Chưa có nội dung ${query.level}; đang hiển thị lựa chọn gần nhất.`} en={`No ${query.level} content yet; showing the nearest available choices.`} />
             </span>
           )}
         </div>

@@ -56,6 +56,7 @@ export function CultureExplorePage() {
   const [selectedDestination, setSelectedDestination] = useState('all');
   const [selectedLevel, setSelectedLevel] = useState('');
   const [personalizedLevel, setPersonalizedLevel] = useState('');
+  const [levelFallback, setLevelFallback] = useState(false);
 
   const [categories, setCategories] = useState(() => cultureService.getCategoriesSync());
   const [destinations, setDestinations] = useState(() => cultureService.getDestinationsSync());
@@ -125,16 +126,25 @@ export function CultureExplorePage() {
   useEffect(() => {
     let mounted = true;
     setIsLoading(true);
-    cultureService
-      .listArticles({
+    const filters = {
         search,
         category: selectedCategory,
         destination: selectedDestination,
         level: selectedLevel,
-      })
-      .then((res) => {
+      };
+    cultureService
+      .listArticles(filters)
+      .then(async (res) => {
         if (!mounted) return;
-        setArticles(res || []);
+        if (selectedLevel && (!res || res.length === 0)) {
+          const alternatives = await cultureService.listArticles({ ...filters, level: '' });
+          if (!mounted) return;
+          setArticles(alternatives || []);
+          setLevelFallback(Boolean(alternatives?.length));
+        } else {
+          setArticles(res || []);
+          setLevelFallback(false);
+        }
         setIsLoading(false);
       })
       .catch((err) => {
@@ -360,6 +370,11 @@ export function CultureExplorePage() {
             {personalizedLevel && selectedLevel === personalizedLevel && (
               <span className="rounded-full bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#047857]">
                 {isVi ? `Phù hợp trình độ ${personalizedLevel}` : `Matches your ${personalizedLevel} level`}
+              </span>
+            )}
+            {levelFallback && (
+              <span className="rounded-full bg-[#FFF7E8] px-3 py-1.5 text-xs font-semibold text-[#9A3412]">
+                {isVi ? `Chưa có bài ${selectedLevel}; đang hiển thị nội dung gần nhất.` : `No ${selectedLevel} stories yet; showing the nearest content.`}
               </span>
             )}
             {/* Custom Destination Dropdown Menu */}
