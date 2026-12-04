@@ -6,10 +6,10 @@ import { matchRoutes } from 'react-router-dom';
 import { ROUTES } from '../src/constants/routes.js';
 import { VocabularyEntry } from '../src/features/vocabulary/models/VocabularyEntry.js';
 import { difficultReviewEntries, reviewSessionEntries } from '../src/features/vocabulary/models/ReviewSession.js';
-import { Course } from '../src/features/learning/models/Course.js';
-import { Enrollment } from '../src/features/learning/models/Enrollment.js';
-import { Lesson } from '../src/features/learning/models/Lesson.js';
-import { LearningProgress } from '../src/features/learning/models/LearningProgress.js';
+import { Course } from '../src/features/learning/course/models/Course.js';
+import { Enrollment } from '../src/features/learning/course/models/Enrollment.js';
+import { Lesson } from '../src/features/learning/lesson/models/Lesson.js';
+import { LearningProgress } from '../src/features/learning/progress/models/LearningProgress.js';
 
 const calls = [];
 const notebook = [];
@@ -58,7 +58,7 @@ client.defaults.adapter = async config => {
   else data = notebook[0];
   return { config, status: config.method === 'post' ? 201 : config.method === 'delete' ? 204 : 200, statusText: 'OK', headers: {}, data };
 };
-const importService = async name => load((await fs.readFile(new URL(['courseService', 'learningService'].includes(name) ? `../src/features/learning/api/${name}.js` : `../src/features/vocabulary/api/${name}.js`, import.meta.url), 'utf8'))
+const importService = async name => load((await fs.readFile(new URL(name === 'courseService' ? '../src/features/learning/course/api/courseService.js' : name === 'learningService' ? `../src/features/learning/api/${name}.js` : `../src/features/vocabulary/api/${name}.js`, import.meta.url), 'utf8'))
   .replace(/import axiosClient from [^;\n]+;?/, 'const axiosClient = globalThis.__vocabularyContract.client;')
   .replace(/import \{ (\w+) \} from ['"]@\/(?:models|features\/(?:vocabulary|learning)\/models)\/[^'"\n]+['"];?/g, (_, name) => `const { ${name} } = globalThis.__vocabularyContract;`)
   .replace(/import \{ httpClient \} from [^;\n]+;?/, 'const httpClient = () => { throw new Error("UNEXPECTED_COOKIE_CLIENT"); };'));
@@ -132,7 +132,7 @@ test('Lesson save uses the same helper, keeps lessonId and sends no Master field
   calls.length = 0;
   await vocabularyService.saveWord({ wordVi: 'cà phê', meaningEn: 'coffee', exampleVi: 'Cho tôi một cà phê.', pronunciation: '/ka fe/' }, 101);
   assert.deepEqual(calls[0].body, { lessonId: 101, word: 'cà phê', meaning: 'coffee', pronunciation: '/ka fe/', exampleSentence: 'Cho tôi một cà phê.', note: '' });
-  const lesson = await fs.readFile(new URL('../src/features/learning/components/learning/LessonActivities.jsx', import.meta.url), 'utf8');
+  const lesson = await fs.readFile(new URL('../src/features/learning/lesson/components/LessonActivities.jsx', import.meta.url), 'utf8');
   assert.ok(lesson.includes('vocabularyService.saveWord(item, lessonId)'));
 });
 

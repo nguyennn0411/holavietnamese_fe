@@ -1106,7 +1106,7 @@ button.user-menu__logout:active {
   line-height: 1.35;
   text-transform: uppercase;
 }
-.guest-cultural-copy h1 {
+.guest-cultural-copy__title {
   max-width: 15ch;
   margin: 0;
   color: var(--text-primary, #253044);
@@ -1207,7 +1207,7 @@ button.user-menu__logout:active {
   .guest-cultural-banner .hero-banner-grid { gap: 30px; }
   .guest-cultural-photo { order: -1; height: clamp(250px, 61vw, 390px); transform: none; }
   .guest-cultural-copy { max-width: 680px; }
-  .guest-cultural-copy h1 { max-width: 18ch; font-size: clamp(2.15rem, 9cqi, 3.45rem); }
+  .guest-cultural-copy__title { max-width: 18ch; font-size: clamp(2.15rem, 9cqi, 3.45rem); }
   .guest-cultural-banner__arrows { inset-inline: 10px; }
 }
 

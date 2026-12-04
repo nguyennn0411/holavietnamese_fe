@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applySequentialLessonLocks } from '../src/features/learning/utils/lessonAccess.js';
+import { applySequentialLessonLocks } from '../src/features/learning/lesson/utils/lessonAccess.js';
 
 test('only the first incomplete lesson is available', () => {
   const lessons = applySequentialLessonLocks([

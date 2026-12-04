@@ -2,8 +2,8 @@ import { useCallback, useId, useState } from 'react';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { Notice } from '@/shared/components/common/Ui';
-import { destinationDraft, destinationPayload, DESTINATION_REGIONS } from '@/features/explore/models/Destination';
-import { adminDestinationService } from '@/features/explore/api/destinationService';
+import { destinationDraft, destinationPayload, DESTINATION_REGIONS, CONTENT_TOPICS } from '@/features/explore/models/Destination';
+import { destinationManagementService } from '@/features/explore/api/destinationService';
 import { DestinationContentEditor } from '@/features/explore/components/DestinationContentEditor';
 
 export function DestinationForm({ entry, onSaved, onCancel, onBusyChange }) {
@@ -28,8 +28,8 @@ export function DestinationForm({ entry, onSaved, onCancel, onBusyChange }) {
       setPending(true);
       onBusyChange?.(true);
       const saved = entry
-        ? (await adminDestinationService.updateManagement(entry.id, payload, exploreContent)).destination
-        : await adminDestinationService.create(payload);
+        ? (await destinationManagementService.updateManagement(entry.id, payload, exploreContent)).destination
+        : await destinationManagementService.create(payload);
       onSaved(saved);
     } catch (failure) {
       setError(failure);
@@ -63,6 +63,18 @@ export function DestinationForm({ entry, onSaved, onCancel, onBusyChange }) {
         <select id={`${formId}-region`} value={draft.region} onChange={event => change('region', event.target.value)} required>
           <option value="">{label("Chọn vùng miền", "Select region")}</option>
           {DESTINATION_REGIONS.map(region => <option key={region.value} value={region.value}>{label(region)}</option>)}
+        </select>
+      </label>
+      <label htmlFor={`${formId}-recommendedLevel`}><BilingualText vi="Trình độ đề xuất" en="Recommended level" />
+        <select id={`${formId}-recommendedLevel`} value={draft.recommendedLevel} onChange={event => change('recommendedLevel', event.target.value)}>
+          <option value="">{label('Chưa phân loại', 'Not classified')}</option>
+          {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(level => <option key={level} value={level}>{level}</option>)}
+        </select>
+      </label>
+      <label htmlFor={`${formId}-topic`}><BilingualText vi="Chủ đề học" en="Learning topic" />
+        <select id={`${formId}-topic`} value={draft.topic} onChange={event => change('topic', event.target.value)}>
+          <option value="">{label('Chưa phân loại', 'Not classified')}</option>
+          {CONTENT_TOPICS.map(topic => <option key={topic} value={topic}>{topic}</option>)}
         </select>
       </label>
       <p><strong><BilingualText>Trạng thái:</BilingualText></strong> <BilingualText>DRAFT</BilingualText></p>

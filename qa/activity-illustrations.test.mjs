@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { appendInlineIllustration, canIllustrateActivity, isIllustrationFile } from '../src/features/learning/admin/activityIllustrations.js';
+import { appendInlineIllustration, canIllustrateActivity, isIllustrationFile } from '../src/features/learning/management/utils/activityIllustrations.js';
 
 test('manual illustrations target existing editable content activities', () => {
   assert.equal(canIllustrateActivity({ id: 144, activityType: 'TEXT', status: 'PUBLISHED' }), true);

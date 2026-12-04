@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ContentImage } from '../src/shared/components/common/ContentImage';
-import { CourseThumbnail } from '../src/features/learning/components/course/CourseInfo';
-import { QuestionInput } from '../src/features/learning/components/learning/QuestionInput';
-import { MediaPlayer } from '../src/features/learning/components/learning/MediaPlayer';
+import { CourseThumbnail } from '../src/features/learning/course/components/CourseInfo';
+import { QuestionInput } from '../src/features/learning/shared/components/QuestionInput';
+import { MediaPlayer } from '../src/features/learning/shared/components/MediaPlayer';
 import { SpeakButton } from '../src/shared/components/common/Ui';
 
 // QA-only failures exercise recovery without altering any application data.

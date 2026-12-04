@@ -6,7 +6,7 @@ const read = path => fs.readFile(new URL(path, import.meta.url), 'utf8');
 
 test('selected lesson text is enriched by AI and saved without a manual form', async () => {
   const [page, service] = await Promise.all([
-    read('../src/features/learning/pages/learning/LessonLearningPage.jsx'),
+    read('../src/features/learning/lesson/pages/LessonLearningPage.jsx'),
     read('../src/features/vocabulary/api/vocabularyService.js'),
   ]);
 
@@ -30,8 +30,8 @@ test('selected lesson text is enriched by AI and saved without a manual form', a
 
 test('course roadmap owns the desktop collapse arrow and leaves a compact reopen handle', async () => {
   const [page, sidebar] = await Promise.all([
-    read('../src/features/learning/pages/learning/LessonLearningPage.jsx'),
-    read('../src/features/learning/components/learning/LessonSidebar.jsx'),
+    read('../src/features/learning/lesson/pages/LessonLearningPage.jsx'),
+    read('../src/features/learning/lesson/components/LessonSidebar.jsx'),
   ]);
 
   assert.match(page, /aria-expanded=\{sidebarOpen\}/);
@@ -47,8 +47,8 @@ test('course roadmap owns the desktop collapse arrow and leaves a compact reopen
 
 test('course module accordion uses warm cream surfaces without global orange button override', async () => {
   const [detailPage, resumePage, heritageCss] = await Promise.all([
-    read('../src/features/learning/pages/courses/CourseDetailPage.jsx'),
-    read('../src/features/learning/pages/learning/ResumeCoursePage.jsx'),
+    read('../src/features/learning/course/pages/CourseDetailPage.jsx'),
+    read('../src/features/learning/course/pages/ResumeCoursePage.jsx'),
     read('../src/styles/heritage.css'),
   ]);
 

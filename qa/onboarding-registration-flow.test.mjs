@@ -72,7 +72,7 @@ test('onboarding result maps to a CEFR target and ranks personalized courses', a
     read('../src/features/onboarding/services/onboardingService.js'),
     read('../src/features/onboarding/services/recommendationEngine.js'),
     read('../src/features/onboarding/pages/OnboardingPages.jsx'),
-    read('../src/features/learning/pages/courses/CourseListPage.jsx'),
+    read('../src/features/learning/course/pages/CourseListPage.jsx'),
   ]);
   assert.match(data, /targetLevel: 'A1'/);
   assert.match(data, /targetLevel: 'A2'/);

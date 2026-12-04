@@ -1,6 +1,7 @@
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 export const DESTINATION_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED'];
+export const CONTENT_TOPICS = ['FOOD', 'TRAVEL', 'DAILY_LIFE', 'WORK', 'FAMILY', 'CULTURE', 'HISTORY', 'EDUCATION', 'TRANSPORTATION', 'SHOPPING'];
 export const DESTINATION_REGIONS = [
   { value: 'NORTH', vi: 'Miền Bắc', en: 'North' },
   { value: 'CENTRAL', vi: 'Miền Trung', en: 'Central' },
@@ -18,6 +19,8 @@ export function destinationDraft(entry) {
     descriptionVi: entry?.descriptionVi ?? '',
     descriptionEn: entry?.descriptionEn ?? '',
     imageUrl: entry?.imageUrl ?? '',
+    recommendedLevel: entry?.recommendedLevel ?? '',
+    topic: entry?.topic ?? '',
     status: entry?.status ?? 'DRAFT',
   };
 }
@@ -42,6 +45,8 @@ export function destinationPayload(draft) {
     descriptionVi: text(draft.descriptionVi),
     descriptionEn: text(draft.descriptionEn),
     imageUrl: text(draft.imageUrl, 'Đường dẫn ảnh', 2048),
+    recommendedLevel: text(draft.recommendedLevel, 'Trình độ đề xuất', 10),
+    topic: text(draft.topic, 'Chủ đề học', 100),
     status: draft.status,
   };
 }

@@ -115,12 +115,12 @@ export function CallToActionBanner() {
           </Link>
 
           {/* Secondary CTA Button */}
-          <a
-            href="#learning-path"
+          <Link
+            to="/#learning-path"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 sm:px-8 h-12 sm:h-[52px] rounded-2xl bg-white hover:bg-[#FFF9F0] text-[#203047] font-bold text-sm sm:text-base border border-[#D4C4B0] hover:border-[#C45A24]/60 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_6px_18px_rgba(32,48,71,0.08)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#203047] focus-visible:ring-offset-2 cursor-pointer"
           >
             <span>{secondaryText}</span>
-          </a>
+          </Link>
         </div>
       </div>
     </section>

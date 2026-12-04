@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { localizedSiteField, safeExternalUrl, safeInternalPath } from '@/features/admin/context/SiteContentContext';
 
-function BannerAction({ banner, label }) {
+export function BannerAction({ banner, label }) {
   if (!label || banner?.actionType === 'NONE') return null;
   if (banner?.actionType === 'EXTERNAL_URL') {
     const href = safeExternalUrl(banner.actionTarget);
@@ -15,7 +15,7 @@ function BannerAction({ banner, label }) {
   return target ? <Link to={target}>{label}<ArrowRight size={18} /></Link> : null;
 }
 
-export function HeroSlideContent({ banner }) {
+export function HeroSlideContent({ banner, headingAs: Heading = 'h1' }) {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage || i18n.language || 'en';
   const key = banner?.id ?? banner?.code ?? 'banner';
@@ -23,7 +23,7 @@ export function HeroSlideContent({ banner }) {
   return (
     <motion.div key={key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, ease: [0.22, 1, 0.36, 1] }} className="guest-cultural-copy">
       <span className="guest-cultural-copy__eyebrow">{localizedSiteField(banner, 'eyebrow', language)}</span>
-      <h1>{localizedSiteField(banner, 'title', language)}</h1>
+      <Heading className="guest-cultural-copy__title">{localizedSiteField(banner, 'title', language)}</Heading>
       <p>{localizedSiteField(banner, 'description', language)}</p>
       <BannerAction banner={banner} label={localizedSiteField(banner, 'actionLabel', language)} />
     </motion.div>

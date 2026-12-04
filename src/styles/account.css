@@ -1468,7 +1468,8 @@ button.settings-pill-btn.primary:hover:not(:disabled) {
 }
 
 @media (max-width: 600px) {
-  .learning-progress-page,.profile-page { padding-inline:12px !important; }
+  .learning-progress-page { padding-inline:0 !important; }
+  .profile-page { padding-inline:12px !important; }
   .learning-progress-hero,.profile-page-header { padding:22px 18px; border-radius:20px; }
   .settings-hero { padding: 22px 18px; border-radius: 20px; }
   .settings-hero h1 { font-size: 29px; }

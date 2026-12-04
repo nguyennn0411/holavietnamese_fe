@@ -16,7 +16,7 @@ const { default: client } = await load((await fs.readFile(new URL('../src/shared
   .replace("import axios from 'axios';", 'const { axios } = globalThis.__destinationContract;')
   .replace('import.meta.env.VITE_API_BASE_URL', '({}).VITE_API_BASE_URL'));
 globalThis.__destinationContract.client = client;
-const { destinationService, adminDestinationService } = await load((await fs.readFile(new URL('../src/features/explore/api/destinationService.js', import.meta.url), 'utf8'))
+const { destinationService, destinationManagementService } = await load((await fs.readFile(new URL('../src/features/explore/api/destinationService.js', import.meta.url), 'utf8'))
   .replace(/import axiosClient from [^;]+;/, 'const axiosClient = globalThis.__destinationContract.client;'));
 let failureStatus = null, envelopeFailure = false;
 function reject(config, status, message) {
@@ -70,7 +70,7 @@ test('Admin combines filters, preserves cancellation, and uses the current Beare
   calls.length = 0;
   storage.set('token', 'rotated-destination-token');
   const signal = new AbortController().signal;
-  await adminDestinationService.list({ keyword: 'Hanoi', status: 'DRAFT', region: 'NORTH', page: 5, size: 10 }, { signal });
+  await destinationManagementService.list({ keyword: 'Hanoi', status: 'DRAFT', region: 'NORTH', page: 5, size: 10 }, { signal });
   assert.deepEqual(calls[0], { method: 'get', url: '/api/admin/destinations', params: { keyword: 'Hanoi', status: 'DRAFT', region: 'NORTH', page: 5, size: 10 }, body: undefined, signal, token: 'Bearer rotated-destination-token' });
   await destinationService.list({ keyword: '', region: null, status: 'DRAFT' });
   assert.equal(calls[1].url, '/api/destinations');
@@ -78,8 +78,8 @@ test('Admin combines filters, preserves cancellation, and uses the current Beare
 });
 
 test('Destination management delegates pagination to the backend', async () => {
-  const page = await fs.readFile(new URL('../src/features/explore/admin/AdminDestinationsPage.jsx', import.meta.url), 'utf8');
-  assert.match(page, /adminDestinationService\.list\(\{ \.\.\.query, page, size: pageSize \}/);
+  const page = await fs.readFile(new URL('../src/features/explore/management/DestinationsManagementPage.jsx', import.meta.url), 'utf8');
+  assert.match(page, /destinationManagementService\.list\(\{ \.\.\.query, page, size: pageSize \}/);
   assert.match(page, /const items = data\.content \?\? \[\]/);
   assert.match(page, /totalItems=\{data\.totalElements \?\? items\.length\}/);
   assert.doesNotMatch(page, /items\.slice\(/);
@@ -89,7 +89,7 @@ test('Destination management submits fields and every linked content ID in one r
   calls.length = 0;
   const destination = destinationPayload(draft);
   const exploreContent = { vocabularyIds: [3], cultureIds: ['culture-hue'], scenarioIds: ['scenario-hue'] };
-  const response = await adminDestinationService.updateManagement(1, destination, exploreContent);
+  const response = await destinationManagementService.updateManagement(1, destination, exploreContent);
   assert.equal(calls[0].method, 'put');
   assert.equal(calls[0].url, '/api/admin/destinations/1/management');
   assert.deepEqual(calls[0].body, { destination, exploreContent });
@@ -98,11 +98,11 @@ test('Destination management submits fields and every linked content ID in one r
 
 test('Create and all four status updates use POST/PUT and keep unpublished entries out of Learner', async () => {
   calls.length = 0;
-  let entry = await adminDestinationService.create(destinationPayload(draft));
+  let entry = await destinationManagementService.create(destinationPayload(draft));
   assert.equal(entry.status, 'DRAFT');
-  assert.equal((await adminDestinationService.get(entry.id)).nameVi, 'Hà Nội');
+  assert.equal((await destinationManagementService.get(entry.id)).nameVi, 'Hà Nội');
   for (const status of DESTINATION_STATUSES) {
-    entry = await adminDestinationService.update(entry.id, destinationPayload({ ...destinationDraft(entry), status }));
+    entry = await destinationManagementService.update(entry.id, destinationPayload({ ...destinationDraft(entry), status }));
     assert.equal(entry.status, status);
     const learnerList = await destinationService.list({ keyword: 'Hanoi', region: 'NORTH' });
     if (status === 'PUBLISHED') {
@@ -124,24 +124,24 @@ test('Create and all four status updates use POST/PUT and keep unpublished entri
 
 test('Duplicate slug remains a 409 error and does not create another entry', async () => {
   const count = entries.length;
-  await assert.rejects(adminDestinationService.create(destinationPayload(draft)), error => error.status === 409 && error.message.includes('slug'));
+  await assert.rejects(destinationManagementService.create(destinationPayload(draft)), error => error.status === 409 && error.message.includes('slug'));
   assert.equal(entries.length, count);
 });
 
 test('Legacy slugs resolve through the published list and numeric detail, without admin reads', async () => {
   const original = entries[0];
-  await adminDestinationService.update(original.id, destinationPayload({ ...destinationDraft(original), status: 'PUBLISHED' }));
+  await destinationManagementService.update(original.id, destinationPayload({ ...destinationDraft(original), status: 'PUBLISHED' }));
   calls.length = 0;
   assert.equal((await destinationService.getBySlug('ha-noi')).id, original.id);
   assert.deepEqual(calls.map(call => call.url), ['/api/destinations', '/api/destinations/1']);
   await assert.rejects(destinationService.getBySlug('missing-slug'), error => error.status === 404);
-  await adminDestinationService.update(original.id, destinationPayload({ ...destinationDraft(original), status: 'ARCHIVED' }));
+  await destinationManagementService.update(original.id, destinationPayload({ ...destinationDraft(original), status: 'ARCHIVED' }));
   await assert.rejects(destinationService.getBySlug('hanoi'), error => error.status === 404);
 });
 
 test('Failed API envelopes and server failures reject instead of reporting success', async () => {
   envelopeFailure = true;
-  await assert.rejects(adminDestinationService.list(), /Save rejected/);
+  await assert.rejects(destinationManagementService.list(), /Save rejected/);
   envelopeFailure = false;
   failureStatus = 500;
   await assert.rejects(destinationService.list(), error => error.status === 500);
@@ -151,7 +151,7 @@ test('Failed API envelopes and server failures reject instead of reporting succe
 
 test('401 and 403 keep the existing auth redirects and token clearing behavior', async () => {
   failureStatus = 403;
-  await assert.rejects(adminDestinationService.list(), error => error.status === 403);
+  await assert.rejects(destinationManagementService.list(), error => error.status === 403);
   assert.equal(redirects.at(-1), '/forbidden');
   failureStatus = 401;
   await assert.rejects(destinationService.list(), error => error.status === 401);

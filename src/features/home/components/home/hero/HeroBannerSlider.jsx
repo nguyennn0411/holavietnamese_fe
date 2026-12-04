@@ -11,7 +11,7 @@ import { BANNER_PLACEMENTS } from '@/config/siteContentDefaults';
 const AUTOPLAY_DURATION = 5600;
 const TRANSITION_LOCK = 650;
 
-export function HeroBannerSlider() {
+export function HeroBannerSlider({ headingAs = 'h1', eager = true } = {}) {
   const { t, i18n } = useTranslation('home');
   const { getBanners } = useSiteContent();
   const banners = getBanners(BANNER_PLACEMENTS.GUEST_HOME);
@@ -83,8 +83,8 @@ export function HeroBannerSlider() {
       aria-label={t('carouselLabel')}
     >
       <div className="hero-banner-grid">
-        <HeroSlideContent banner={currentBanner} />
-        <HeroStageVisual banner={currentBanner} eager={currentSlide === 0} />
+        <HeroSlideContent banner={currentBanner} headingAs={headingAs} />
+        <HeroStageVisual banner={currentBanner} eager={eager && currentSlide === 0} />
       </div>
 
       {totalSlides > 1 && <div className="guest-cultural-banner__arrows">

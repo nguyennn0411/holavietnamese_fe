@@ -6,8 +6,8 @@ const read = (path) => fs.readFile(new URL(path, import.meta.url), 'utf8');
 
 test('Learning Path reads and mutates real backend resources', async () => {
   const [service, hook] = await Promise.all([
-    read('../src/features/learning/api/learningPathService.js'),
-    read('../src/features/learning/hooks/useLearningPath.js'),
+    read('../src/features/learning/learning-path/api/learningPathService.js'),
+    read('../src/features/learning/learning-path/hooks/useLearningPath.js'),
   ]);
   assert.match(service, /\/api\/learning-path\/me/);
   assert.match(service, /\/api\/learning-path\/recommendation/);
@@ -20,7 +20,7 @@ test('Learning Path reads and mutates real backend resources', async () => {
 });
 
 test('Learning Path renders all required data-backed sections and states', async () => {
-  const page = await read('../src/features/learning/pages/learning-path/LearningPathPage.jsx');
+  const page = await read('../src/features/learning/learning-path/pages/LearningPathPage.jsx');
   for (const label of ['Personalized Learning', 'Learning Path Progress', 'Continue Learning', 'Interactive Roadmap', 'Recommended Courses', 'Learning preferences']) {
     assert.match(page, new RegExp(label));
   }
@@ -35,8 +35,8 @@ test('Learning Path renders all required data-backed sections and states', async
 
 test('applying a recommendation asks for confirmation and preserves existing progress messaging', async () => {
   const [page, service] = await Promise.all([
-    read('../src/features/learning/pages/learning-path/LearningPathPage.jsx'),
-    read('../src/features/learning/api/learningPathService.js'),
+    read('../src/features/learning/learning-path/pages/LearningPathPage.jsx'),
+    read('../src/features/learning/learning-path/api/learningPathService.js'),
   ]);
   assert.match(page, /await confirm\(/);
   assert.match(page, /learning-path-confirm-list/);
@@ -50,7 +50,7 @@ test('applying a recommendation asks for confirmation and preserves existing pro
 });
 
 test('Learning Path has responsive styles for desktop and mobile', async () => {
-  const css = await read('../src/styles/learning-path-simple.css');
+  const css = await read('../src/features/learning/learning-path/styles/learning-path-simple.css');
   assert.match(css, /@media \(max-width: 640px\)/);
   assert.match(css, /learning-path-personalized-hero/);
   assert.match(css, /learning-path-skeleton/);

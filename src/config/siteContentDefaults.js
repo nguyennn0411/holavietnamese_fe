@@ -36,7 +36,7 @@ export const DEFAULT_MENU_ITEMS = Object.freeze([
   },
   {
     code: 'GUEST_VOCABULARY', placement: MENU_PLACEMENTS.GUEST, labelVi: 'Từ vựng', labelEn: 'Vocabulary',
-    path: '/vocabulary', iconKey: 'book-open', displayOrder: 50, enabled: true, authRequired: true, mobilePrimary: false, featureKey: 'VOCABULARY',
+    path: '/vocabulary', iconKey: 'book-open', displayOrder: 50, enabled: false, authRequired: true, mobilePrimary: false, featureKey: 'VOCABULARY',
   },
   {
     code: 'GUEST_EXPLORE', placement: MENU_PLACEMENTS.GUEST, labelVi: 'Khám phá Việt Nam', labelEn: 'Explore Vietnam',

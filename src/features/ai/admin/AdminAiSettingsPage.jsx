@@ -1,6 +1,6 @@
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
-import { adminCultureAiService } from '@/features/ai/api/adminCultureAiService';
+import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { TUTOR_MODES } from '@/features/ai/api/aiTutorService';
 import { toast } from 'sonner';
 
@@ -13,7 +13,7 @@ export function AdminAiSettingsPage() {
 
   const loadSettings = () => {
     setLoading(true);
-    return adminCultureAiService
+    return backOfficeCultureAiService
       .loadAiSettings()
       .then(data => {
         if (data) {
@@ -62,7 +62,7 @@ export function AdminAiSettingsPage() {
     if (!settings) return;
     setSaving(true);
     try {
-      const updated = await adminCultureAiService.updateAiSettings({
+      const updated = await backOfficeCultureAiService.updateAiSettings({
         ...settings,
         apiKey: apiKeyInput.trim() || undefined,
       });

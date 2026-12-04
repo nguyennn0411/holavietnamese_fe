@@ -4,12 +4,12 @@ import { generatePath, Navigate, Route, Routes, useLocation, useParams } from 'r
 import { RequireAuth } from '@/shared/components/common/RequireAuth';
 import { RequireLearnerOnboarding } from '@/shared/components/common/RequireLearnerOnboarding';
 import { RequireLearningPathOnboarding } from '@/shared/components/common/RequireLearningPathOnboarding';
-import { AdminRoute } from '@/shared/components/common/AdminRoute';
+import { BackOfficeRoute } from '@/shared/components/common/BackOfficeRoute';
 import { ROUTES } from '@/constants/routes';
 
 // Layouts
 import { MainLayout } from '@/shared/layouts/MainLayout';
-import { AdminLayout } from '@/shared/layouts/AdminLayout';
+import { BackOfficeLayout } from '@/shared/layouts/BackOfficeLayout';
 
 // Public & Auth Pages (Người 1)
 const HomePage = lazy(() => import('@/features/home/pages/HomePage').then(module => ({ default: module.HomePage })));
@@ -32,30 +32,30 @@ const NotFoundPage = lazy(() => import('@/app/pages/NotFoundPage').then(module =
 const ForbiddenPage = lazy(() => import('@/app/pages/ForbiddenPage').then(module => ({ default: module.ForbiddenPage })));
 
 // Learner Pages (Người 1)
-const MyLearningPage = lazy(() => import('@/features/learning/pages/learning/MyLearningPage').then(module => ({ default: module.MyLearningPage })));
+const MyLearningPage = lazy(() => import('@/features/learning/overview/pages/MyLearningPage').then(module => ({ default: module.MyLearningPage })));
 const ProfilePage = lazy(() => import('@/features/account/pages/profile/ProfilePage').then(module => ({ default: module.ProfilePage })));
 const SettingsPage = lazy(() => import('@/features/account/pages/settings/SettingsPage').then(module => ({ default: module.SettingsPage })));
-const LearningProgressPage = lazy(() => import('@/features/learning/pages/progress/LearningProgressPage').then(module => ({ default: module.LearningProgressPage })));
-const AchievementsPage = lazy(() => import('@/features/learning/pages/achievements/AchievementsPage').then(module => ({ default: module.AchievementsPage })));
+const LearningProgressPage = lazy(() => import('@/features/learning/progress/pages/LearningProgressPage').then(module => ({ default: module.LearningProgressPage })));
+const AchievementsPage = lazy(() => import('@/features/learning/progress/pages/AchievementsPage').then(module => ({ default: module.AchievementsPage })));
 const NotificationsPage = lazy(() => import('@/features/account/pages/notifications/NotificationsPage').then(module => ({ default: module.NotificationsPage })));
 
 // EdTech Next-Gen Experience
-const LearningPathPage = lazy(() => import('@/features/learning/pages/learning-path/LearningPathPage'));
+const LearningPathPage = lazy(() => import('@/features/learning/learning-path/pages/LearningPathPage'));
 
 // Courses & Vocabulary Pages (Người 2 & Người 3)
-const CourseListPage = lazy(() => import('@/features/learning/pages/courses/CourseListPage').then(module => ({ default: module.CourseListPage })));
+const CourseListPage = lazy(() => import('@/features/learning/course/pages/CourseListPage').then(module => ({ default: module.CourseListPage })));
 const AlphabetPage = lazy(() => import('@/features/alphabet/AlphabetPage').then(module => ({ default: module.AlphabetPage })));
-const CourseDetailPage = lazy(() => import('@/features/learning/pages/courses/CourseDetailPage').then(module => ({ default: module.CourseDetailPage })));
-const LessonLearningPage = lazy(() => import('@/features/learning/pages/learning/LessonLearningPage').then(module => ({ default: module.LessonLearningPage })));
-const ResumeCoursePage = lazy(() => import('@/features/learning/pages/learning/ResumeCoursePage').then(module => ({ default: module.ResumeCoursePage })));
+const CourseDetailPage = lazy(() => import('@/features/learning/course/pages/CourseDetailPage').then(module => ({ default: module.CourseDetailPage })));
+const LessonLearningPage = lazy(() => import('@/features/learning/lesson/pages/LessonLearningPage').then(module => ({ default: module.LessonLearningPage })));
+const ResumeCoursePage = lazy(() => import('@/features/learning/course/pages/ResumeCoursePage').then(module => ({ default: module.ResumeCoursePage })));
 const VocabularyNotebookPage = lazy(() => import('@/features/vocabulary/pages/VocabularyNotebookPage').then(module => ({ default: module.VocabularyNotebookPage })));
 const VocabularyNotebookDetailPage = lazy(() => import('@/features/vocabulary/pages/VocabularyNotebookDetailPage').then(module => ({ default: module.VocabularyNotebookDetailPage })));
 const VocabularyCatalogPage = lazy(() => import('@/features/vocabulary/pages/VocabularyCatalogPage').then(module => ({ default: module.VocabularyCatalogPage })));
 const VocabularyDetailPage = lazy(() => import('@/features/vocabulary/pages/VocabularyDetailPage').then(module => ({ default: module.VocabularyDetailPage })));
 const RegionalVietnamesePage = lazy(() => import('@/features/explore/regional/pages/RegionalVietnamesePage').then(module => ({ default: module.RegionalVietnamesePage })));
-const AdminRegionalLanguagePage = lazy(() => import('@/features/explore/regional/admin/AdminRegionalLanguagePage').then(module => ({ default: module.AdminRegionalLanguagePage })));
-const AdminImportPage = lazy(() => import('@/features/content-import/pages/AdminImportPage').then(module => ({ default: module.AdminImportPage })));
-const AdminImportHistoryPage = lazy(() => import('@/features/content-import/pages/AdminImportHistoryPage').then(module => ({ default: module.AdminImportHistoryPage })));
+const RegionalLanguageManagementPage = lazy(() => import('@/features/explore/regional/management/RegionalLanguageManagementPage').then(module => ({ default: module.RegionalLanguageManagementPage })));
+const ContentImportPage = lazy(() => import('@/features/content-import/pages/ContentImportPage').then(module => ({ default: module.ContentImportPage })));
+const ContentImportHistoryPage = lazy(() => import('@/features/content-import/pages/ContentImportHistoryPage').then(module => ({ default: module.ContentImportHistoryPage })));
 // Văn hóa, AI Tutor & Roleplay Pages (Người 4)
 const CultureExplorePage = lazy(() => import('@/features/culture/pages/culture/CultureExplorePage').then(module => ({ default: module.CultureExplorePage })));
 const CultureDetailPage = lazy(() => import('@/features/culture/pages/culture/CultureDetailPage').then(module => ({ default: module.CultureDetailPage })));
@@ -70,20 +70,20 @@ const AdminDashboardPage = lazy(() => import('@/features/admin/pages/AdminDashbo
 const AdminUsersPage = lazy(() => import('@/features/admin/pages/AdminUsersPage').then(module => ({ default: module.AdminUsersPage })));
 const AdminUserDetailPage = lazy(() => import('@/features/admin/pages/AdminUserDetailPage').then(module => ({ default: module.AdminUserDetailPage })));
 const AdminRolesPage = lazy(() => import('@/features/admin/pages/AdminRolesPage').then(module => ({ default: module.AdminRolesPage })));
-const AdminAchievementsPage = lazy(() => import('@/features/learning/admin/AdminAchievementsPage').then(module => ({ default: module.AdminAchievementsPage })));
-const AdminXpRulesPage = lazy(() => import('@/features/learning/admin/AdminXpRulesPage').then(module => ({ default: module.AdminXpRulesPage })));
+const AdminAchievementsPage = lazy(() => import('@/features/learning/admin/pages/AdminAchievementsPage').then(module => ({ default: module.AdminAchievementsPage })));
+const AdminXpRulesPage = lazy(() => import('@/features/learning/admin/pages/AdminXpRulesPage').then(module => ({ default: module.AdminXpRulesPage })));
 const AdminAuditLogsPage = lazy(() => import('@/features/admin/pages/AdminAuditLogsPage').then(module => ({ default: module.AdminAuditLogsPage })));
 const AdminSettingsPage = lazy(() => import('@/features/admin/pages/AdminSettingsPage').then(module => ({ default: module.AdminSettingsPage })));
 const AdminSiteContentPage = lazy(() => import('@/features/admin/pages/AdminSiteContentPage').then(module => ({ default: module.AdminSiteContentPage })));
-const AdminVocabularyPage = lazy(() => import('@/features/vocabulary/admin/AdminVocabularyPage').then(module => ({ default: module.AdminVocabularyPage })));
-const AdminDestinationsPage = lazy(() => import('@/features/explore/admin/AdminDestinationsPage').then(module => ({ default: module.AdminDestinationsPage })));
-const AdminDestinationDetailPage = lazy(() => import('@/features/explore/admin/AdminDestinationDetailPage').then(module => ({ default: module.AdminDestinationDetailPage })));
+const VocabularyManagementPage = lazy(() => import('@/features/vocabulary/management/VocabularyManagementPage').then(module => ({ default: module.VocabularyManagementPage })));
+const DestinationsManagementPage = lazy(() => import('@/features/explore/management/DestinationsManagementPage').then(module => ({ default: module.DestinationsManagementPage })));
+const DestinationManagementDetailPage = lazy(() => import('@/features/explore/management/DestinationManagementDetailPage').then(module => ({ default: module.DestinationManagementDetailPage })));
 // Admin Pages (Người 4: Văn hóa & AI)
-const AdminCultureListPage = lazy(() => import('@/features/culture/admin/AdminCultureListPage').then(module => ({ default: module.AdminCultureListPage })));
-const AdminCultureEditPage = lazy(() => import('@/features/culture/admin/AdminCultureEditPage').then(module => ({ default: module.AdminCultureEditPage })));
-const AdminCultureCategoriesPage = lazy(() => import('@/features/culture/admin/AdminCultureCategoriesPage').then(module => ({ default: module.AdminCultureCategoriesPage })));
-const AdminAiScenariosPage = lazy(() => import('@/features/ai/admin/AdminAiScenariosPage').then(module => ({ default: module.AdminAiScenariosPage })));
-const AdminScenarioBuilderPage = lazy(() => import('@/features/ai/admin/AdminScenarioBuilderPage').then(module => ({ default: module.AdminScenarioBuilderPage })));
+const CultureManagementListPage = lazy(() => import('@/features/culture/management/CultureManagementListPage').then(module => ({ default: module.CultureManagementListPage })));
+const CultureManagementEditPage = lazy(() => import('@/features/culture/management/CultureManagementEditPage').then(module => ({ default: module.CultureManagementEditPage })));
+const CultureCategoriesManagementPage = lazy(() => import('@/features/culture/management/CultureCategoriesManagementPage').then(module => ({ default: module.CultureCategoriesManagementPage })));
+const AiScenariosManagementPage = lazy(() => import('@/features/ai/management/AiScenariosManagementPage').then(module => ({ default: module.AiScenariosManagementPage })));
+const AiScenarioManagementBuilderPage = lazy(() => import('@/features/ai/management/AiScenarioManagementBuilderPage').then(module => ({ default: module.AiScenarioManagementBuilderPage })));
 
 const AdminAiUsagePage = lazy(() => import('@/features/ai/admin/AdminAiUsagePage').then(module => ({ default: module.AdminAiUsagePage })));
 const AdminAiReviewsPage = lazy(() => import('@/features/ai/admin/AdminAiReviewsPage').then(module => ({ default: module.AdminAiReviewsPage })));
@@ -92,18 +92,18 @@ const ExploreVietnamPage = lazy(() => import('@/features/explore/pages/ExplorePa
 const DestinationDetailPage = lazy(() => import('@/features/explore/pages/ExplorePages').then(module => ({ default: module.DestinationDetailPage })));
 const BlogHomePage = lazy(() => import('@/features/blog/pages/blog/BlogPages').then(module => ({ default: module.BlogHomePage })));
 const BlogDetailPage = lazy(() => import('@/features/blog/pages/blog/BlogPages').then(module => ({ default: module.BlogDetailPage })));
-const QuizPage = lazy(() => import('@/features/learning/pages/quiz/QuizPages').then(module => ({ default: module.QuizPage })));
-const QuizAttemptPage = lazy(() => import('@/features/learning/pages/quiz/QuizPages').then(module => ({ default: module.QuizAttemptPage })));
-const QuizResultPage = lazy(() => import('@/features/learning/pages/quiz/QuizPages').then(module => ({ default: module.QuizResultPage })));
-const AdminContentListPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminContentListPage })));
-const AdminCourseBuilderPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminCourseBuilderPage })));
-const AdminCourseCreatePage = lazy(() => import('@/features/learning/admin/components/CourseStudio').then(module => ({ default: module.AdminCourseCreatePage })));
-const AdminLessonBuilderPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminLessonBuilderPage })));
-const AdminCoursePreviewPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminCoursePreviewPage })));
-const AdminLessonPreviewPage = lazy(() => import('@/features/admin/pages/AdminContentPages').then(module => ({ default: module.AdminLessonPreviewPage })));
-const AdminQuestionBankPage = lazy(() => import('@/features/learning/admin/AdminQuizPages').then(module => ({ default: module.AdminQuestionBankPage })));
-const AdminQuizBuilderPage = lazy(() => import('@/features/learning/admin/AdminQuizPages').then(module => ({ default: module.AdminQuizBuilderPage })));
-const AdminQuizPreviewPage = lazy(() => import('@/features/learning/admin/AdminQuizPages').then(module => ({ default: module.AdminQuizPreviewPage })));
+const QuizPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizPage })));
+const QuizAttemptPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizAttemptPage })));
+const QuizResultPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizResultPage })));
+const ContentManagementListPage = lazy(() => import('@/features/learning/management/pages/ContentManagementPages').then(module => ({ default: module.ContentManagementListPage })));
+const CourseManagementBuilderPage = lazy(() => import('@/features/learning/management/pages/ContentManagementPages').then(module => ({ default: module.CourseManagementBuilderPage })));
+const CourseManagementCreatePage = lazy(() => import('@/features/learning/management/components/CourseStudio').then(module => ({ default: module.CourseManagementCreatePage })));
+const LessonManagementBuilderPage = lazy(() => import('@/features/learning/management/pages/ContentManagementPages').then(module => ({ default: module.LessonManagementBuilderPage })));
+const CourseManagementPreviewPage = lazy(() => import('@/features/learning/management/pages/ContentManagementPages').then(module => ({ default: module.CourseManagementPreviewPage })));
+const LessonManagementPreviewPage = lazy(() => import('@/features/learning/management/pages/ContentManagementPages').then(module => ({ default: module.LessonManagementPreviewPage })));
+const QuestionBankManagementPage = lazy(() => import('@/features/learning/management/pages/QuizManagementPages').then(module => ({ default: module.QuestionBankManagementPage })));
+const QuizManagementBuilderPage = lazy(() => import('@/features/learning/management/pages/QuizManagementPages').then(module => ({ default: module.QuizManagementBuilderPage })));
+const QuizManagementPreviewPage = lazy(() => import('@/features/learning/management/pages/QuizManagementPages').then(module => ({ default: module.QuizManagementPreviewPage })));
 
 function LegacyRouteRedirect({ to }) {
   const params = useParams();
@@ -225,44 +225,44 @@ export function AppRouter() {
             </Route>
 
             {/* Admin Area (Người 1) */}
-            <Route element={<AdminRoute />}>
-              <Route element={<AdminLayout />}>
-                <Route path={ROUTES.CONTENT_COURSES} element={<AdminContentListPage kind="courses" />} />
-                <Route path={ROUTES.CONTENT_COURSE_CREATE} element={<AdminCourseCreatePage />} />
-                <Route path={ROUTES.CONTENT_COURSE_BUILDER} element={<AdminCourseBuilderPage />} />
-                <Route path={ROUTES.CONTENT_COURSE_PREVIEW} element={<AdminCoursePreviewPage />} />
-                <Route path={ROUTES.CONTENT_LESSONS} element={<AdminContentListPage kind="lessons" />} />
-                <Route path={ROUTES.CONTENT_LESSON_BUILDER} element={<AdminLessonBuilderPage />} />
-                <Route path={ROUTES.CONTENT_LESSON_PREVIEW} element={<AdminLessonPreviewPage />} />
-                <Route path={ROUTES.CONTENT_QUESTIONS} element={<AdminQuestionBankPage />} />
-                <Route path={ROUTES.CONTENT_QUIZZES} element={<AdminContentListPage kind="quizzes" />} />
-                <Route path={ROUTES.CONTENT_QUIZ_BUILDER} element={<AdminQuizBuilderPage />} />
-                <Route path={ROUTES.CONTENT_QUIZ_PREVIEW} element={<AdminQuizPreviewPage />} />
-                <Route path={ROUTES.ADMIN_COURSES} element={<AdminContentListPage kind="courses" />} />
-                <Route path={ROUTES.ADMIN_COURSE_CREATE} element={<AdminCourseCreatePage />} />
-                <Route path={ROUTES.ADMIN_COURSE_BUILDER} element={<AdminCourseBuilderPage />} />
-                <Route path={ROUTES.ADMIN_COURSE_PREVIEW} element={<AdminCoursePreviewPage />} />
-                <Route path={ROUTES.ADMIN_LESSONS} element={<AdminContentListPage kind="lessons" />} />
-                <Route path={ROUTES.ADMIN_LESSON_BUILDER} element={<AdminLessonBuilderPage />} />
-                <Route path={ROUTES.ADMIN_LESSON_PREVIEW} element={<AdminLessonPreviewPage />} />
-                <Route path={ROUTES.ADMIN_QUESTIONS} element={<AdminQuestionBankPage />} />
-                <Route path={ROUTES.ADMIN_QUIZZES} element={<AdminContentListPage kind="quizzes" />} />
-                <Route path={ROUTES.ADMIN_QUIZ_BUILDER} element={<AdminQuizBuilderPage />} />
-                <Route path={ROUTES.ADMIN_QUIZ_PREVIEW} element={<AdminQuizPreviewPage />} />
-                <Route path={ROUTES.ADMIN_VOCABULARY} element={<AdminVocabularyPage />} />
-                <Route path={ROUTES.ADMIN_REGIONAL_LANGUAGE} element={<AdminRegionalLanguagePage />} />
+            <Route element={<BackOfficeRoute />}>
+              <Route element={<BackOfficeLayout />}>
+                <Route path={ROUTES.CONTENT_COURSES} element={<ContentManagementListPage kind="courses" />} />
+                <Route path={ROUTES.CONTENT_COURSE_CREATE} element={<CourseManagementCreatePage />} />
+                <Route path={ROUTES.CONTENT_COURSE_BUILDER} element={<CourseManagementBuilderPage />} />
+                <Route path={ROUTES.CONTENT_COURSE_PREVIEW} element={<CourseManagementPreviewPage />} />
+                <Route path={ROUTES.CONTENT_LESSONS} element={<ContentManagementListPage kind="lessons" />} />
+                <Route path={ROUTES.CONTENT_LESSON_BUILDER} element={<LessonManagementBuilderPage />} />
+                <Route path={ROUTES.CONTENT_LESSON_PREVIEW} element={<LessonManagementPreviewPage />} />
+                <Route path={ROUTES.CONTENT_QUESTIONS} element={<QuestionBankManagementPage />} />
+                <Route path={ROUTES.CONTENT_QUIZZES} element={<ContentManagementListPage kind="quizzes" />} />
+                <Route path={ROUTES.CONTENT_QUIZ_BUILDER} element={<QuizManagementBuilderPage />} />
+                <Route path={ROUTES.CONTENT_QUIZ_PREVIEW} element={<QuizManagementPreviewPage />} />
+                <Route path={ROUTES.ADMIN_COURSES} element={<ContentManagementListPage kind="courses" />} />
+                <Route path={ROUTES.ADMIN_COURSE_CREATE} element={<CourseManagementCreatePage />} />
+                <Route path={ROUTES.ADMIN_COURSE_BUILDER} element={<CourseManagementBuilderPage />} />
+                <Route path={ROUTES.ADMIN_COURSE_PREVIEW} element={<CourseManagementPreviewPage />} />
+                <Route path={ROUTES.ADMIN_LESSONS} element={<ContentManagementListPage kind="lessons" />} />
+                <Route path={ROUTES.ADMIN_LESSON_BUILDER} element={<LessonManagementBuilderPage />} />
+                <Route path={ROUTES.ADMIN_LESSON_PREVIEW} element={<LessonManagementPreviewPage />} />
+                <Route path={ROUTES.ADMIN_QUESTIONS} element={<QuestionBankManagementPage />} />
+                <Route path={ROUTES.ADMIN_QUIZZES} element={<ContentManagementListPage kind="quizzes" />} />
+                <Route path={ROUTES.ADMIN_QUIZ_BUILDER} element={<QuizManagementBuilderPage />} />
+                <Route path={ROUTES.ADMIN_QUIZ_PREVIEW} element={<QuizManagementPreviewPage />} />
+                <Route path={ROUTES.ADMIN_VOCABULARY} element={<VocabularyManagementPage />} />
+                <Route path={ROUTES.ADMIN_REGIONAL_LANGUAGE} element={<RegionalLanguageManagementPage />} />
                 <Route path="/admin/regional-language" element={<Navigate to={ROUTES.ADMIN_REGIONAL_LANGUAGE} replace />} />
-                <Route path={ROUTES.ADMIN_IMPORT} element={<AdminImportPage />} />
-                <Route path={ROUTES.ADMIN_IMPORT_HISTORY} element={<AdminImportHistoryPage />} />
-                <Route path={ROUTES.ADMIN_DESTINATIONS} element={<AdminDestinationsPage />} />
-                <Route path={ROUTES.ADMIN_DESTINATION_DETAIL} element={<AdminDestinationDetailPage />} />
-                <Route path={ROUTES.CONTENT_VOCABULARY} element={<AdminVocabularyPage />} />
-                <Route path={ROUTES.CONTENT_REGIONAL_LANGUAGE} element={<AdminRegionalLanguagePage />} />
+                <Route path={ROUTES.ADMIN_IMPORT} element={<ContentImportPage />} />
+                <Route path={ROUTES.ADMIN_IMPORT_HISTORY} element={<ContentImportHistoryPage />} />
+                <Route path={ROUTES.ADMIN_DESTINATIONS} element={<DestinationsManagementPage />} />
+                <Route path={ROUTES.ADMIN_DESTINATION_DETAIL} element={<DestinationManagementDetailPage />} />
+                <Route path={ROUTES.CONTENT_VOCABULARY} element={<VocabularyManagementPage />} />
+                <Route path={ROUTES.CONTENT_REGIONAL_LANGUAGE} element={<RegionalLanguageManagementPage />} />
                 <Route path="/content/regional-language" element={<Navigate to={ROUTES.CONTENT_REGIONAL_LANGUAGE} replace />} />
-                <Route path={ROUTES.CONTENT_IMPORT} element={<AdminImportPage />} />
-                <Route path={ROUTES.CONTENT_IMPORT_HISTORY} element={<AdminImportHistoryPage />} />
-                <Route path={ROUTES.CONTENT_DESTINATIONS} element={<AdminDestinationsPage />} />
-                <Route path={ROUTES.CONTENT_DESTINATION_DETAIL} element={<AdminDestinationDetailPage />} />
+                <Route path={ROUTES.CONTENT_IMPORT} element={<ContentImportPage />} />
+                <Route path={ROUTES.CONTENT_IMPORT_HISTORY} element={<ContentImportHistoryPage />} />
+                <Route path={ROUTES.CONTENT_DESTINATIONS} element={<DestinationsManagementPage />} />
+                <Route path={ROUTES.CONTENT_DESTINATION_DETAIL} element={<DestinationManagementDetailPage />} />
                 <Route path={ROUTES.ADMIN_JOURNEY} element={<Navigate to={ROUTES.ADMIN_DESTINATIONS} replace />} />
                 <Route path={ROUTES.ADMIN} element={<AdminDashboardPage />} />
                 <Route path={ROUTES.ADMIN_USERS} element={<AdminUsersPage />} />
@@ -275,17 +275,20 @@ export function AppRouter() {
                 <Route path={ROUTES.ADMIN_SITE_CONTENT} element={<AdminSiteContentPage />} />
 
                 {/* Admin Văn hóa & AI (Người 4) */}
-                <Route path={ROUTES.CONTENT_CULTURE} element={<AdminCultureListPage />} />
-                <Route path={ROUTES.ADMIN_CULTURE} element={<AdminCultureListPage />} />
-                <Route path={ROUTES.CONTENT_CULTURE_NEW} element={<AdminCultureEditPage />} />
-                <Route path={ROUTES.ADMIN_CULTURE_NEW} element={<AdminCultureEditPage />} />
-                <Route path={ROUTES.CONTENT_CULTURE_EDIT} element={<AdminCultureEditPage />} />
-                <Route path={ROUTES.ADMIN_CULTURE_EDIT} element={<AdminCultureEditPage />} />
-                <Route path={ROUTES.CONTENT_CULTURE_CATEGORIES} element={<AdminCultureCategoriesPage />} />
-                <Route path={ROUTES.ADMIN_CULTURE_CATEGORIES} element={<AdminCultureCategoriesPage />} />
-                <Route path={ROUTES.ADMIN_AI_SCENARIOS} element={<AdminAiScenariosPage />} />
-                <Route path={ROUTES.ADMIN_AI_SCENARIO_NEW} element={<AdminScenarioBuilderPage />} />
-                <Route path={ROUTES.ADMIN_AI_SCENARIO_BUILDER} element={<AdminScenarioBuilderPage />} />
+                <Route path={ROUTES.CONTENT_CULTURE} element={<CultureManagementListPage />} />
+                <Route path={ROUTES.ADMIN_CULTURE} element={<CultureManagementListPage />} />
+                <Route path={ROUTES.CONTENT_CULTURE_NEW} element={<CultureManagementEditPage />} />
+                <Route path={ROUTES.ADMIN_CULTURE_NEW} element={<CultureManagementEditPage />} />
+                <Route path={ROUTES.CONTENT_CULTURE_EDIT} element={<CultureManagementEditPage />} />
+                <Route path={ROUTES.ADMIN_CULTURE_EDIT} element={<CultureManagementEditPage />} />
+                <Route path={ROUTES.CONTENT_CULTURE_CATEGORIES} element={<CultureCategoriesManagementPage />} />
+                <Route path={ROUTES.ADMIN_CULTURE_CATEGORIES} element={<CultureCategoriesManagementPage />} />
+                <Route path={ROUTES.CONTENT_AI_SCENARIOS} element={<AiScenariosManagementPage />} />
+                <Route path={ROUTES.CONTENT_AI_SCENARIO_NEW} element={<AiScenarioManagementBuilderPage />} />
+                <Route path={ROUTES.CONTENT_AI_SCENARIO_BUILDER} element={<AiScenarioManagementBuilderPage />} />
+                <Route path={ROUTES.ADMIN_AI_SCENARIOS} element={<AiScenariosManagementPage />} />
+                <Route path={ROUTES.ADMIN_AI_SCENARIO_NEW} element={<AiScenarioManagementBuilderPage />} />
+                <Route path={ROUTES.ADMIN_AI_SCENARIO_BUILDER} element={<AiScenarioManagementBuilderPage />} />
                 <Route path={ROUTES.ADMIN_AI_SETTINGS} element={<Navigate to={ROUTES.ADMIN_AI_SCENARIOS} replace />} />
 
                 <Route path={ROUTES.ADMIN_AI_USAGE} element={<AdminAiUsagePage />} />

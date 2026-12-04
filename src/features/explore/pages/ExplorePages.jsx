@@ -1,22 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { generatePath, Link, useLocation, useParams } from 'react-router-dom';
 import { Breadcrumb, EmptyState, Artwork } from '@/shared/components/common/Ui';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { DestinationRegion } from '@/features/explore/components/DestinationMetadata';
 import { DestinationExploreContent } from '@/features/explore/components/DestinationExploreContent';
+import { RelatedLessons } from '@/features/explore/components/RelatedLessons';
 import { VietnamDiscoveryMap } from '@/features/explore/components/VietnamDiscoveryMap';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { DESTINATION_REGIONS } from '@/features/explore/models/Destination';
 import { destinationService } from '@/features/explore/api/destinationService';
+import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { ROUTES } from '@/constants/routes';
 import '@/features/explore/components/destinations.css';
 import { Search, X, ArrowLeft } from 'lucide-react';
 
-const emptyFilters = { keyword: '', region: '' };
+const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const emptyFilters = { keyword: '', region: '', level: '', topic: '' };
 
 export function ExploreVietnamPage() {
   const { i18n } = useTranslation();
@@ -26,8 +29,28 @@ export function ExploreVietnamPage() {
   const [query, setQuery] = useState(emptyFilters);
   const [keyword, setKeyword] = useState('');
   const [activeDestinationId, setActiveDestinationId] = useState(null);
+  const [personalizedLevel, setPersonalizedLevel] = useState('');
   const location = useLocation();
   const detailRoute = location.pathname === ROUTES.EXPLORE ? ROUTES.DESTINATION_DETAIL : ROUTES.LEARNER_DESTINATION_DETAIL;
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const controller = new AbortController();
+    learningPathService.me({ signal: controller.signal })
+      .then(data => {
+        const level = String(data?.preferences?.level || '').toUpperCase();
+        if (CEFR_LEVELS.includes(level)) {
+          setPersonalizedLevel(level);
+          setQuery(current => current.level ? current : { ...current, level });
+        }
+      })
+      .catch(reason => {
+        if (reason?.code !== 'ERR_CANCELED' && reason?.name !== 'AbortError') {
+          console.warn('Unable to load learner level for Explore personalization:', reason);
+        }
+      });
+    return () => controller.abort();
+  }, [isAuthenticated, viewerId]);
   const resource = useAsyncResource(useCallback(async signal => {
     if (!isAuthenticated) throw Object.assign(new Error(isVi ? 'Đăng nhập để khám phá điểm đến.' : 'Sign in to explore destinations.'), { status: 401 });
     return destinationService.list(query, { signal });
@@ -68,6 +91,27 @@ export function ExploreVietnamPage() {
           setQuery(current => ({ ...current, keyword: keyword.trim() }));
         }}
       >
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <label className="text-xs font-bold text-[#64748B]" htmlFor="explore-level">
+            <BilingualText vi="Trình độ phù hợp:" en="Suitable level:" />
+          </label>
+          <select
+            id="explore-level"
+            value={query.level}
+            onChange={event => setQuery(current => ({ ...current, level: event.target.value }))}
+            className="min-h-9 rounded-xl border border-[#E8E5DF] bg-[#FFF7E8] px-3 text-xs font-bold text-[#253044] outline-hidden focus:border-[#EA580C]"
+          >
+            <option value="">{isVi ? 'Tất cả trình độ' : 'All levels'}</option>
+            {CEFR_LEVELS.map(level => (
+              <option key={level} value={level}>{level}{level === personalizedLevel ? (isVi ? ' · của bạn' : ' · yours') : ''}</option>
+            ))}
+          </select>
+          {personalizedLevel && query.level === personalizedLevel && (
+            <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
+              <BilingualText vi={`Đang ưu tiên nội dung ${personalizedLevel}`} en={`Prioritizing ${personalizedLevel} content`} />
+            </span>
+          )}
+        </div>
         <div className="explore-region-buttons">
           <span className="text-xs font-bold text-[#64748B] mr-1"><BilingualText vi="Vùng miền:" en="Region:" /></span>
           <button
@@ -132,7 +176,7 @@ export function ExploreVietnamPage() {
             <button
               type="button"
               className="secondary px-4 py-2.5 rounded-xl bg-[#FFF7E8] hover:bg-[#F7F0E3] text-[#253044] border border-[#E8E5DF] font-semibold text-xs transition-all"
-              onClick={() => { setKeyword(''); setQuery({ ...emptyFilters }); }}
+              onClick={() => { setKeyword(''); setQuery({ ...emptyFilters, level: personalizedLevel }); }}
             >
               <BilingualText vi="Đặt lại" en="Reset" />
             </button>
@@ -267,6 +311,7 @@ export function DestinationDetailPage() {
             </section>}
 
             <DestinationExploreContent key={destination.id} destinationId={destination.id} />
+            <RelatedLessons type="destinations" id={destination.id} />
             <div className="actions pt-4">
               <Link
                 className="button secondary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] font-semibold text-xs shadow-xs transition-all"

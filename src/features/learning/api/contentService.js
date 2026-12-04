@@ -31,6 +31,22 @@ async function uploadSignedMedia(file, endpoint, expectedType) {
 }
 
 export const contentService = {
+  async lessonLearningLinks(lessonId, signal) {
+    const response = await axiosClient.get(managementApiPath(`/learning-content-links/lessons/${lessonId}`), { signal });
+    return response?.result ?? response;
+  },
+  async saveLessonLearningLinks(lessonId, body) {
+    const response = await axiosClient.put(managementApiPath(`/learning-content-links/lessons/${lessonId}`), body);
+    return response?.result ?? response;
+  },
+  async relatedDestinations(filters = {}, signal) {
+    const response = await axiosClient.get(managementApiPath('/destinations'), { params: { page: 0, size: 100, ...filters }, signal });
+    return response?.result ?? response;
+  },
+  async relatedCultureArticles(filters = {}, signal) {
+    const response = await axiosClient.get(managementApiPath('/culture/articles'), { params: filters, signal });
+    return response?.result ?? response;
+  },
   async courseWorkbookTemplate() { return axiosClient.get(managementApiPath('/courses/workbook/template'), { responseType: 'blob' }); },
   async courseWorkbookValidate(file) { const form = new FormData(); form.append('file', file); return axiosClient.post(managementApiPath('/courses/workbook/validate'), form); },
   async courseWorkbookImport(file) { const form = new FormData(); form.append('file', file); return axiosClient.post(managementApiPath('/courses/workbook/import'), form); },

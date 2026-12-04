@@ -12,8 +12,9 @@
 }
 
 .alphabet-page {
-  width: min(1280px, 100%);
-  padding: 28px 24px 90px;
+  width: 100%;
+  max-width: none;
+  padding: 28px 0 90px;
   margin: 0 auto;
 }
 
@@ -1055,7 +1056,7 @@
 
 @media (max-width: 768px) {
   .alphabet-page {
-    padding: 20px 16px 70px;
+    padding: 20px 0 70px;
   }
   .alphabet-header {
     padding: 24px 20px;

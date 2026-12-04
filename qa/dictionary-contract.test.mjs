@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { dictionaryMeaning, definitionOf, dictionaryQuery, highlightedParts, matchingMeaning, partOfSpeechLabel } from '../src/features/vocabulary/models/Dictionary.js';
-import { vocabularyDraft, vocabularyPayload } from '../src/features/vocabulary/models/AdminVocabulary.js';
+import { vocabularyDraft, vocabularyPayload } from '../src/features/vocabulary/models/VocabularyManagement.js';
 
 test('Dictionary search URL keeps only bilingual keyword and pagination', () => {
   assert.deepEqual(dictionaryQuery(new URLSearchParams('keyword=bàn&partOfSpeech=noun&topicId=4&page=2')), {
@@ -71,12 +71,12 @@ test('Dictionary uses keyword and pagination; content import accepts Excel only'
     cefrLevel: 'A1', topicId: 4, partOfSpeech: 'noun', status: 'DRAFT' }, { signal });
   assert.deepEqual(calls[0], ['/api/vocabulary/search', { signal, params: { keyword: 'ban', page: 3, size: 20, exact: false } }]);
   await vocabularyCatalogService.links(7); assert.equal(calls[1][0], '/api/vocabulary/7/links');
-  const { adminVocabularyService }=await load('adminVocabularyService');
-  await adminVocabularyService.search({ keyword: 'coffee', status: 'PUBLISHED', partOfSpeech: 'noun', page: 0, size: 20,
+  const { vocabularyManagementService }=await load('vocabularyManagementService');
+  await vocabularyManagementService.search({ keyword: 'coffee', status: 'PUBLISHED', partOfSpeech: 'noun', page: 0, size: 20,
     cefrLevel: 'A1', topicId: 4, source: 'retired-source', exact: true }, { signal });
   assert.deepEqual(calls[2], ['/api/admin/vocabulary/search', { signal,
     params: { keyword: 'coffee', status: 'PUBLISHED', partOfSpeech: 'noun', page: 0, size: 20 } }]);
-  await adminVocabularyService.approveAllPending();
+  await vocabularyManagementService.approveAllPending();
   assert.deepEqual(calls[3], ['/api/admin/vocabulary/review/approve-all', null]);
   const { contentImportService }=await load('contentImportService');
   await contentImportService.preview('VOCABULARY',new File(['excel'],'vocabulary.xlsx'));

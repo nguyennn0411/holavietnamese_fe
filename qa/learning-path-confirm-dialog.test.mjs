@@ -5,7 +5,7 @@ import test from 'node:test';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('learning path uses the branded confirmation dialog instead of browser confirms', () => {
-  const page = read('src/features/learning/pages/learning-path/LearningPathPage.jsx');
+  const page = read('src/features/learning/learning-path/pages/LearningPathPage.jsx');
   const dialog = read('src/shared/components/common/ConfirmDialog.jsx');
 
   assert.match(page, /useConfirmDialog\(\)/);

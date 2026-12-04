@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { vocabularyService } from '@/features/vocabulary/api/vocabularyService'
-import { courseService } from '@/features/learning/api/courseService'
+import { courseService } from '@/features/learning/course/api/courseService'
 import { learningService } from '@/features/learning/api/learningService'
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource'
 export function useVocabulary({ search, courseId, lessonId }) {

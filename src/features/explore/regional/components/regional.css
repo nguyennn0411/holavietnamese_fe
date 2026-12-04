@@ -34,6 +34,44 @@
 .regional-form label:has(textarea) { grid-column: 1 / -1; }
 .regional-form .actions { flex-wrap: wrap; justify-content: flex-end; padding-top: 20px; }
 .regional-detail-modal .regional-detail-meta dd { white-space: pre-wrap; line-height: 1.55; }
+
+/* Keep the modal header and actions visible while the long editor form scrolls. */
+.modal.regional-editor-modal,
+.modal.regional-editor-modal[open] {
+  box-sizing: border-box;
+  height: min(88dvh, 800px) !important;
+  max-height: min(88dvh, 800px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.regional-editor-modal .regional-form {
+  display: block;
+  min-height: max-content;
+  overflow: visible;
+}
+.regional-editor-modal .regional-form > fieldset {
+  overflow: visible;
+  padding: 18px 10px 20px 2px;
+  margin-right: -4px;
+}
+.regional-editor-modal > .modal-header {
+  position: sticky;
+  top: -22px;
+  z-index: 3;
+  padding-top: 22px !important;
+  background: var(--color-surface);
+}
+.regional-editor-modal .regional-form > .actions {
+  position: sticky;
+  bottom: -22px;
+  z-index: 3;
+  margin: 0 -2px;
+  padding: 16px 2px 22px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
 @media(max-width:1000px) { .regional-comparison-grid { grid-template-columns: minmax(0,1fr); } }
 @media(max-width:767px) {
   .regional-page { padding: 24px 16px; }
@@ -42,4 +80,9 @@
   .regional-comparison { padding: 20px; }
   .regional-filters label { flex-basis: 100%; }
   .regional-form > fieldset { grid-template-columns: minmax(0,1fr); }
+  .modal.regional-editor-modal,
+  .modal.regional-editor-modal[open] {
+    height: calc(100dvh - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+  }
 }

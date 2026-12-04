@@ -454,7 +454,7 @@ input,select,textarea{color:var(--color-ink);background:var(--color-surface);bor
 }
 
 /* Global Lucian Input, Select, Textarea Focus Ring */
-input:not([type="checkbox"]):not([type="radio"]):focus,
+input:not([type="checkbox"]):not([type="radio"]):not(.diacritic-typing-input):focus,
 select:focus,
 textarea:focus {
   border-color: var(--primary-orange) !important;
@@ -776,10 +776,10 @@ select option:checked {
 }
 
 /* 5. FORM INPUTS & FOCUS RINGS */
-input:focus,
+input:not(.diacritic-typing-input):focus,
 select:focus,
 textarea:focus,
-input:focus-visible,
+input:not(.diacritic-typing-input):focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   background-color: #FFFFFF !important;
@@ -790,13 +790,16 @@ textarea:focus-visible {
   color: #1E293B !important;
 }
 
-/* Reset for dictionary search box input to prevent double border */
+/* Reset for dictionary search box & diacritic typing input to prevent double border */
 .dictionary-search-box input,
 .dictionary-search-box input:focus,
 .dictionary-search-box input:focus-visible,
 #dictionary-search,
 #dictionary-search:focus,
-#dictionary-search:focus-visible {
+#dictionary-search:focus-visible,
+.diacritic-typing-input,
+.diacritic-typing-input:focus,
+.diacritic-typing-input:focus-visible {
   background: transparent !important;
   background-color: transparent !important;
   border: none !important;
@@ -885,3 +888,9 @@ summary:not(.admin-btn):not(.button):focus,
 
 
 .activity-card.activity-no-image .activity-intro{grid-template-columns:minmax(0,760px);justify-content:center;text-align:justify;text-justify:inter-word}.activity-card.activity-no-image .activity-intro>div{width:100%;margin-inline:auto}.activity-card.activity-no-image .rich-text{margin-inline:auto}.activity-card.activity-has-image .activity-intro{text-align:left}
+
+/* Keep all learner quiz states aligned with the full-width learner workspace. */
+.quiz-start-screen,.quiz-workspace-container,.quiz-result-screen{width:100%;max-width:none}
+.quiz-result-screen .quiz-result,.quiz-result-screen .quiz-workspace{width:100%;max-width:none}
+.quiz-workspace-container .question-options{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.quiz-workspace-container .question-options{grid-template-columns:1fr}.quiz-start-screen,.quiz-workspace-container,.quiz-result-screen{padding-inline:0}}

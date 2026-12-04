@@ -1,238 +1,241 @@
-﻿import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { Volume2, RotateCcw, Check, CheckCircle2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { RotateCcw, Volume2 } from 'lucide-react';
+import { BuffaloMascot } from '@/shared/components/mascot';
 import { audioFeedback } from '@/utils/audioFeedback';
 import { speakVietnamese } from '@/utils/speech';
-import { useTranslation } from 'react-i18next';
 
-/**
- * 10-Second Hands-on Mini Lesson Widget (Order Iced Milk Coffee)
- */
-export function HeroInteractiveWidget() {
-  const navigate = useNavigate();
+const SCENARIOS = {
+  coffee: [
+    {
+      prompt: 'coffee',
+      words: ['cà phê sữa đá', 'Cho', 'bát phở', 'tôi', 'một ly'],
+      answer: [1, 3, 4, 0],
+    },
+    {
+      prompt: 'thanks',
+      words: ['rất nhiều', 'Xin chào', 'Cảm ơn', 'bạn'],
+      answer: [2, 3, 0],
+    },
+  ],
+  prices: [
+    {
+      prompt: 'price',
+      words: ['bao nhiêu', 'Cái này', 'ở đâu', 'tiền'],
+      answer: [1, 0, 3],
+    },
+    {
+      prompt: 'discount',
+      words: ['giảm giá', 'không', 'Có thể', 'bao nhiêu'],
+      answer: [2, 0, 1],
+    },
+  ],
+  directions: [
+    {
+      prompt: 'restroom',
+      words: ['ở đâu', 'bao nhiêu', 'Nhà vệ sinh'],
+      answer: [2, 0],
+    },
+    {
+      prompt: 'turnLeft',
+      words: ['rẽ trái', 'Đi thẳng', 'rẽ phải', 'rồi'],
+      answer: [1, 3, 0],
+    },
+  ],
+  greetings: [
+    {
+      prompt: 'introduce',
+      words: ['là Alex', 'tôi tên', 'Cảm ơn', 'Xin chào,'],
+      answer: [3, 1, 0],
+    },
+    {
+      prompt: 'meet',
+      words: ['bạn', 'Cảm ơn', 'Rất vui', 'được gặp'],
+      answer: [2, 3, 0],
+    },
+  ],
+};
+
+export function HeroInteractiveWidget({ scenario, onScenarioChange }) {
   const { t } = useTranslation('home');
-  const exercises = [
-    { prompt: 'I would like an iced milk coffee please', phrase: 'Cho tôi một ly cà phê sữa đá', target: ['Cho', 'tôi', 'một ly', 'cà phê sữa đá'], bank: ['cà phê sữa đá', 'Cho', 'bát phở', 'tôi', 'một ly'] },
-    { prompt: 'Thank you very much', phrase: 'Cảm ơn bạn rất nhiều', target: ['Cảm ơn', 'bạn', 'rất nhiều'], bank: ['rất nhiều', 'Xin chào', 'Cảm ơn', 'bạn'] },
-  ];
-  const [exerciseIndex, setExerciseIndex] = useState(0);
-  const exercise = exercises[exerciseIndex];
-  const targetWords = exercise.target;
-  const [selectedTokens, setSelectedTokens] = useState([]);
-  const [availableTokens, setAvailableTokens] = useState(exercises[0].bank);
-  const [status, setStatus] = useState('idle');
-
-  const handleSelectToken = (token) => {
-    if (status === 'correct') return;
-    audioFeedback.playTap();
-    setSelectedTokens((prev) => [...prev, token]);
-    setAvailableTokens((prev) => {
-      const idx = prev.indexOf(token);
-      if (idx === -1) return prev;
-      return [...prev.slice(0, idx), ...prev.slice(idx + 1)];
-    });
-    setStatus('idle');
-  };
-
-  const handleRemoveToken = (token) => {
-    if (status === 'correct') return;
-    audioFeedback.playTap();
-    setSelectedTokens((prev) => {
-      const idx = prev.indexOf(token);
-      if (idx === -1) return prev;
-      return [...prev.slice(0, idx), ...prev.slice(idx + 1)];
-    });
-    setAvailableTokens((prev) => [...prev, token]);
-    setStatus('idle');
-  };
-
-  const handleCheck = () => {
-    const isCorrect =
-      selectedTokens.length === targetWords.length &&
-      selectedTokens.every((val, idx) => val === targetWords[idx]);
-
-    if (isCorrect) {
-      audioFeedback.playSuccessChime();
-      setStatus('correct');
-      speakVietnamese(exercise.phrase);
-    } else {
-      audioFeedback.playErrorSound();
-      setStatus('incorrect');
-    }
-  };
-
-  const handleReset = () => {
-    setSelectedTokens([]);
-    setAvailableTokens(exercise.bank);
-    setStatus('idle');
-  };
-
-  const handleContinue = () => {
-    if (exerciseIndex === exercises.length - 1) {
-      navigate('/welcome');
-      return;
-    }
-    const nextIndex = exerciseIndex + 1;
-    setExerciseIndex(nextIndex);
-    setSelectedTokens([]);
-    setAvailableTokens(exercises[nextIndex].bank);
-    setStatus('idle');
-  };
+  const isCoffee = scenario === 'coffee';
 
   return (
-    <div className="w-full max-w-lg bg-white/95 backdrop-blur-xl rounded-3xl border border-[#E8E5DF]/80 shadow-[0_20px_50px_rgba(67,25,20,0.08)] p-6 sm:p-7 space-y-4 text-left transition-all">
-      {/* Top Header Tag with Dual Speed Controls */}
-      <div className="flex items-center justify-between border-b border-[#E8E5DF]/40 pb-3">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" />
-          <span className="text-[11px] font-black uppercase tracking-wider text-[#EA580C]">
-            {t('widget.badge')}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => speakVietnamese(exercise.phrase, 0.9)}
-            className="secondary !min-h-0 !min-w-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFF0DC] hover:bg-[#FDE1B3] active:bg-[#FCD8A2] text-[#EA580C] border border-[#EA580C]/30 transition-all text-[11px] font-bold shadow-2xs cursor-pointer"
-            title={t('widget.normalAudio')}
-            aria-label={t('widget.normalAudio')}
-          >
-            <Volume2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-            <span>1.0x</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => speakVietnamese(exercise.phrase, 0.6)}
-            className="secondary !min-h-0 !min-w-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFFCF7] hover:bg-[#E8E5DF] text-[#64748B] hover:text-[#253044] transition-all text-[11px] font-bold border border-[#E8E5DF]/60 cursor-pointer"
-            title={t('widget.slowAudio')}
-            aria-label={t('widget.slowAudio')}
-          >
-            <Volume2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} /><span>0.6x</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Target prompt */}
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-          {t('widget.translate')}
-        </p>
-        <p className="text-base sm:text-lg font-black text-[#253044] mt-0.5">
-          “{exercise.prompt}”
-        </p>
-      </div>
-
-      {/* Answer Drop Slot */}
-      <div className="min-h-[58px] p-2.5 rounded-2xl bg-[#FFFCF7] border-2 border-dashed border-[#E8E5DF] flex flex-wrap items-center gap-2">
-        {selectedTokens.length === 0 ? (
-          <span className="text-xs text-[#64748B]/60 italic select-none pl-1">
-            {t('widget.empty')}
-          </span>
-        ) : (
-          selectedTokens.map((token, idx) => (
-            <motion.button
-              layout
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              key={`${token}-${idx}`}
-              type="button"
-              onClick={() => handleRemoveToken(token)}
-              className="secondary px-3.5 py-1.5 rounded-xl bg-white border-2 border-[#EA580C] text-[#EA580C] font-black text-xs shadow-[0_2px_0_#EA580C] hover:bg-[#FFF0DC] active:translate-y-0.5 transition-all cursor-pointer"
-            >
-              {token}
-            </motion.button>
-          ))
+    <section id="mini-lesson" className="guest-trial" tabIndex={-1} aria-labelledby="mini-lesson-title">
+      <header className="guest-trial__header">
+        {isCoffee && (
+          <img
+            className="guest-trial__photo"
+            src="/design/hero/ca-phe-sua-da.webp"
+            alt={t('guestLanding.lessonPhotoAlt')}
+            width={960}
+            height={636}
+            fetchPriority="high"
+          />
         )}
+        <div className="guest-trial__context">
+          <h2 id="mini-lesson-title">{t('guestLanding.trialHeading')}</h2>
+          <label className="guest-trial__scenario">
+            <span className="sr-only">{t('guestLanding.changeScenario')}</span>
+            <select value={scenario} onChange={(event) => onScenarioChange(event.target.value)}>
+              {Object.keys(SCENARIOS).map((id) => (
+                <option key={id} value={id}>{t('guestLanding.scenarios.' + id)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </header>
+      <GuestSentenceExercise key={scenario} scenario={scenario} />
+      {isCoffee && (
+        <p className="guest-trial__credit">
+          {t('guestLanding.photoCredit')}{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Vietnamese_coffee_with_milk_and_ice.jpg" target="_blank" rel="noreferrer">ePi.Longo</a>
+          {' · '}
+          <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noreferrer">CC BY-SA 2.0</a>
+        </p>
+      )}
+    </section>
+  );
+}
+
+function GuestSentenceExercise({ scenario }) {
+  const { t } = useTranslation('home');
+  const [exerciseIndex, setExerciseIndex] = useState(0);
+  const [selected, setSelected] = useState([]);
+  const [result, setResult] = useState(null);
+  const promptRef = useRef(null);
+  const wordButtons = useRef([]);
+  const completionRef = useRef(null);
+  const exercises = SCENARIOS[scenario];
+  const { prompt, words, answer } = exercises[exerciseIndex];
+  const phrase = answer.map((index) => words[index]).join(' ');
+  const correct = result === 'correct';
+  const lastExercise = exerciseIndex === exercises.length - 1;
+
+  function selectWord(index) {
+    if (selected.includes(index)) return;
+    audioFeedback.playTap();
+    setSelected((previous) => [...previous, index]);
+    setResult(null);
+  }
+
+  function removeWord(index) {
+    audioFeedback.playTap();
+    setSelected((previous) => previous.filter((selectedIndex) => selectedIndex !== index));
+    setResult(null);
+    window.requestAnimationFrame(() => wordButtons.current[index]?.focus({ preventScroll: true }));
+  }
+
+  function resetAnswer() {
+    setSelected([]);
+    setResult(null);
+  }
+
+  function checkAnswer() {
+    if (selected.length === answer.length && selected.every((index, position) => index === answer[position])) {
+      setResult('correct');
+      audioFeedback.playSuccessChime();
+      speakVietnamese(phrase, 1);
+      if (lastExercise) window.requestAnimationFrame(() => completionRef.current?.focus({ preventScroll: true }));
+      return;
+    }
+
+    setResult('incorrect');
+    audioFeedback.playErrorSound();
+  }
+
+  function nextExercise() {
+    setExerciseIndex((previous) => previous + 1);
+    resetAnswer();
+    window.requestAnimationFrame(() => promptRef.current?.focus());
+  }
+
+  return (
+    <div className="guest-trial__exercise">
+      <div className="guest-trial__prompt">
+        <div>
+          <h3 ref={promptRef} tabIndex={-1}>{t('guestLanding.trialPrompt')}</h3>
+          <p>{t('guestLanding.prompts.' + prompt)}</p>
+        </div>
+        <span className="guest-trial__progress">
+          {t('guestLanding.trialProgress', { step: exerciseIndex + 1, total: exercises.length })}
+        </span>
+      </div>
+      <div className="guest-trial__audio">
+        <button type="button" className="secondary" onClick={() => speakVietnamese(phrase, 1)}>
+          <Volume2 size={16} aria-hidden="true" />
+          {t(correct ? 'guestLanding.listenAgain' : 'guestLanding.listenSample')}
+        </button>
+        <button type="button" className="secondary" onClick={() => speakVietnamese(phrase, 0.6)} title={t('widget.slowAudio')} aria-label={t('widget.slowAudio')}>
+          <Volume2 size={16} aria-hidden="true" /> 0.6×
+        </button>
       </div>
 
-      {/* Available Word Bank Tokens */}
-      <div className="flex flex-wrap gap-2 pt-1">
-        {availableTokens.map((token, idx) => (
-          <motion.button
-            layout
-            key={`${token}-${idx}`}
+      <div className="guest-trial__answer" role="group" aria-label={t('guestLanding.yourAnswer')}>
+        {correct && <p lang="vi">{phrase}</p>}
+        {!correct && selected.length === 0 && <span>{t('widget.empty')}</span>}
+        {!correct && selected.map((index) => (
+          <button
+            key={index}
             type="button"
-            onClick={() => handleSelectToken(token)}
-            className="secondary px-3.5 py-2 rounded-xl bg-white hover:bg-[#FFF7E8] border border-[#E8E5DF] hover:border-[#EA580C] text-[#253044] font-bold text-xs shadow-[0_2px_0_#E8E5DF] hover:shadow-[0_2px_0_#EA580C] active:translate-y-0.5 transition-all cursor-pointer"
+            className="secondary guest-trial__tile guest-trial__tile--selected"
+            onClick={() => removeWord(index)}
+            aria-label={t('guestLanding.removeWord', { word: words[index] })}
           >
-            {token}
-          </motion.button>
+            <span lang="vi">{words[index]}</span> <span aria-hidden="true">×</span>
+          </button>
         ))}
       </div>
 
-      {/* Feedback Alert */}
-      <AnimatePresence>
-        {status === 'correct' && (
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between"
-            role="status"
-            aria-live="polite"
-          >
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
-              <span className="font-bold">{t('widget.correct')}</span>
-            </div>
-          </motion.div>
-        )}
-
-        {status === 'incorrect' && (
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="p-3 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center justify-between"
-            role="alert"
-          >
-            <span>{t('widget.answer', { answer: targetWords.join(' + ') })}</span>
+      {!correct && (
+        <div className="guest-trial__tiles" role="group" aria-label={t('guestLanding.wordBank')}>
+          {words.map((word, index) => (
             <button
+              key={index}
+              ref={(button) => { wordButtons.current[index] = button; }}
               type="button"
-              onClick={handleReset}
-              className="secondary text-xs font-bold underline text-red-700 ml-2"
+              lang="vi"
+              className="secondary guest-trial__tile"
+              aria-disabled={selected.includes(index)}
+              onClick={() => selectWord(index)}
             >
-              {t('widget.retry')}
+              {word}
             </button>
-          </motion.div>
+          ))}
+        </div>
+      )}
+
+      <div className="guest-trial__feedback" role="status">
+        {correct && <p className="guest-trial__success"><BuffaloMascot variant="happy" size="small" animated={false} accessibilityLabel={t('mascot.alt')} /> {t(lastExercise ? 'guestLanding.trialComplete' : 'guestLanding.correct')}</p>}
+        {result === 'incorrect' && <p className="guest-trial__retry">{t('guestLanding.tryAgain')}</p>}
+      </div>
+
+      <div className="guest-trial__actions">
+        {correct && lastExercise ? (
+          <Link
+            ref={completionRef}
+            className="guest-home__button guest-home__button--primary"
+            to="/register"
+            state={{ from: '/onboarding/reason' }}
+          >
+            {t('guestLanding.createAccount')}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="guest-home__button guest-home__button--primary"
+            disabled={selected.length === 0}
+            onClick={correct ? nextExercise : checkAnswer}
+          >
+            {t(correct ? 'guestLanding.nextSentence' : 'widget.check')}
+          </button>
         )}
-      </AnimatePresence>
-
-      {/* Action Footer */}
-      <div className="pt-2 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={handleReset}
-          className="secondary !min-h-0 !min-w-0 p-2.5 rounded-xl text-[#64748B] hover:text-[#253044] hover:bg-[#FFF7E8] transition-colors shrink-0 cursor-pointer"
-          title={t('widget.reset')}
-          aria-label={t('widget.reset')}
-        >
-          <RotateCcw className="w-4 h-4 shrink-0" />
-        </button>
-
-        <button
-          type="button"
-          disabled={selectedTokens.length === 0}
-          onClick={status === 'correct' ? handleContinue : handleCheck}
-          className={`flex-1 py-3 px-5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 ${
-            status === 'correct'
-              ? 'bg-emerald-600 text-white shadow-[0_4px_0_#047857]'
-              : selectedTokens.length > 0
-              ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-[0_4px_0_#C2410C] active:translate-y-1 active:shadow-none'
-              : 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none'
-          }`}
-        >
-          {status === 'correct' ? (
-            <>
-              <Check size={16} />
-              <span>{exerciseIndex === exercises.length - 1 ? t('widget.fullLesson') : t('widget.next')}</span>
-            </>
-          ) : (
-            <span>{t('widget.check')}</span>
-          )}
+        <button type="button" className="secondary guest-trial__reset" disabled={selected.length === 0} onClick={resetAnswer} aria-label={t('widget.reset')} title={t('widget.reset')}>
+          <RotateCcw size={18} aria-hidden="true" />
         </button>
       </div>
+      {correct && lastExercise && <p className="guest-trial__account-note">{t('guestLanding.trialAccountNote')}</p>}
     </div>
   );
 }

@@ -1096,10 +1096,10 @@ body:has(.vocabulary-ui dialog[open]) {
 
 /* Match the integrated Course List / My Learning presentation, using shared heritage tokens. */
 .vocabulary-ui:not(.vocabulary-detail-page) {
-  width: 100%; max-width: 1560px; min-width: 0; margin: 0 auto; padding: 24px clamp(16px, 2vw, 32px);
+  width: 100%; max-width: none; min-width: 0; margin: 0 auto; padding: 24px 0;
 }
 @media(min-width: 1600px) {
-  .vocabulary-ui:not(.vocabulary-detail-page) { max-width: 1680px; }
+  .vocabulary-ui:not(.vocabulary-detail-page) { max-width: none; }
 }
 .vocabulary-ui .page-header {
   position: relative; display: flex; flex-direction: column; align-items: flex-start;
@@ -1179,9 +1179,78 @@ body:has(.vocabulary-ui dialog[open]) {
 .vocabulary-ui .vocabulary-card .meaning { margin: 0 0 16px; font-size: 16px; }
 .vocabulary-ui .vocabulary-card blockquote { padding: 14px 16px; margin: 0 0 14px; border-left: 3px solid var(--color-clay); border-radius: 0 10px 10px 0; background: var(--color-paper); font-size: 14px; }
 .vocabulary-ui .vocabulary-card-note { color: var(--color-muted); font-size: 13px; }
-.vocabulary-ui .vocabulary-card > .actions { flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--color-border); margin-top: 14px; padding-top: 14px; }
-.vocabulary-ui .vocabulary-card > .actions :is(button,.button) { padding: 8px 10px; min-height: 40px; border: 1px solid var(--color-border); background: var(--color-paper); }
-.vocabulary-ui .vocabulary-card > .actions .danger { color: var(--color-red); }
+.vocabulary-ui .vocabulary-card > .actions { flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--color-border); margin-top: 14px; padding-top: 14px; }
+.vocabulary-ui .vocabulary-card > .actions .vocabulary-card-audio { display: inline-flex; align-items: center; margin: 0; padding: 0; order: 0; }
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 36px !important;
+  padding: 0 13px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn svg {
+  flex-shrink: 0;
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn--speak {
+  width: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  background: #FFF7ED !important;
+  border: 1px solid rgba(234, 88, 12, 0.22) !important;
+  color: #EA580C !important;
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn--speak:hover {
+  background: #FFEDD5 !important;
+  border-color: rgba(234, 88, 12, 0.42) !important;
+  color: #C2410C !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.12);
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn--view {
+  background: #FFF7ED !important;
+  border: 1px solid rgba(234, 88, 12, 0.25) !important;
+  color: #C2410C !important;
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn--view:hover {
+  background: #FFEDD5 !important;
+  border-color: rgba(234, 88, 12, 0.45) !important;
+  color: #9A3412 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.12);
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn--edit {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn--edit:hover {
+  background: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn--delete {
+  background: #FEF2F2 !important;
+  border: 1px solid rgba(220, 38, 38, 0.2) !important;
+  color: #DC2626 !important;
+}
+.vocabulary-ui .vocabulary-card > .actions .vocab-action-btn--delete:hover {
+  background: #FEE2E2 !important;
+  border-color: rgba(220, 38, 38, 0.38) !important;
+  color: #B91C1C !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.1);
+}
 .vocabulary-ui .state, .vocabulary-ui .resource-skeleton { border-radius: 16px; }
 .vocabulary-detail-page .modal { width: min(760px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--color-border); border-radius: 24px; }
 .vocabulary-detail-page .modal > .row { padding: 20px 24px; margin: 0; border-bottom: 1px solid var(--color-border); }
@@ -1235,7 +1304,7 @@ body:has(.vocabulary-ui dialog[open]) {
   .vocabulary-ui.vocabulary-catalog-page .card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 767px) {
-  .vocabulary-ui:not(.vocabulary-detail-page) { padding: 24px 16px; }
+  .vocabulary-ui:not(.vocabulary-detail-page) { padding: 24px 0; }
   .vocabulary-ui .page-header { padding: 24px; gap: 16px; border-radius: 24px; }
   .vocabulary-ui .page-header h1 { font-size: 30px; }
   .vocabulary-ui .page-header .lead { font-size: 14px; }

@@ -5,14 +5,16 @@ import test from 'node:test';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('content creator and admin course review UI uses the protected workflow', () => {
-  const page = read('src/features/admin/pages/AdminContentPages.jsx');
-  const studio = read('src/features/learning/admin/components/CourseStudio.jsx');
+  const page = read('src/features/learning/management/pages/ContentManagementPages.jsx');
+  const studio = read('src/features/learning/management/components/CourseStudio.jsx');
   const service = read('src/features/learning/api/contentService.js');
 
   assert.match(page, /isAdmin && kind === 'courses' \? 'REVIEW' : ''/);
   assert.match(page, /Chờ Admin duyệt/);
-  assert.match(page, /step=publish/);
+  assert.doesNotMatch(page, /step=publish/);
 
+  assert.match(studio, /const passedStep = isPublished \|\| creatorSubmitted \|\| index < maxVisitedStepIndex;/);
+  assert.match(studio, /stepDataReady && passedStep && \(!isActive \|\| isPublished \|\| \(creatorSubmitted && item\.id === 'publish'\)\)/);
   assert.match(studio, /contentService\.submitCourse\(course\.id\)/);
   assert.match(studio, /contentService\.reviewCourse\(course\.id, 'APPROVE'/);
   assert.match(studio, /contentService\.reviewCourse\(course\.id, 'REJECT'/);
@@ -24,7 +26,7 @@ test('content creator and admin course review UI uses the protected workflow', (
 });
 
 test('admin courses defaults to all statuses and dynamically updates status banner according to filter menu', () => {
-  const page = read('src/features/admin/pages/AdminContentPages.jsx');
+  const page = read('src/features/learning/management/pages/ContentManagementPages.jsx');
 
   // Verify status state defaults to '' (all statuses)
   assert.match(page, /const\s*\[status,\s*setStatus\]\s*=\s*useState\(['"]{2}\)/);
@@ -54,8 +56,8 @@ test('learner header exposes Manage Courses to content creators', () => {
 });
 
 test('course preview expands lesson content directly below the selected lesson', () => {
-  const studio = read('src/features/learning/admin/components/CourseStudio.jsx');
-  const lessonActivities = read('src/features/learning/components/learning/LessonActivities.jsx');
+  const studio = read('src/features/learning/management/components/CourseStudio.jsx');
+  const lessonActivities = read('src/features/learning/lesson/components/LessonActivities.jsx');
   const designSystem = read('src/styles/design-system.css');
 
   assert.match(studio, /studio-preview-lesson-block/);

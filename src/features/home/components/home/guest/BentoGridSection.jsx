@@ -1,13 +1,12 @@
 import React from 'react';
 import { TonePitchCard } from '@/features/home/components/home/guest/bento/TonePitchCard';
 import { AiTutorPreviewCard } from '@/features/home/components/home/guest/bento/AiTutorPreviewCard';
-import { DiacriticKeyboardCard } from '@/features/home/components/home/guest/bento/DiacriticKeyboardCard';
 import { SituationalDrillsCard } from '@/features/home/components/home/guest/bento/SituationalDrillsCard';
 import { SpotlightCard } from '@/shared/components/common/animate/SpotlightCard';
 import { useTranslation } from 'react-i18next';
 
 /**
- * Bento Grid Showcase section highlighting 4 interactive modern learning innovations.
+ * Guest preview of features that are actually available in the demo.
  */
 export function BentoGridSection() {
   const { t } = useTranslation('home');
@@ -31,9 +30,6 @@ export function BentoGridSection() {
         </SpotlightCard>
         <SpotlightCard className="h-full rounded-3xl overflow-hidden" maxTilt={3}>
           <AiTutorPreviewCard />
-        </SpotlightCard>
-        <SpotlightCard className="h-full rounded-3xl overflow-hidden" maxTilt={3}>
-          <DiacriticKeyboardCard />
         </SpotlightCard>
         <SpotlightCard className="h-full rounded-3xl overflow-hidden" maxTilt={3}>
           <SituationalDrillsCard />
