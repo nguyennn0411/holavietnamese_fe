@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { ContentImage } from '@/shared/components/common/ContentImage';
+import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
+import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
+import { answerPresent } from '@/features/learning/shared/utils/answerUtils';
+import { learningPathService } from '../api/learningPathService';
+
+const action = 'button primary';
+const secondary = 'button secondary';
+
+export function PathFinalAssessment({ assessment, updatePath }) {
+  const [attempt, setAttempt] = useState(null);
+  const [answers, setAnswers] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function run(request) {
+    setBusy(true);
+    setError('');
+    try {
+      await request();
+    } catch (reason) {
+      setError(reason?.message || bilingualLabel('Có lỗi xảy ra. Vui lòng thử lại.', 'Something went wrong. Please try again.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function start() {
+    return run(async () => {
+      setAttempt(await learningPathService.startAssessment(assessment.revision));
+      setAnswers({});
+    });
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    return run(async () => {
+      const updated = await learningPathService.submitAssessment({
+        revision: attempt.revision,
+        attemptNumber: attempt.attemptNumber,
+        answers,
+      });
+      setAttempt(null);
+      updatePath(updated);
+    });
+  }
+
+  const { status, passingScore, score, nextCourses, nextLevel, review } = assessment;
+  const completed = status === 'COMPLETED';
+  const canStart = ['AVAILABLE', 'IN_PROGRESS', 'NEEDS_REVIEW'].includes(status);
+
+  return (
+    <section className="learning-path-progress-card space-y-4" aria-labelledby="path-final-heading">
+      <div className="learning-path-section-heading">
+        <h2 id="path-final-heading"><BilingualText vi="Bài kiểm tra tổng kết lộ trình" en="Learning path final assessment" /></h2>
+        {completed && <strong className="text-emerald-700"><BilingualText vi="Đã hoàn thành" en="Completed" /></strong>}
+      </div>
+      {error && <p className="text-rose-700" role="alert">{error}</p>}
+
+      {attempt ? (
+        <form className="space-y-4" onSubmit={submit}>
+          <p><BilingualText vi={`Cần đạt ít nhất ${passingScore}% để hoàn thành lộ trình.`} en={`Score at least ${passingScore}% to complete the path.`} /></p>
+          {attempt.questions.map((question, index) => (
+            <fieldset key={question.questionId} className="rounded-xl border border-stone-200 p-3">
+              <legend className="px-1 font-semibold">
+                {index + 1}. <BilingualText vi={question.promptVi || question.prompt} en={question.prompt} />
+              </legend>
+              {question.imageUrl && <ContentImage src={question.imageUrl} alt="" className="max-h-52 rounded-xl" />}
+              {question.audioUrl && <MediaPlayer audioUrl={question.audioUrl} />}
+              <QuestionInput question={question} answer={answers[question.questionId]} disabled={busy}
+                onChange={answer => setAnswers(previous => ({ ...previous, [question.questionId]: answer }))} />
+            </fieldset>
+          ))}
+          <button className={action} type="submit" disabled={busy || attempt.questions.some(question => !answerPresent(answers[question.questionId]))}>
+            <BilingualText vi="Nộp bài" en="Submit assessment" />
+          </button>
+        </form>
+      ) : (
+        <>
+          {status === 'LOCKED' && <p><BilingualText vi="Hoàn thành các bài học trong mọi khóa của lộ trình để mở bài kiểm tra tổng kết." en="Finish the lessons in every course on your path to unlock the final assessment." /></p>}
+          {status === 'UNAVAILABLE' && <p><BilingualText vi="Bài tổng kết sẽ mở khi mỗi khóa trong lộ trình có câu hỏi được xuất bản." en="The final assessment opens when every course on this path has published questions." /></p>}
+          {status === 'AVAILABLE' && <p><BilingualText vi={`Đạt từ ${passingScore}% để hoàn thành lộ trình và mở bước học tiếp.`} en={`Score at least ${passingScore}% to complete your path and unlock your next step.`} /></p>}
+          {status === 'NEEDS_REVIEW' && (
+            <div className="space-y-3" role="status">
+              <p className="font-semibold"><BilingualText vi={`Bạn đạt ${score}%. Cần ${passingScore}% để qua bài.`} en={`You scored ${score}%. You need ${passingScore}% to pass.`} /></p>
+              <p><BilingualText vi="Ôn lại các nội dung sau trước khi thử lại." en="Review these topics before trying again." /></p>
+              <ul className="space-y-3">
+                {review?.map(({ questionId, prompt, promptVi, topic, lesson, course }) => (
+                  <li key={questionId} className="rounded-xl bg-orange-50 p-3">
+                    <p className="font-semibold"><BilingualText vi={promptVi || prompt} en={prompt} /></p>
+                    {topic && <p>{topic}</p>}
+                    {course && <Link className="font-semibold text-orange-800 underline" to={lesson ? `/courses/${course.id}/lessons/${lesson.id}` : `/courses/${course.id}`}>
+                      <BilingualText vi={lesson?.titleVi || lesson?.title || course.titleVi || course.title} en={lesson?.title || course.title} />
+                    </Link>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {canStart && <button type="button" className={action} disabled={busy} onClick={start}>
+            <BilingualText
+              vi={status === 'NEEDS_REVIEW' ? 'Làm lại bài kiểm tra' : status === 'IN_PROGRESS' ? 'Mở bài kiểm tra đang làm' : 'Bắt đầu kiểm tra'}
+              en={status === 'NEEDS_REVIEW' ? 'Retake assessment' : status === 'IN_PROGRESS' ? 'Open current assessment' : 'Start assessment'}
+            />
+          </button>}
+          {completed && (
+            <div className="space-y-4" role="status">
+              <p className="font-semibold"><BilingualText vi={`Chúc mừng! Bạn đã hoàn thành lộ trình với ${score}%.`} en={`Congratulations! You completed your path with a score of ${score}%.`} /></p>
+              {nextCourses?.length > 0 ? (
+                <>
+                  <h3 className="font-semibold"><BilingualText vi={`Lộ trình đề xuất cấp ${nextLevel}`} en={`Recommended ${nextLevel} path`} /></h3>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {nextCourses.map(course => <li key={course.id}><BilingualText vi={course.titleVi || course.title} en={course.title} /></li>)}
+                  </ul>
+                </>
+              ) : nextLevel && <p><BilingualText vi={`Chưa có khóa học ${nextLevel} khả dụng.`} en={`No ${nextLevel} courses are available yet.`} /></p>}
+              <div className="flex flex-wrap gap-3">
+                {nextCourses?.length > 0 && <button type="button" className={action} disabled={busy}
+                  onClick={() => run(async () => updatePath(await learningPathService.advance(assessment.revision)))}>
+                  <BilingualText vi={`Bắt đầu lộ trình ${nextLevel}`} en={`Start the ${nextLevel} path`} />
+                </button>}
+                <Link className={secondary} to="/onboarding/reason" state={{ restartOnboarding: true }}>
+                  <BilingualText vi="Làm lại onboarding để chọn mục tiêu mới" en="Redo onboarding to choose new goals" />
+                </Link>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

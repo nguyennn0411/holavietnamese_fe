@@ -18,6 +18,7 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
 import { useLearningPath } from '@/features/learning/learning-path/hooks/useLearningPath';
+import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -51,6 +52,13 @@ const descriptionOf = (item, language = 'vi') => language === 'vi'
   ? (item?.descriptionVi || item?.description || item?.descriptionEn || '')
   : (item?.descriptionEn || item?.description || item?.descriptionVi || '');
 const courseIdOf = item => item?.courseId ?? item?.id;
+
+function pathStatusLabel(path) {
+  if (path?.pathStatus === 'COMPLETED') return ['Đã hoàn thành', 'Completed'];
+  if (path?.roadmapPreview) return ['Bản xem trước', 'Preview'];
+  if (path?.activeCourse) return ['Đang áp dụng', 'Active'];
+  return ['Chưa áp dụng lộ trình', 'No active path'];
+}
 
 function LearningPathSkeleton() {
   return (
@@ -234,6 +242,9 @@ export function LearningPathPage() {
   const nearestCourses = recommendation.nearestCourses || [];
   const roadmapCourse = path.data?.roadmapCourse;
   const progress = path.data?.progress || {};
+  const assessment = path.data?.finalAssessment;
+  const [statusVi, statusEn] = pathStatusLabel(path.data);
+  const trialResult = path.data?.trialResult;
   const continueLearning = path.data?.continueLearning || [];
   const nextMilestone = path.data?.roadmap?.find(module => module.milestone?.state !== 'COMPLETED');
   const source = SOURCE_LABELS[preferences?.levelSource] || ['Chưa xác định', 'Not determined'];
@@ -394,10 +405,7 @@ export function LearningPathPage() {
                   <strong>{preferences.level || '—'}</strong>
                 </span>
                 <span className="learning-path-status-badge">
-                  <BilingualText
-                    vi={path.data?.roadmapPreview ? 'Bản xem trước' : 'Đang áp dụng'}
-                    en={path.data?.roadmapPreview ? 'Preview' : 'Active'}
-                  />
+                  <BilingualText vi={statusVi} en={statusEn} />
                 </span>
               </div>
 
@@ -448,9 +456,7 @@ export function LearningPathPage() {
               <div>
                 <dt><BilingualText vi="Trạng thái" en="Status" /></dt>
                 <dd>
-                  {path.data?.roadmapPreview
-                    ? <BilingualText vi="Bản xem trước" en="Preview" />
-                    : <BilingualText vi="Đang áp dụng" en="Active" />}
+                  <BilingualText vi={statusVi} en={statusEn} />
                 </dd>
               </div>
             </dl>
@@ -575,6 +581,19 @@ export function LearningPathPage() {
               </div>
             </dl>
           </section>
+
+          {trialResult && (
+            <section className="learning-path-progress-card" aria-label={bilingualLabel('Kết quả học thử', 'Trial course result')}>
+              <strong><BilingualText
+                vi={`Kết quả học thử đã lưu · ${trialResult.correctAnswers}/${trialResult.totalQuestions} câu đúng`}
+                en={`Saved trial course result · ${trialResult.correctAnswers}/${trialResult.totalQuestions} correct`}
+              /></strong>
+            </section>
+          )}
+
+          {assessment && path.data.pathStatus !== 'NOT_STARTED' && (
+            <PathFinalAssessment key={assessment.revision} assessment={assessment} updatePath={path.updatePath} />
+          )}
 
           {/* Continue Learning */}
           {continueLearning.length > 0 && (

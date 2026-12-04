@@ -98,10 +98,14 @@ export function WelcomePage() {
 }
 
 export function ReasonPage() {
-  const { data, update } = useOnboarding();
+  const { data, update, reset } = useOnboarding();
   const navigate = useNavigate();
   const location = useLocation();
   const selectedCount = data.learningReasons.length;
+
+  useEffect(() => {
+    if (location.state?.restartOnboarding) reset();
+  }, [location.key, location.state, reset]);
 
   useEffect(() => {
     const requestedDestination = location.state?.onboardingGate ? location.state?.from : null;

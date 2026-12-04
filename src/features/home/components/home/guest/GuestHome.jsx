@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, BookOpen, Languages, MapPin, MessageCircle, ShoppingBag } from 'lucide-react';
 import { BANNER_PLACEMENTS } from '@/config/siteContentDefaults';
+import { ROUTES } from '@/constants/routes';
 import { localizedSiteField, resolveBannerImage, useSiteContent } from '@/features/admin/context/SiteContentContext';
 import { AmbientWatermark } from '@/features/home/components/home/common/HeritageWatermark';
 import { BannerAction } from '@/features/home/components/home/hero/HeroSlideContent';
@@ -138,7 +139,7 @@ export function GuestHome() {
             </h1>
             <p className="guest-home__lead">{t('guestLanding.lead')}</p>
             <div className="guest-home__actions">
-              <Link className="guest-home__button guest-home__button--primary" to="/#mini-lesson">
+              <Link className="guest-home__button guest-home__button--primary" to={ROUTES.TRIAL}>
                 {t('guestLanding.tryLesson')}
               </Link>
               <Link className="guest-home__inline-link" to="/#learning-path">
