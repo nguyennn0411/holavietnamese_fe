@@ -657,11 +657,13 @@ export const cultureService = {
     return CULTURE_DESTINATIONS;
   },
 
-  async listArticlesFromApi({ search = '', category = 'all', destination = 'all', signal } = {}) {
+  async listArticlesFromApi({ search = '', category = 'all', destination = 'all', level = '', topic = '', signal } = {}) {
     const params = {};
     if (search?.trim()) params.search = search.trim();
     if (category && category !== 'all') params.category = category;
     if (destination && destination !== 'all') params.destination = destination;
+    if (level) params.level = level;
+    if (topic) params.topic = topic;
 
     const response = await axiosClient.get('/api/culture/articles', { params, signal });
     const data = response?.result ?? response;
@@ -688,7 +690,7 @@ export const cultureService = {
     return this.listArticlesSync(filters);
   },
 
-  listArticlesSync({ search = '', category = 'all', destination = 'all' } = {}) {
+  listArticlesSync({ search = '', category = 'all', destination = 'all', level = '', topic = '' } = {}) {
     let result = [...CULTURE_ARTICLES];
 
     if (search.trim()) {
@@ -708,6 +710,9 @@ export const cultureService = {
     if (destination && destination !== 'all') {
       result = result.filter(a => a.destination === destination);
     }
+
+    if (level) result = result.filter(a => a.recommendedLevel === level);
+    if (topic) result = result.filter(a => a.topic === topic);
 
     return result;
   },

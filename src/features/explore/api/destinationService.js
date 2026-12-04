@@ -17,7 +17,7 @@ const destinationManagementPath = (suffix = '') => managementApiPath(`/destinati
 export const destinationService = {
   async list(filters = {}, options = {}) {
     return resultOf(await axiosClient.get('/api/destinations', {
-      ...options, params: paramsOf(filters, ['keyword', 'region']),
+      ...options, params: paramsOf(filters, ['keyword', 'region', 'level', 'topic']),
     }));
   },
   async get(id, options = {}) {
