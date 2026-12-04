@@ -464,13 +464,16 @@ export function VocabularyManagementPage() {
             </div>
           ) : (
             <div className="admin-card vocabulary-management-table-card">
-              <table className="admin-table vocabulary-management-table">
-                <colgroup>
-                  <col className="vocabulary-management-col-word" />
-                  <col className="vocabulary-management-col-type" />
-                  <col className="vocabulary-management-col-status" />
-                  <col className="vocabulary-management-col-actions" />
-                </colgroup>
+              <div className="vocabulary-management-table-scroll">
+                <table className="admin-table vocabulary-management-table">
+                  <colgroup>
+                    <col className="vocabulary-management-col-word" />
+                    <col className="vocabulary-management-col-type" />
+                    <col className="vocabulary-management-col-level" />
+                    <col className="vocabulary-management-col-topic" />
+                    <col className="vocabulary-management-col-status" />
+                    <col className="vocabulary-management-col-actions" />
+                  </colgroup>
                 <thead>
                   <tr>
                     <th><BilingualText>{"Từ vựng"}</BilingualText></th>
@@ -556,7 +559,8 @@ export function VocabularyManagementPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+                </table>
+              </div>
               <AdminPagination
                 currentPage={page + 1}
                 pageSize={PAGE_SIZE}

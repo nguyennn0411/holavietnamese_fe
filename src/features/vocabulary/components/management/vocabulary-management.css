@@ -16,15 +16,22 @@
 .vocabulary-management-page .admin-table th { white-space: nowrap; }
 .vocabulary-management-page .admin-table td { height: 72px; vertical-align: middle; overflow-wrap: anywhere; }
 .vocabulary-management-page .admin-table td:first-child strong { font-size: 15px; }
-.vocabulary-management-table-card { padding: 0; overflow-x: auto; }
-.vocabulary-management-table { min-width: 1040px; table-layout: fixed; }
-.vocabulary-management-col-word { width: 27%; }
-.vocabulary-management-col-type { width: 17%; }
-.vocabulary-management-col-status { width: 18%; }
-.vocabulary-management-col-actions { width: 38%; }
+.vocabulary-management-table-card { padding: 0; overflow: hidden; }
+.vocabulary-management-table-scroll { width: 100%; overflow-x: auto; }
+.vocabulary-management-table { width: 100%; min-width: 1120px; table-layout: fixed; }
+.vocabulary-management-col-word { width: 22%; }
+.vocabulary-management-col-type { width: 11%; }
+.vocabulary-management-col-level { width: 9%; }
+.vocabulary-management-col-topic { width: 14%; }
+.vocabulary-management-col-status { width: 14%; }
+.vocabulary-management-col-actions { width: 30%; }
 .vocabulary-management-table th:last-child,
 .vocabulary-management-table td:last-child { text-align: right; }
 .vocabulary-management-table .admin-row-actions { flex-wrap: nowrap; }
+.vocabulary-management-table th,
+.vocabulary-management-table td { padding-left: 16px; padding-right: 16px; }
+.vocabulary-management-table td:nth-child(3),
+.vocabulary-management-table td:nth-child(4) { font-weight: 650; color: #475569; }
 .vocabulary-management-pagination { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 42px; }
 .vocabulary-management-pagination > p { margin: 0; }
 .vocabulary-management-pagination .pagination { margin: 0; }
