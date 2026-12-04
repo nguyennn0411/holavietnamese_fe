@@ -148,28 +148,28 @@ export function VocabularyCatalogPage() {
           <BilingualText vi="Bạn muốn tra từ nào?" en="Which word would you like to look up?" />
         </label>
 
-        <div className="dictionary-search-box">
-          <Search size={22} aria-hidden="true" />
-          <input
-            id="dictionary-search"
-            type="search"
-            maxLength={200}
-            value={keyword}
-            onChange={event => setKeyword(event.target.value)}
-            placeholder={isVi ? 'Nhập từ tiếng Việt hoặc nghĩa tiếng Anh…' : 'Enter a Vietnamese word or English meaning…'}
-            style={{
-              border: 'none',
-              outline: 'none',
-              boxShadow: 'none',
-              background: 'transparent',
-            }}
-          />
-          <button>
-            <BilingualText vi="Tìm từ" en="Look up" /> <ArrowUpRight size={17} />
-          </button>
-        </div>
+        <div className="dictionary-search-tools">
+          <div className="dictionary-search-box">
+            <Search size={22} aria-hidden="true" />
+            <input
+              id="dictionary-search"
+              type="search"
+              maxLength={200}
+              value={keyword}
+              onChange={event => setKeyword(event.target.value)}
+              placeholder={isVi ? 'Nhập từ tiếng Việt hoặc nghĩa tiếng Anh…' : 'Enter a Vietnamese word or English meaning…'}
+              style={{
+                border: 'none',
+                outline: 'none',
+                boxShadow: 'none',
+                background: 'transparent',
+              }}
+            />
+            <button>
+              <BilingualText vi="Tìm từ" en="Look up" /> <ArrowUpRight size={17} />
+            </button>
+          </div>
 
-        <div className="dictionary-lookup-footer">
           <div className="dictionary-learning-filters">
             <label>
               <span><BilingualText vi="Trình độ" en="Level" /></span>
@@ -195,14 +195,14 @@ export function VocabularyCatalogPage() {
               </button>
             )}
           </div>
-
-          <p>
-            <BilingualText
-              vi="Tra theo từ tiếng Việt hoặc nghĩa tiếng Anh đã có trong dữ liệu. Kết quả khớp tên từ được ưu tiên."
-              en="Search the Vietnamese words and English meanings in the dictionary. Exact word matches appear first."
-            />
-          </p>
         </div>
+
+        <p className="dictionary-lookup-hint">
+          <BilingualText
+            vi="Tra theo từ tiếng Việt hoặc nghĩa tiếng Anh đã có trong dữ liệu. Kết quả khớp tên từ được ưu tiên."
+            en="Search the Vietnamese words and English meanings in the dictionary. Exact word matches appear first."
+          />
+        </p>
       </form>
 
       <ResourceState resource={learningHub}>

@@ -21,8 +21,9 @@
 .dictionary-lookup > label .bilingual-text, .dictionary-lookup > label .bilingual-text__current { font: inherit; color: inherit; margin: 0; }
 
 /* Learner vocabulary hub: course context, mastery and level/topic discovery. */
-.dictionary-lookup-footer{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-top:16px;padding-top:16px;border-top:1px solid var(--color-border)}
-.dictionary-lookup-footer>p{display:flex;align-items:center;justify-content:flex-end;min-height:42px;margin:0;color:var(--color-muted);font-size:12px;line-height:1.45;text-align:right;white-space:nowrap}
+.dictionary-search-tools{display:flex;align-items:flex-end;gap:12px}
+.dictionary-search-tools>.dictionary-search-box{flex:1;min-width:260px}
+.dictionary-lookup-hint{margin:12px 0 0!important;color:var(--color-muted);font-size:12px;line-height:1.45}
 .dictionary-learning-filters{display:flex;align-items:flex-end;flex-wrap:nowrap;gap:12px;flex-shrink:0}
 .dictionary-learning-filters label{display:grid;gap:6px;min-width:170px;font-size:11px;font-weight:700;color:var(--color-muted)}
 .dictionary-learning-filters select{height:42px;border:1px solid var(--color-border);border-radius:10px;background:#fff;padding:0 36px 0 12px;color:var(--color-ink);font-size:13px;font-weight:600}
@@ -46,6 +47,6 @@
 .dictionary-entry-top{flex-wrap:wrap}.dictionary-level-badge,.dictionary-topic-badge{padding:4px 8px;border-radius:5px;font-size:10px;font-weight:700}.dictionary-level-badge{background:#fff1e6;color:#c2410c}.dictionary-topic-badge{background:#eef6ed;color:#356347}
 .dictionary-match-reason{margin:2px 0 12px!important;color:var(--color-forest);font-size:11px!important;font-weight:650}
 .dictionary-mastery-rate{background:var(--color-sage-soft)!important}.dictionary-mastery-rate strong{color:var(--color-forest)}
-@media(max-width:1100px){.dictionary-lookup-footer{align-items:flex-start;flex-direction:column;gap:12px}.dictionary-lookup-footer>p{max-width:none;margin:0;text-align:left;white-space:normal}.dictionary-mastery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1100px){.dictionary-search-tools{align-items:stretch;flex-direction:column}.dictionary-search-tools>.dictionary-search-box{width:100%;min-width:0}.dictionary-mastery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){.dictionary-current-course{grid-template-columns:1fr}.dictionary-course-link{justify-self:start}.dictionary-mastery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.dictionary-learning-hub{padding:20px 16px}.dictionary-hub-heading{align-items:flex-start;flex-direction:column}.dictionary-learning-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.dictionary-learning-filters label{min-width:0}.dictionary-learning-filters select{width:100%}.dictionary-reset-filter{grid-column:1/-1;justify-self:start}.dictionary-mastery-grid{grid-template-columns:1fr;gap:8px}.dictionary-mastery-grid article{padding:13px 10px}.dictionary-current-course--empty{grid-template-columns:auto 1fr}.dictionary-current-course--empty .button{grid-column:1/-1}.dictionary-hub-actions{width:100%}.dictionary-hub-actions .button{flex:1;justify-content:center}}
