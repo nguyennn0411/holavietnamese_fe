@@ -1,7 +1,7 @@
 import React from 'react';
 import { TonePitchCard } from '@/features/home/components/home/guest/bento/TonePitchCard';
 import { AiTutorPreviewCard } from '@/features/home/components/home/guest/bento/AiTutorPreviewCard';
-import { SituationalDrillsCard } from '@/features/home/components/home/guest/bento/SituationalDrillsCard';
+import { FlashcardPreviewCard } from '@/features/home/components/home/guest/bento/FlashcardPreviewCard';
 import { SpotlightCard } from '@/shared/components/common/animate/SpotlightCard';
 import { useTranslation } from 'react-i18next';
 
@@ -32,7 +32,7 @@ export function BentoGridSection() {
           <AiTutorPreviewCard />
         </SpotlightCard>
         <SpotlightCard className="h-full rounded-3xl overflow-hidden" maxTilt={3}>
-          <SituationalDrillsCard />
+          <FlashcardPreviewCard />
         </SpotlightCard>
       </div>
     </section>

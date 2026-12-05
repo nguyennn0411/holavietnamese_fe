@@ -50,7 +50,7 @@ function MainLayoutShell({
 
   return (
     <div
-      className={`layout-shell ${isAuthenticated ? 'learner-app' : 'guest-app'} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''} ${isAiOpen ? 'has-ai-sidebar' : ''}`}
+      className={`layout-shell ${isAuthenticated ? 'learner-app' : 'guest-app'} ${isGuestHome ? 'is-guest-home' : ''} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''} ${isAiOpen ? 'has-ai-sidebar' : ''}`}
       style={{
         '--ai-sidebar-width': `${aiWidth}px`,
         '--layout-topbar-height': `${topbarHeight}px`,
@@ -62,7 +62,7 @@ function MainLayoutShell({
         <LearnerSidebar collapsed={isSidebarCollapsed} onToggle={toggleSidebar} />
       ) : (
         <>
-          <GuestSidebar collapsed={isSidebarCollapsed} onToggle={toggleSidebar} />
+          {!isGuestHome && <GuestSidebar collapsed={isSidebarCollapsed} onToggle={toggleSidebar} />}
           <GuestMobileDrawer open={guestDrawerOpen} onClose={closeGuestDrawer} />
         </>
       )}
@@ -70,7 +70,7 @@ function MainLayoutShell({
         {isAuthenticated ? (
           <LearnerTopbar user={user} stats={learnerStats} onLogout={logout} />
         ) : (
-          <GuestTopbar onOpenMenu={() => setGuestDrawerOpen(true)} />
+          <GuestTopbar isHome={isGuestHome} onOpenMenu={() => setGuestDrawerOpen(true)} />
         )}
         <main
           className={`layout-main ${isGuestHome ? 'layout-main--full' : ''} ${isAuthenticated ? 'learner-app__main' : 'guest-app__main'}`}

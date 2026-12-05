@@ -1,7 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { GuestRoadmapMilestones } from './GuestRoadmapMilestones';
-
 const LEVELS = ['A1', 'A2', 'B1', 'B2'];
 
 export function GamifiedRoadmapTeaser() {
@@ -15,6 +13,7 @@ export function GamifiedRoadmapTeaser() {
       aria-labelledby="guest-roadmap-title"
     >
       <div className="guest-home__container">
+        <p className="guest-home__eyebrow">{t('guestLanding.roadmapEyebrow')}</p>
         <h2 id="guest-roadmap-title">{t('guestLanding.roadmapTitle')}</h2>
         <p className="guest-home__section-lead">{t('guestLanding.roadmapLead')}</p>
         <ol className="guest-home__levels">
@@ -26,11 +25,10 @@ export function GamifiedRoadmapTeaser() {
             </li>
           ))}
         </ol>
-        <Link className="guest-home__text-link" to="/alphabet">{t('guestLanding.exploreAlphabet')}</Link>
-        <details className="guest-home__disclosure">
-          <summary>{t('guestLanding.exampleMilestones')}</summary>
-          <GuestRoadmapMilestones />
-        </details>
+        <div className="guest-home__roadmap-detail">
+          <span><strong>{t('guestLanding.roadmapDetailTitle')}</strong> {t('guestLanding.roadmapDetail')}</span>
+          <Link to="/trial">{t('guestLanding.tryA1')}</Link>
+        </div>
       </div>
     </section>
   );
