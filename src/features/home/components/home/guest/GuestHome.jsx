@@ -123,6 +123,13 @@ export function GuestHome() {
   }
 
   useEffect(() => {
+    // "Trang chủ" links to "/" without a section: go back to the top, also when the
+    // pathname did not change (already on "/" or coming from "/#learning-path").
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      document.getElementById('main-content')?.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      return undefined;
+    }
     if (!['#mini-lesson', '#trial-courses', '#learning-path', '#features', '#culture', '#testimonials'].includes(hash)) return undefined;
 
     const frame = window.requestAnimationFrame(() => focusGuestSection(hash.slice(1)));

@@ -56,6 +56,25 @@
   cursor: zoom-in;
 }
 
+/* The global button style (orange fill, red border, 10px 20px padding, orange hover)
+   must never frame a lesson illustration, in any state. */
+.illustrated-activity .illustrated-activity-zoom,
+.illustrated-activity .illustrated-activity-zoom:hover,
+.illustrated-activity .illustrated-activity-zoom:active,
+.illustrated-activity .illustrated-activity-zoom:focus {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.illustrated-activity .illustrated-activity-zoom:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 2px;
+}
+
 .illustrated-activity-zoom img {
   display: block;
   width: 100%;

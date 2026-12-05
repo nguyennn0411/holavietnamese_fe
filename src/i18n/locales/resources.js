@@ -6,7 +6,7 @@ const fromLegacyCatalog = (index) => Object.fromEntries(
 
 const navigationEn = {
   guestNavigation: 'Guest navigation', guestOpenNavigation: 'Open navigation', guestCloseNavigation: 'Close navigation',
-  guestRoadmap: 'Sample learning path', guestTryLesson: 'Try a lesson', guestSignInRequired: '{{label}} (sign-in required)',
+  guestRoadmap: 'Sample learning path', guestTryLesson: 'Try a lesson', guestSampleCourses: 'Sample courses', guestBreadcrumb: 'Breadcrumb', guestSignInRequired: '{{label}} (sign-in required)',
   home: 'Home', learningPath: 'Learning Path', courses: 'Courses', myLearning: 'My learning', alphabet: 'Vietnamese Alphabet',
   vocabulary: 'Vocabulary', explore: 'Explore Vietnam', culture: 'Vietnamese Culture', blog: 'Blog',
   aiTutor: 'AI Tutor', learn: 'Learn', pronunciation: 'Pronunciation', listening: 'Listening',
@@ -19,7 +19,7 @@ const navigationEn = {
 
 const navigationVi = {
   guestNavigation: 'Điều hướng dành cho khách', guestOpenNavigation: 'Mở menu', guestCloseNavigation: 'Đóng menu',
-  guestRoadmap: 'Lộ trình mẫu', guestTryLesson: 'Học thử', guestSignInRequired: '{{label}} (cần đăng nhập)',
+  guestRoadmap: 'Lộ trình mẫu', guestTryLesson: 'Học thử', guestSampleCourses: 'Khóa học mẫu', guestBreadcrumb: 'Đường dẫn', guestSignInRequired: '{{label}} (cần đăng nhập)',
   home: 'Trang chủ', learningPath: 'Lộ trình học', courses: 'Khóa học', myLearning: 'Góc học tập', alphabet: 'Bảng chữ cái tiếng Việt',
   vocabulary: 'Từ vựng', explore: 'Khám phá Việt Nam', culture: 'Văn hóa Việt Nam', blog: 'Blog',
   aiTutor: 'Gia sư AI', learn: 'Học tập', pronunciation: 'Phát âm', listening: 'Luyện nghe',
