@@ -16,7 +16,7 @@ function renderHighlightedTitle(titleText) {
     return (
       <>
         {parts[0]}
-        <span className="text-[#C9372C] inline-block font-black tracking-tight">
+        <span className="text-[#F97316] inline-block font-black tracking-tight">
           nói tiếng Việt
         </span>
         {parts[1] || ''}
@@ -30,7 +30,7 @@ function renderHighlightedTitle(titleText) {
     return (
       <>
         {parts[0]}
-        <span className="text-[#C9372C] inline-block font-black tracking-tight">
+        <span className="text-[#F97316] inline-block font-black tracking-tight">
           with confidence
         </span>
         {parts[1] || ''}

@@ -402,7 +402,7 @@ export function TrialCourseDetailPage() {
             <div className="relative aspect-[16/10] bg-stone-900 overflow-hidden">
               <ContentImage src={coverSrc} alt={course.titleVi || course.title} className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
-              <span className="absolute bottom-3 left-3.5 px-2.5 py-1 rounded-lg bg-white/95 text-[#9B3127] font-extrabold text-[11px] shadow-xs">
+              <span className="absolute bottom-3 left-3.5 px-2.5 py-1 rounded-lg bg-white/95 text-[#C2410C] font-extrabold text-[11px] shadow-xs">
                 <BilingualText vi="Không cần đăng nhập" en="No login needed" />
               </span>
             </div>
@@ -416,7 +416,7 @@ export function TrialCourseDetailPage() {
                 </div>
                 <div className="w-full h-2 rounded-full bg-stone-200/80 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#FF7A00] to-[#9B3127] transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-[#FDBA74] to-[#F97316] transition-all duration-500"
                     style={{ width: `${courseProgress.progressPercentage}%` }}
                   />
                 </div>
@@ -451,7 +451,7 @@ export function TrialCourseDetailPage() {
                   <strong className="text-[#253044]">{course.vocabCount}</strong>
                 </li>
                 <li className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2"><HelpCircle size={14} className="text-[#9B3127]" /><BilingualText vi="Câu hỏi kiểm tra" en="Quiz questions" /></span>
+                  <span className="inline-flex items-center gap-2"><HelpCircle size={14} className="text-[#C2410C]" /><BilingualText vi="Câu hỏi kiểm tra" en="Quiz questions" /></span>
                   <strong className="text-[#253044]">{course.questionCount}</strong>
                 </li>
                 <li className="flex items-center justify-between">

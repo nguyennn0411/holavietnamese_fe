@@ -47,7 +47,7 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
             <span className="px-2.5 py-1 text-[11px] font-black rounded-lg bg-emerald-600/95 text-white border border-emerald-400/40 shadow-xs uppercase tracking-wider">
               {course.level}
             </span>
-            <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white/95 text-[#9B3127] border border-orange-200/70 shadow-xs backdrop-blur-sm">
+            <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white/95 text-[#C2410C] border border-orange-200/70 shadow-xs backdrop-blur-sm">
               <BilingualText vi={course.difficultyVi || 'Dễ · Nhập môn'} en={course.difficultyEn || 'Easy · Beginner'} />
             </span>
           </div>
@@ -93,7 +93,7 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
         <div className="space-y-4">
           {/* Title & Description */}
           <div className="space-y-1.5">
-            <h3 className="text-lg sm:text-xl font-black text-[#253044] group-hover:text-[#9B3127] transition-colors leading-snug m-0">
+            <h3 className="text-lg sm:text-xl font-black text-[#253044] group-hover:text-[#C2410C] transition-colors leading-snug m-0">
               <Link to={detailUrl} className="no-underline text-inherit hover:underline">
                 <BilingualText vi={course.titleVi || course.title} en={course.title} />
               </Link>
@@ -125,7 +125,7 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
             </div>
             <div className="rounded-xl bg-[#FFFDF8] border border-[#EFE6D8] px-2.5 py-2 text-center">
               <span className="flex items-center justify-center gap-1 text-xs font-black text-[#253044]">
-                <HelpCircle size={13} className="text-[#9B3127]" />
+                <HelpCircle size={13} className="text-[#C2410C]" />
                 {course.questionCount}
               </span>
               <span className="block text-[10px] font-semibold text-[#64748B]">
@@ -136,7 +136,7 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
 
           {/* The trial hub keeps the lesson preview; the landing page uses the compact demo-style card. */}
           {!compact && <div className="space-y-2 rounded-2xl bg-[#FFFDF8] border border-[#EFE6D8] p-3.5">
-            <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-[#9B3127]">
+            <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-[#C2410C]">
               <span><BilingualText vi="Nội dung sẽ học thử" en="Sample lessons inside" /></span>
               <span className="text-[#64748B] font-bold normal-case">
                 <BilingualText vi={`${course.moduleCount} học phần`} en={`${course.moduleCount} modules`} />
@@ -165,7 +165,7 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
             {remainingCount > 0 && (
               <Link
                 to={detailUrl}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9B3127] hover:underline pt-0.5 pl-1 no-underline"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C2410C] hover:underline pt-0.5 pl-1 no-underline"
               >
                 <BilingualText
                   vi={`+ ${remainingCount} bài học khác & bài ôn tập cuối khóa →`}
@@ -190,7 +190,7 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
               <div className="w-full h-1.5 rounded-full bg-[#E8DDD0] overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    isCompleted ? 'bg-emerald-600' : 'bg-gradient-to-r from-[#FF7A00] to-[#9B3127]'
+                    isCompleted ? 'bg-emerald-600' : 'bg-gradient-to-r from-[#FDBA74] to-[#F97316]'
                   }`}
                   style={{ width: `${progressPercent}%` }}
                 />
@@ -203,7 +203,7 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
         <div className="pt-3 border-t border-[#F1E8DC] flex flex-wrap items-center gap-2.5">
           <Link
             to={startLessonUrl}
-            className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#9B3127] hover:bg-[#782218] text-white font-bold text-xs sm:text-sm shadow-xs hover:shadow transition-all no-underline"
+            className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#F97316] hover:bg-[#C2410C] text-white font-bold text-xs sm:text-sm shadow-xs hover:shadow transition-all no-underline"
           >
             <Play size={14} fill="currentColor" aria-hidden="true" />
             <BilingualText

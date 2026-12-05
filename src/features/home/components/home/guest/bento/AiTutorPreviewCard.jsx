@@ -16,7 +16,7 @@ export function AiTutorPreviewCard() {
   return (
     <motion.div
       whileHover={{ y: -3 }}
-      className="w-full bg-gradient-to-br from-[#FFFFFF] via-[#FFFCF7] to-[#FFF7E8] text-[#253044] border border-[#E8E5DF] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-6 text-left"
+      className="w-full h-full bg-gradient-to-br from-[#FFFFFF] via-[#FFFCF7] to-[#FFF7E8] text-[#253044] border border-[#E8E5DF] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-6 text-left"
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between">

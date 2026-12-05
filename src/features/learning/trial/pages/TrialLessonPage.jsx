@@ -244,7 +244,7 @@ function TrialLessonScreen({ courseSlug, lessonSlug }) {
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-stone-100">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF7E8] border border-[#FED7AA] text-[#9B3127] text-[11px] font-extrabold">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF7E8] border border-[#FED7AA] text-[#C2410C] text-[11px] font-extrabold">
             <Sparkles size={12} />
             <BilingualText vi="Học thử miễn phí" en="Free trial" />
           </span>

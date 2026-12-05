@@ -99,7 +99,7 @@ export function TrialCoursePage() {
         </div>
 
         <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/90 border border-[#FDBA74]/60 text-[#9B3127] text-xs font-extrabold tracking-wide shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/90 border border-[#FDBA74]/60 text-[#C2410C] text-xs font-extrabold tracking-wide shadow-2xs">
             <Sparkles size={13} className="text-[#EA580C]" />
             <BilingualText
               vi="Học thử miễn phí · Không cần tạo tài khoản"
@@ -124,7 +124,7 @@ export function TrialCoursePage() {
           <div className="pt-1 flex flex-wrap items-center gap-3">
             <Link
               to={`/trial/${courses[0]?.slug}/lessons/${courses[0]?.lessons?.[0]?.slug}`}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#9B3127] hover:bg-[#782218] text-white font-bold text-xs sm:text-sm shadow-sm transition-all no-underline"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F97316] hover:bg-[#C2410C] text-white font-bold text-xs sm:text-sm shadow-sm transition-all no-underline"
             >
               <BilingualText vi="Bắt đầu từ Khóa 1 (Âm & Chữ A1)" en="Start Course 1 (A1 Sounds & Letters)" />
               <ArrowRight size={15} />
