@@ -334,7 +334,7 @@ export function RoleplaySessionPage() {
           {/* Messages Flow Area */}
           <div
             ref={messagesContainerRef}
-            className="flex-1 p-5 sm:p-6 overflow-y-auto max-h-[640px] min-h-[460px] space-y-4 bg-gradient-to-b from-[#FFFDF9] to-white"
+            className="flex-1 p-6 sm:p-8 overflow-y-auto max-h-[640px] min-h-[460px] space-y-6 bg-gradient-to-b from-[#FAF8F5]/40 via-white to-[#FAF8F5]/40"
           >
             {session?.messages?.map((msg) => {
               const isAi = msg.sender === 'ai';
@@ -343,153 +343,126 @@ export function RoleplaySessionPage() {
               const isPlayingThis = playingMsgId === msg.id;
 
               return (
-                <div
+                <motion.div
                   key={msg.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
                   className={`flex items-start gap-3 ${isAi ? 'justify-start' : 'justify-end'}`}
                 >
+                  {/* AI partner avatar (same footprint as AI Tutor) */}
                   {isAi && (
-                    <div className="w-9 h-9 rounded-xl bg-[#FFF2D6] border border-[#FFCD00] flex items-center justify-center text-xl shrink-0 shadow-xs">
+                    <div className="w-8 h-8 rounded-full shrink-0 bg-[#fff7ed] border-[1.5px] border-[#fed7aa] shadow-xs flex items-center justify-center text-base mt-1">
                       {scenario.aiRole.avatar}
                     </div>
                   )}
 
                   <div
-                    className={`max-w-[88%] sm:max-w-[82%] xl:max-w-[78%] rounded-3xl p-5 sm:p-6 shadow-xs text-sm sm:text-base leading-relaxed transition-all ${
+                    className={`flex flex-col ${
                       isAi
-                        ? 'bg-white border border-[#E2E8F0] text-[#1E293B]'
-                        : 'bg-gradient-to-r from-[#FF7A00] to-[#EA580C] text-white shadow-sm'
+                        ? 'items-start max-w-[85%] sm:max-w-[78%] xl:max-w-[72%]'
+                        : 'ai-tutor-user-message-container items-end'
                     }`}
                   >
-                    {/* Header sender label */}
                     <div
-                      className={`text-[11px] font-bold mb-1.5 flex items-center justify-between gap-2 ${
-                        isAi ? 'text-[#EA580C]' : 'text-white/80'
+                      className={`ai-tutor-message leading-relaxed ${
+                        isAi
+                          ? 'ai-tutor-message--ai bg-[#ecfdf5] border border-[rgba(213,221,203,0.85)] text-[#1e293b] rounded-2xl rounded-tl-sm p-3.5 sm:p-4 text-xs sm:text-sm shadow-xs'
+                          : 'ai-tutor-message--user bg-[#ea580c] text-white rounded-2xl rounded-tr-sm p-2.5 sm:p-3 px-3.5 sm:px-4 text-xs sm:text-sm font-medium shadow-md'
                       }`}
                     >
-                      <span>
-                        <BilingualText vi={isAi ? scenario.aiRole.name : 'Bạn (Learner)'} en={isAi ? scenario.aiRole.name : 'You (Learner)'} />
-                      </span>
-                      {isPlayingThis && (
-                        <span className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#FF7A00]/10 text-[#FF7A00] text-[10px] font-bold animate-pulse">
-                          <span className="w-1 h-2 bg-[#FF7A00] rounded-full animate-bounce" />
-                          <span className="w-1 h-3.5 bg-[#FF7A00] rounded-full animate-bounce delay-100" />
-                          <span className="w-1 h-2 bg-[#FF7A00] rounded-full animate-bounce delay-200" />
-                          <span className="ml-1"><BilingualText vi="Đang đọc" en="Playing" /></span>
-                        </span>
+                      <p className="m-0 whitespace-pre-wrap">{msg.text}</p>
+
+                      {/* Translation */}
+                      {isAi && isTranslating && msg.translation && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          className="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs flex items-start gap-2"
+                        >
+                          <Languages size={13} className="text-sky-600 mt-0.5 shrink-0" />
+                          <span className="italic leading-relaxed">{msg.translation}</span>
+                        </motion.div>
+                      )}
+
+                      {/* Context explanation */}
+                      {isAi && isExplaining && msg.explanation && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          className="mt-2.5 p-3 rounded-2xl bg-[#FFF9EE] border border-[#DECBB4] text-[#431914] text-xs space-y-1 shadow-2xs"
+                        >
+                          <div className="flex items-center gap-1.5 font-bold text-[#DA251D]">
+                            <HelpCircle size={13} className="shrink-0" />
+                            <BilingualText vi="Giải thích ngữ cảnh & cách dùng:" en="Context & usage explanation:" />
+                          </div>
+                          <p className="text-[#431914]/90 leading-relaxed m-0">{msg.explanation}</p>
+                        </motion.div>
                       )}
                     </div>
 
-                    {/* Main Message Text */}
-                    <p className="text-sm sm:text-base leading-relaxed font-medium">
-                      {msg.text}
-                    </p>
-
-                    {/* Translation foldout */}
-                    {isTranslating && msg.translation && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        className={`mt-2.5 p-3 rounded-xl text-xs sm:text-sm border ${
-                          isAi
-                            ? 'bg-[#FFFDF5] border-[#FDE68A] text-[#78350F]'
-                            : 'bg-white/15 border-white/20 text-white'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5 font-bold mb-0.5 text-[11px]">
-                          <Languages size={12} />
-                          <span><BilingualText vi="Dịch nghĩa (English):" en="English Translation:" /></span>
-                        </div>
-                        <p className="italic">{msg.translation}</p>
-                      </motion.div>
-                    )}
-
-                    {/* Explanation foldout */}
-                    {isExplaining && msg.explanation && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        className={`mt-2.5 p-3 rounded-xl text-xs border ${
-                          isAi
-                            ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#14532D]'
-                            : 'bg-white/15 border-white/20 text-white'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5 font-bold mb-0.5 text-[11px]">
-                          <HelpCircle size={12} />
-                          <BilingualText vi="Giải thích ngữ cảnh & cách dùng:" en="Context & usage explanation:" />
-                        </div>
-                        <p>{msg.explanation}</p>
-                      </motion.div>
-                    )}
-
-                    {/* Message Actions */}
-                    <div
-                      className={`mt-3 pt-2.5 flex flex-wrap items-center gap-1.5 border-t ${
-                        isAi ? 'border-slate-100' : 'border-white/20'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleSpeak(msg.text, msg.id)}
-                        className={isAi ? `rp-msg-action-btn ${isPlayingThis ? 'is-speaking' : ''}` : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/20 hover:bg-white/30 text-white border border-white/30'}
-                        title={bilingualLabel("Nghe phát âm chuẩn", "Listen to standard pronunciation")}
-                      >
-                        <Volume2 size={13} className={isPlayingThis ? 'text-[#EA580C] animate-spin' : ''} />
-                        <BilingualText vi="Nghe" en="Listen" />
-                      </button>
-
-                      {msg.translation && (
+                    {/* Minimal inline actions under AI messages, like AI Tutor */}
+                    {isAi && (
+                      <div className="ai-coach-coursera__msg-actions flex items-center gap-3.5 mt-1.5 ml-1">
                         <button
                           type="button"
-                          onClick={() => toggleTranslation(msg.id)}
-                          className={isAi ? `rp-msg-action-btn ${isTranslating ? 'is-translating' : ''}` : `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${isTranslating ? 'bg-white text-[#EA580C]' : 'bg-white/20 hover:bg-white/30 text-white border border-white/30'}`}
-                          title={bilingualLabel("Dịch câu nói sang tiếng Anh", "Translate sentence to English")}
+                          onClick={() => handleSpeak(msg.text, msg.id)}
+                          className={`secondary inline-flex items-center gap-1 text-[11px] font-semibold transition-colors bg-transparent hover:!bg-transparent focus:!bg-transparent border-0 cursor-pointer p-0 shadow-none hover:!shadow-none ${isPlayingThis ? 'text-orange-600 font-bold' : 'text-stone-500 hover:text-orange-600'}`}
+                          title={bilingualLabel('Nghe phát âm chuẩn', 'Listen to standard pronunciation')}
                         >
-                          <Languages size={13} />
-                          <BilingualText vi={isTranslating ? 'Đóng dịch' : 'Dịch'} en={isTranslating ? 'Hide translation' : 'Translate'} />
+                          {isPlayingThis ? <VolumeX size={12} className="text-orange-600 animate-pulse" /> : <Volume2 size={12} />}
+                          <BilingualText vi={isPlayingThis ? 'Đang đọc' : 'Nghe'} en={isPlayingThis ? 'Playing' : 'Listen'} />
                         </button>
-                      )}
-
-                      {msg.explanation && (
-                        <button
-                          type="button"
-                          onClick={() => toggleExplanation(msg.id)}
-                          className={isAi ? `rp-msg-action-btn ${isExplaining ? 'is-explaining' : ''}` : `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${isExplaining ? 'bg-white text-[#166534]' : 'bg-white/20 hover:bg-white/30 text-white border border-white/30'}`}
-                          title={bilingualLabel("Giải thích từ vựng & sắc thái văn hóa", "Explain vocabulary & cultural nuances")}
-                        >
-                          <HelpCircle size={13} />
-                          <BilingualText vi={isExplaining ? 'Đóng giải thích' : 'Giải thích'} en={isExplaining ? 'Hide explanation' : 'Explain'} />
-                        </button>
-                      )}
-                    </div>
+                        {msg.translation && (
+                          <button
+                            type="button"
+                            onClick={() => toggleTranslation(msg.id)}
+                            className={`secondary inline-flex items-center gap-1 text-[11px] font-semibold transition-colors bg-transparent hover:!bg-transparent focus:!bg-transparent border-0 cursor-pointer p-0 shadow-none hover:!shadow-none ${isTranslating ? 'text-orange-600 font-bold' : 'text-stone-500 hover:text-orange-600'}`}
+                            title={bilingualLabel('Dịch câu nói sang tiếng Anh', 'Translate sentence to English')}
+                          >
+                            <Languages size={12} />
+                            <BilingualText vi={isTranslating ? 'Ẩn dịch' : 'Dịch'} en={isTranslating ? 'Hide translation' : 'Translate'} />
+                          </button>
+                        )}
+                        {msg.explanation && (
+                          <button
+                            type="button"
+                            onClick={() => toggleExplanation(msg.id)}
+                            className={`secondary inline-flex items-center gap-1 text-[11px] font-semibold transition-colors bg-transparent hover:!bg-transparent focus:!bg-transparent border-0 cursor-pointer p-0 shadow-none hover:!shadow-none ${isExplaining ? 'text-orange-600 font-bold' : 'text-stone-500 hover:text-orange-600'}`}
+                            title={bilingualLabel('Giải thích từ vựng & sắc thái văn hóa', 'Explain vocabulary & cultural nuances')}
+                          >
+                            <HelpCircle size={12} />
+                            <BilingualText vi={isExplaining ? 'Ẩn giải thích' : 'Giải thích'} en={isExplaining ? 'Hide explanation' : 'Explain'} />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
-
-                  {!isAi && (
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF7A00] to-[#EA580C] text-white flex items-center justify-center text-sm font-bold shrink-0 shadow-xs">
-                      👤
-                    </div>
-                  )}
-                </div>
+                </motion.div>
               );
             })}
 
-            {/* AI Typing Indicator */}
+            {/* AI Typing Indicator (AI Tutor style) */}
             {isSending && (
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#FFF2D6] border border-[#FFCD00] flex items-center justify-center text-xl shrink-0 shadow-xs">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-start gap-3"
+              >
+                <div className="w-8 h-8 rounded-full shrink-0 bg-[#fff7ed] border-[1.5px] border-[#fed7aa] shadow-xs flex items-center justify-center text-base mt-1">
                   {scenario.aiRole.avatar}
                 </div>
-                <div className="bg-white border border-[#E8DCCF] rounded-2xl px-4 py-3 shadow-xs">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#715A4F]">
-                    <div className="flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#DA251D] animate-ping" />
-                      <span className="w-2 h-2 rounded-full bg-[#DA251D] animate-ping delay-150" />
-                      <span className="w-2 h-2 rounded-full bg-[#DA251D] animate-ping delay-300" />
-                    </div>
-                    <span><BilingualText vi={`${scenario.aiRole.name} đang suy nghĩ câu trả lời...`} en={`${scenario.aiRole.name} is thinking of a response...`} /></span>
+                <div className="p-3 px-4 rounded-2xl rounded-tl-sm bg-[#ecfdf5] border border-[rgba(213,221,203,0.85)] shadow-xs flex items-center gap-3">
+                  <div className="flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ea580c] animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ea580c] animate-bounce" style={{ animationDelay: '0.15s' }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ea580c] animate-bounce" style={{ animationDelay: '0.3s' }} />
                   </div>
+                  <span className="text-xs font-semibold text-stone-600">
+                    <BilingualText vi={`${scenario.aiRole.name} đang trả lời...`} en={`${scenario.aiRole.name} is replying...`} />
+                  </span>
                 </div>
-              </div>
+              </motion.div>
             )}
 
           </div>

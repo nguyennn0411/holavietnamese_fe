@@ -17,6 +17,7 @@ export function RoleplayResultPage() {
   const bLabel = useBilingualLabel();
   const navigate = useNavigate();
   const [result, setResult] = useState(() => aiRoleplayService.getResult(id));
+  const [isReviewing, setIsReviewing] = useState(false);
   const [savingPhrases, setSavingPhrases] = useState(() => new Set());
   const [savedPhrases, setSavedPhrases] = useState(() => new Set());
   const savingRef = useRef(new Set());
@@ -26,6 +27,25 @@ export function RoleplayResultPage() {
     const resolvedScenarioId = aiRoleplayService.resolveScenarioId(id);
     const initial = aiRoleplayService.getResult(id);
     setResult(initial);
+
+    if (initial && initial.reviewed !== true) {
+      setIsReviewing(true);
+      aiRoleplayService.reviewRoleplay(id, initial)
+        .then(reviewed => {
+          if (!isCurrent || !reviewed) return;
+          setResult(prev => ({
+            ...(prev || reviewed),
+            corrections: reviewed.corrections,
+            aiFeedback: reviewed.aiFeedback,
+            aiFeedbackVi: reviewed.aiFeedbackVi,
+            aiFeedbackEn: reviewed.aiFeedbackEn,
+            reviewed: reviewed.reviewed,
+            reviewUnavailable: reviewed.reviewUnavailable,
+          }));
+        })
+        .catch(() => {})
+        .finally(() => { if (isCurrent) setIsReviewing(false); });
+    }
 
     if (id) {
       const syncKey = `hola_rp_synced_${id}_${initial?.sessionId || 'default'}`;
@@ -64,7 +84,7 @@ export function RoleplayResultPage() {
                   scenarioTitle: sessionData.title || scenario?.title || prev?.scenarioTitle,
                   totalScore: score,
                   rating: score >= 90 ? 'Xuất sắc' : score >= 80 ? 'Rất tốt' : score >= 65 ? 'Khá tốt' : score >= 50 ? 'Đạt yêu cầu' : 'Cần cố gắng thêm',
-                  aiFeedback: sessionData.feedbackSummary || prev?.aiFeedback,
+                  aiFeedback: prev?.reviewed ? prev.aiFeedback : (sessionData.feedbackSummary || prev?.aiFeedback),
                 };
               });
             }
@@ -273,6 +293,18 @@ export function RoleplayResultPage() {
             <BilingualText vi="Lỗi cần sửa & Cách nói tự nhiên hơn" en="Corrections & More Natural Expressions" /></h2>
 
           <div>
+            {isReviewing && (
+              <div className="correction-reason" style={{ padding: '12px 0' }}>
+                <BilingualText vi="AI đang xem lại các câu bạn đã nói…" en="AI is reviewing what you said…" />
+              </div>
+            )}
+            {!isReviewing && (!result.corrections || result.corrections.length === 0) && (
+              <div className="correction-reason" style={{ padding: '12px 0' }}>
+                {result.reviewUnavailable || !result.reviewed
+                  ? <BilingualText vi="Chưa thể chấm các câu của bạn lúc này. Hãy tải lại trang để thử lại." en="Your sentences could not be reviewed right now. Reload the page to try again." />
+                  : <BilingualText vi="Không có câu nào cần sửa trong đoạn hội thoại này. Tốt lắm!" en="Nothing to correct in this conversation. Well done!" />}
+              </div>
+            )}
             {result.corrections?.map((cor, idx) => (
               <div key={idx} className="correction-card">
                 <div className="correction-original"><BilingualText vi='✕ Bạn đã nói: "' en='✕ You said: "' />{cor.original}"</div>
@@ -289,6 +321,11 @@ export function RoleplayResultPage() {
             <BilingualText vi="Biểu thức & Cấu trúc đã luyện tập" en="Practiced Expressions & Structures" /></h2>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {(!result.practicedExpressions || result.practicedExpressions.length === 0) && (
+              <div className="correction-reason">
+                <BilingualText vi="Bạn chưa dùng từ gợi ý nào của kịch bản này." en="You did not use any of this scenario's suggested phrases yet." />
+              </div>
+            )}
             {result.practicedExpressions?.map((expr, idx) => {
               const key = normalizePhraseKey(expr?.phrase);
               const isSaving = savingPhrases.has(key);
