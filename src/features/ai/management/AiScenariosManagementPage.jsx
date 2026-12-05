@@ -689,7 +689,28 @@ export function AiScenariosManagementPage() {
                           </>
                         )}
 
-                        {canCreate && !creatorEditable && (
+                        {canCreate && !creatorEditable && sc.status === 'ACTIVE' && ownsScenario && (
+                          <Link
+                            to={`${basePath}/${sc.id}`}
+                            className="button secondary"
+                            style={{
+                              ...actionBtnBase,
+                              color: '#c2410c',
+                              background: '#fff7ed',
+                              border: '1px solid #fed7aa',
+                            }}
+                            title={label('Gửi yêu cầu mở chỉnh sửa cho Admin', 'Request edit access from Admin')}
+                          >
+                            <Pencil size={13} strokeWidth={2.1} />
+                            <span>
+                              {sc.editRequestStatus === 'PENDING'
+                                ? label('Chờ duyệt sửa', 'Edit pending')
+                                : label('Sửa', 'Edit')}
+                            </span>
+                          </Link>
+                        )}
+
+                        {canCreate && !creatorEditable && !(sc.status === 'ACTIVE' && ownsScenario) && (
                           <Link
                             to={`${basePath}/${sc.id}`}
                             className="button secondary"
@@ -749,14 +770,18 @@ export function AiScenariosManagementPage() {
                             className="button secondary"
                             style={{
                               ...actionBtnBase,
-                              color: '#334155',
-                              background: '#ffffff',
-                              border: '1px solid #cbd5e1',
+                              color: sc.editRequestStatus === 'PENDING' ? '#1d4ed8' : '#334155',
+                              background: sc.editRequestStatus === 'PENDING' ? '#eff6ff' : '#ffffff',
+                              border: sc.editRequestStatus === 'PENDING' ? '1px solid #bfdbfe' : '1px solid #cbd5e1',
                             }}
                             title={label('Xem nội dung kịch bản', 'Inspect scenario content')}
                           >
                             <Eye size={13} strokeWidth={2.1} />
-                            <span>{label('Xem', 'View')}</span>
+                            <span>
+                              {sc.editRequestStatus === 'PENDING'
+                                ? label('Duyệt yêu cầu sửa', 'Review edit request')
+                                : label('Xem', 'View')}
+                            </span>
                           </Link>
                         )}
 
