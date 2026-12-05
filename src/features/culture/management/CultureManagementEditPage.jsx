@@ -1,17 +1,31 @@
 import { BilingualText, vietnameseLabel, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { Send } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Eye, FileSpreadsheet, FileText, Globe, Pencil, Send, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { CultureArticleWorkbookPanel } from '@/features/culture/management/CultureArticleWorkbookPanel';
+
+const tabClass = (active) => `!min-h-0 !min-w-0 h-9 px-3.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer !border-0 ${
+  active ? '!bg-[#EA580C] !text-white shadow-sm' : '!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-white/60'
+}`;
+
+const STATUS_STYLE = {
+  DRAFT: { bg: '#f1f5f9', fg: '#475569', border: '#cbd5e1', vi: 'Bản nháp', en: 'Draft' },
+  IN_REVIEW: { bg: '#eff6ff', fg: '#1d4ed8', border: '#bfdbfe', vi: 'Chờ Admin duyệt', en: 'In Review' },
+  REJECTED: { bg: '#fef2f2', fg: '#b91c1c', border: '#fecaca', vi: 'Cần chỉnh sửa', en: 'Needs Revision' },
+  PUBLISHED: { bg: '#f0fdf4', fg: '#15803d', border: '#bbf7d0', vi: 'Đã xuất bản', en: 'Published' },
+  ARCHIVED: { bg: '#f8fafc', fg: '#64748b', border: '#e2e8f0', vi: 'Đã lưu trữ', en: 'Archived' },
+};
 
 export function CultureManagementEditPage() {
   useTextLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAdmin, isContentCreator } = useAuth();
+  const [searchParams] = useSearchParams();
+  const { isAdmin, isContentCreator, user } = useAuth();
   const cultureBasePath = isAdmin ? '/admin/culture' : '/content/culture';
   const isNew = !id || id === 'new';
 
@@ -39,9 +53,14 @@ export function CultureManagementEditPage() {
     ],
   });
 
-  const [activeTab, setActiveTab] = useState('editor'); // 'editor' | 'preview'
+  // 'import' | 'editor' | 'preview'. Admins land on the preview: they review, they do not author.
+  const [activeTab, setActiveTab] = useState(() => (
+    isNew && searchParams.get('mode') === 'import' ? 'import' : isAdmin ? 'preview' : 'editor'
+  ));
   const [toastMessage, setToastMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reviewNoteInput, setReviewNoteInput] = useState('');
+  const [editReasonInput, setEditReasonInput] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -65,6 +84,13 @@ export function CultureManagementEditPage() {
       mounted = false;
     };
   }, [id, isNew]);
+
+  // Same permission rules as the AI scenario builder.
+  const ownsOrUnassigned = !formData.createdBy || String(formData.createdBy) === String(user?.userId ?? user?.id);
+  const canEdit = isContentCreator && !isAdmin && (isNew || (['DRAFT', 'REJECTED'].includes(formData.status) && ownsOrUnassigned));
+  const canReview = isAdmin && !isNew && formData.status === 'IN_REVIEW';
+  const canRequestEdit = isContentCreator && !isAdmin && !isNew && formData.status === 'PUBLISHED' && ownsOrUnassigned && formData.editRequestStatus !== 'PENDING';
+  const canReviewEditRequest = isAdmin && !isNew && formData.status === 'PUBLISHED' && formData.editRequestStatus === 'PENDING';
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -110,11 +136,13 @@ export function CultureManagementEditPage() {
       return;
     }
 
+    if (!canEdit) return;
     const submitForReview = overrideStatus === 'IN_REVIEW';
 
     const payload = {
       ...formData,
-      status: 'DRAFT',
+      // A "needs revision" article keeps that status (and the Admin note) until it is resubmitted.
+      status: formData.status === 'REJECTED' ? 'REJECTED' : 'DRAFT',
       id: isNew ? undefined : formData.id,
       usefulPhrases: formData.usefulPhrases.filter(p => p.word?.trim()),
     };
@@ -140,17 +168,69 @@ export function CultureManagementEditPage() {
     }
   };
 
-  if (!isContentCreator) {
-    return (
-      <div className="admin-content">
-        <div className="admin-card">
-          <h1><BilingualText vi="Trang này dành cho Content Creator" en="This page is for Content Creators" /></h1>
-          <p><BilingualText vi="Admin thực hiện phê duyệt hoặc từ chối tại danh sách kiểm duyệt." en="Admins approve or reject articles from the review list." /></p>
-          <Link className="button" to={cultureBasePath}><BilingualText vi="Quay lại danh sách" en="Back to list" /></Link>
-        </div>
-      </div>
+  const runGovernance = async (action, successMsg, { leave = true } = {}) => {
+    setIsSubmitting(true);
+    try {
+      const updated = await action();
+      toast.success(successMsg);
+      if (leave) {
+        navigate(cultureBasePath);
+      } else if (updated && updated.id) {
+        setFormData(prev => ({ ...prev, ...updated, usefulPhrases: prev.usefulPhrases }));
+      }
+      return true;
+    } catch (err) {
+      toast.error(err?.message || bilingualLabel('Không thể xử lý yêu cầu.', 'Failed to process the request.'));
+      return false;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleAdminDecision = (decision) => {
+    if (decision === 'REJECT' && !reviewNoteInput.trim()) {
+      toast.error(bilingualLabel('Vui lòng nhập nhận xét cần chỉnh sửa.', 'Please enter revision feedback.'));
+      return;
+    }
+    runGovernance(
+      () => backOfficeCultureAiService.reviewArticle(formData.id || id, decision, reviewNoteInput.trim()),
+      decision === 'APPROVE'
+        ? bilingualLabel('Bài viết đã được phê duyệt và xuất bản!', 'Article approved and published!')
+        : bilingualLabel('Đã gửi yêu cầu chỉnh sửa cho Content Creator.', 'Sent revision request to Content Creator.'),
     );
-  }
+  };
+
+  const handleRequestEdit = () => {
+    if (!editReasonInput.trim()) return;
+    runGovernance(
+      () => backOfficeCultureAiService.requestArticleEdit(formData.id || id, editReasonInput.trim()),
+      bilingualLabel('Đã gửi yêu cầu chỉnh sửa cho Admin.', 'Edit request sent to Admin.'),
+      { leave: false },
+    ).then(ok => { if (ok) setEditReasonInput(''); });
+  };
+
+  const handleEditRequestDecision = (decision) => {
+    if (decision === 'REJECT' && !reviewNoteInput.trim()) {
+      toast.error(bilingualLabel('Vui lòng nhập phản hồi khi từ chối.', 'Please enter a reason for rejecting.'));
+      return;
+    }
+    runGovernance(
+      () => backOfficeCultureAiService.reviewArticleEditRequest(formData.id || id, decision, reviewNoteInput.trim()),
+      decision === 'APPROVE'
+        ? bilingualLabel('Đã duyệt. Bài viết được chuyển về bản nháp để chỉnh sửa.', 'Approved. The article moved back to draft for editing.')
+        : bilingualLabel('Đã từ chối yêu cầu chỉnh sửa.', 'Edit request rejected.'),
+    );
+  };
+
+  const status = isNew ? 'DRAFT' : (formData.status || 'DRAFT');
+  const statusStyle = STATUS_STYLE[status] || STATUS_STYLE.DRAFT;
+  const hasGovernancePanel = !isNew && (
+    canReview || canReviewEditRequest || canRequestEdit
+    || (status === 'REJECTED' && formData.reviewNote)
+    || formData.editRequestStatus === 'PENDING'
+    || (formData.editRequestStatus === 'REJECTED' && status === 'PUBLISHED' && !isAdmin)
+    || (status === 'IN_REVIEW' && !isAdmin)
+  );
 
   return (
     <div className="admin-content">
@@ -167,25 +247,37 @@ export function CultureManagementEditPage() {
             <Link to={cultureBasePath} style={{ color: 'var(--primary-orange, #F97316)', textDecoration: 'none', fontWeight: 600 }}><BilingualText>{"← Quay lại danh sách bài viết"}</BilingualText></Link>
           </nav>
           <h1 style={{ margin: 0, fontSize: '30px' }}>
-            <BilingualText>{isNew ? 'Soạn thảo bài viết văn hóa mới' : `Biên tập: ${formData.title}`}</BilingualText>
+            <BilingualText
+              vi={isNew ? 'Soạn thảo bài viết văn hóa mới' : `${isAdmin ? 'Kiểm duyệt bài viết: ' : canEdit ? 'Biên tập: ' : 'Bài viết: '}${formData.titleVi || formData.title || ''}`}
+              en={isNew ? 'New culture article' : `${isAdmin ? 'Review article: ' : canEdit ? 'Edit: ' : 'Article: '}${formData.titleEn || formData.title || ''}`}
+            />
           </h1>
         </div>
 
-        <div className="culture-editor-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={`button ${activeTab === 'editor' ? '' : 'secondary'}`}
-            onClick={() => setActiveTab('editor')}
-            style={{ fontSize: '13px' }}
-          ><BilingualText>{"Trình biên tập"}</BilingualText></button>
-          <button
-            type="button"
-            className={`button ${activeTab === 'preview' ? '' : 'secondary'}`}
-            onClick={() => setActiveTab('preview')}
-            style={{ fontSize: '13px' }}
-          ><BilingualText>{"Xem trước"}</BilingualText></button>
+        <div className="culture-editor-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div
+            role="tablist"
+            aria-label={bilingualLabel('Chế độ biên soạn bài viết', 'Article studio mode')}
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#f4f1ec] border border-[#e6dfd5]"
+          >
+            {isNew && canEdit && (
+              <button type="button" role="tab" aria-selected={activeTab === 'import'} className={tabClass(activeTab === 'import')} onClick={() => setActiveTab('import')}>
+                <FileSpreadsheet size={15} />
+                <BilingualText vi="Import từ Excel" en="Import from Excel" />
+              </button>
+            )}
+            <button type="button" role="tab" aria-selected={activeTab === 'editor'} className={tabClass(activeTab === 'editor')} onClick={() => setActiveTab('editor')}>
+              <FileText size={15} />
+              <BilingualText vi={canEdit ? 'Trình biên tập' : 'Nội dung bài viết'} en={canEdit ? 'Editor' : 'Article content'} />
+            </button>
+            <button type="button" role="tab" aria-selected={activeTab === 'preview'} className={tabClass(activeTab === 'preview')} onClick={() => setActiveTab('preview')}>
+              <Eye size={15} />
+              <BilingualText vi="Xem trước" en="Preview" />
+            </button>
+          </div>
 
-          <>
+          {canEdit && activeTab !== 'import' && (
+            <>
               <button
                 type="button"
                 className="button secondary"
@@ -213,12 +305,159 @@ export function CultureManagementEditPage() {
                 <Send size={14} strokeWidth={2.2} />
                 <BilingualText vi="Gửi kiểm duyệt" en="Submit for Review" />
               </button>
-          </>
+            </>
+          )}
         </div>
       </div>
 
-      {activeTab === 'editor' ? (
+      {/* Review governance: same panels as the AI scenario builder */}
+      {hasGovernancePanel && activeTab !== 'import' && (
+        <div className="admin-card" style={{ marginBottom: '20px', display: 'grid', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <ShieldCheck size={18} style={{ color: '#c2410c' }} />
+            <strong style={{ fontSize: '15px', color: 'var(--color-ink)' }}>
+              <BilingualText vi="Kiểm duyệt bài viết" en="Article review" />
+            </strong>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '999px', fontSize: '12px', fontWeight: 700, background: statusStyle.bg, color: statusStyle.fg, border: `1px solid ${statusStyle.border}` }}>
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor' }} />
+              <BilingualText vi={statusStyle.vi} en={statusStyle.en} />
+            </span>
+          </div>
+
+          {status === 'REJECTED' && formData.reviewNote && (
+            <div style={{ padding: '12px 14px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '13px', lineHeight: 1.5 }}>
+              <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                <AlertCircle size={15} />
+                <BilingualText vi="Nhận xét từ Admin:" en="Admin review note:" />
+              </strong>
+              <span style={{ whiteSpace: 'pre-line' }}>{formData.reviewNote}</span>
+            </div>
+          )}
+
+          {status === 'IN_REVIEW' && !isAdmin && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 12px', borderRadius: '8px', background: '#eff6ff', color: '#1d4ed8', fontSize: '13px' }}>
+              <Clock size={16} />
+              <BilingualText
+                vi="Bài viết đang chờ Admin phê duyệt. Nội dung tạm khóa chỉnh sửa trong thời gian xét duyệt."
+                en="The article is awaiting Admin review. Editing is locked during review."
+              />
+            </div>
+          )}
+
+          {formData.editRequestStatus === 'PENDING' && status === 'PUBLISHED' && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '10px 12px', borderRadius: '10px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', fontSize: '13px', lineHeight: 1.5 }}>
+              <Clock size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                <strong><BilingualText vi="Yêu cầu mở chỉnh sửa đang chờ Admin duyệt. " en="Edit request awaiting Admin approval. " /></strong>
+                {formData.editRequestReason}
+              </span>
+            </div>
+          )}
+
+          {formData.editRequestStatus === 'REJECTED' && status === 'PUBLISHED' && !isAdmin && (
+            <div style={{ padding: '10px 12px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '13px', lineHeight: 1.5 }}>
+              <strong><BilingualText vi="Yêu cầu chỉnh sửa đã bị từ chối: " en="Edit request was rejected: " /></strong>
+              {formData.editRequestReviewNote || bilingualLabel('Không có phản hồi.', 'No feedback.')}
+            </div>
+          )}
+
+          {canRequestEdit && (
+            <div>
+              <p style={{ margin: '0 0 8px', fontSize: '12.5px', color: 'var(--color-muted)', lineHeight: 1.5 }}>
+                <BilingualText
+                  vi="Bài viết đã xuất bản. Nêu rõ lý do cần cập nhật; bài viết vẫn hiển thị với học viên cho đến khi Admin duyệt yêu cầu."
+                  en="This article is published. Describe what needs updating; it stays live for learners until Admin approves the request."
+                />
+              </p>
+              <textarea
+                rows={3}
+                maxLength={2000}
+                value={editReasonInput}
+                onChange={e => setEditReasonInput(e.target.value)}
+                placeholder={bilingualLabel('Ví dụ: cập nhật giá vé và thêm 2 cụm từ hữu ích...', 'e.g. update ticket prices and add 2 useful phrases...')}
+                disabled={isSubmitting}
+              />
+              <button
+                type="button"
+                className="button"
+                disabled={isSubmitting || !editReasonInput.trim()}
+                onClick={handleRequestEdit}
+                style={{ marginTop: '10px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Pencil size={15} />
+                <BilingualText vi="Gửi yêu cầu chỉnh sửa" en="Submit edit request" />
+              </button>
+            </div>
+          )}
+
+          {(canReview || canReviewEditRequest) && (
+            <div>
+              <label style={{ fontSize: '13px' }}>
+                <BilingualText
+                  vi={canReview ? 'Nhận xét cho người biên soạn (bắt buộc khi yêu cầu chỉnh sửa)' : 'Phản hồi của Admin (bắt buộc khi từ chối)'}
+                  en={canReview ? 'Feedback for the Content Creator (required to request revisions)' : 'Admin response (required to reject)'}
+                />
+                <textarea
+                  rows={3}
+                  maxLength={2000}
+                  value={reviewNoteInput}
+                  onChange={e => setReviewNoteInput(e.target.value)}
+                  placeholder={canReview
+                    ? bilingualLabel('Nêu nội dung cần chỉnh sửa nếu từ chối...', 'Specify required revisions if rejecting...')
+                    : bilingualLabel('Ghi chú cho Content Creator...', 'Note for the Content Creator...')}
+                  disabled={isSubmitting}
+                  style={{ marginTop: '6px' }}
+                />
+              </label>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={isSubmitting}
+                  onClick={() => (canReview ? handleAdminDecision('APPROVE') : handleEditRequestDecision('APPROVE'))}
+                  style={{ fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  {canReview ? <Globe size={15} /> : <CheckCircle2 size={15} />}
+                  <BilingualText
+                    vi={canReview ? 'Phê duyệt & xuất bản' : 'Duyệt & mở quyền chỉnh sửa'}
+                    en={canReview ? 'Approve & publish' : 'Approve & unlock editing'}
+                  />
+                </button>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={isSubmitting || !reviewNoteInput.trim()}
+                  onClick={() => (canReview ? handleAdminDecision('REJECT') : handleEditRequestDecision('REJECT'))}
+                  style={{ fontSize: '13px', color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2' }}
+                >
+                  <BilingualText
+                    vi={canReview ? 'Yêu cầu chỉnh sửa' : 'Từ chối yêu cầu'}
+                    en={canReview ? 'Request revisions' : 'Reject request'}
+                  />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'import' && isNew && canEdit ? (
+        <CultureArticleWorkbookPanel basePath={cultureBasePath} busy={isSubmitting} onBusyChange={setIsSubmitting} />
+      ) : activeTab === 'editor' || activeTab === 'import' ? (
         <form onSubmit={handleSubmit}>
+          {!canEdit && (
+            <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: 'var(--color-muted)' }}>
+              <BilingualText
+                vi={isAdmin
+                  ? 'Admin xem bài viết ở chế độ chỉ đọc để tách biệt việc biên soạn và kiểm duyệt.'
+                  : 'Bài viết đang ở chế độ chỉ đọc. Chỉ bài Bản nháp hoặc Cần chỉnh sửa mới sửa được.'}
+                en={isAdmin
+                  ? 'Admins see articles read-only to keep authoring and review separate.'
+                  : 'This article is read-only. Only Draft or Needs Revision articles can be edited.'}
+              />
+            </p>
+          )}
+          <fieldset disabled={!canEdit || isSubmitting} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '24px', alignItems: 'start' }}>
             {/* Left Column: Title, Content, Phrases */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -336,63 +575,22 @@ export function CultureManagementEditPage() {
                         borderRadius: '8px',
                         fontSize: '12.5px',
                         fontWeight: 700,
-                        background:
-                          isNew || (!formData.status || formData.status === 'DRAFT')
-                            ? '#f1f5f9'
-                            : formData.status === 'IN_REVIEW'
-                            ? '#eff6ff'
-                            : formData.status === 'PUBLISHED'
-                            ? '#f0fdf4'
-                            : '#f8fafc',
-                        color:
-                          isNew || (!formData.status || formData.status === 'DRAFT')
-                            ? '#475569'
-                            : formData.status === 'IN_REVIEW'
-                            ? '#1d4ed8'
-                            : formData.status === 'PUBLISHED'
-                            ? '#15803d'
-                            : '#64748b',
-                        border:
-                          isNew || (!formData.status || formData.status === 'DRAFT')
-                            ? '1px solid #cbd5e1'
-                            : formData.status === 'IN_REVIEW'
-                            ? '1px solid #bfdbfe'
-                            : formData.status === 'PUBLISHED'
-                            ? '1px solid #bbf7d0'
-                            : '1px solid #e2e8f0',
+                        background: statusStyle.bg,
+                        color: statusStyle.fg,
+                        border: `1px solid ${statusStyle.border}`,
                       }}
                     >
                       <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'currentColor' }} />
                       <BilingualText
-                        vi={
-                          isNew
-                            ? 'Bản nháp mới'
-                            : formData.status === 'IN_REVIEW'
-                            ? 'Chờ Admin duyệt'
-                            : formData.status === 'PUBLISHED'
-                            ? 'Đã xuất bản'
-                            : formData.status === 'ARCHIVED'
-                            ? 'Đã lưu trữ'
-                            : 'Bản nháp'
-                        }
-                        en={
-                          isNew
-                            ? 'New Draft'
-                            : formData.status === 'IN_REVIEW'
-                            ? 'In Review'
-                            : formData.status === 'PUBLISHED'
-                            ? 'Published'
-                            : formData.status === 'ARCHIVED'
-                            ? 'Archived'
-                            : 'Draft'
-                        }
+                        vi={isNew ? 'Bản nháp mới' : statusStyle.vi}
+                        en={isNew ? 'New Draft' : statusStyle.en}
                       />
                     </span>
                   </div>
                   <p style={{ margin: '8px 0 0 0', fontSize: '11.5px', color: 'var(--color-muted)', lineHeight: 1.4 }}>
                     <BilingualText
-                      vi={isAdmin ? 'Dùng nút “Duyệt & Xuất bản” hoặc “Lưu bài viết” ở thanh trên để cập nhật.' : 'Dùng nút “Lưu bản nháp” hoặc “Gửi kiểm duyệt” ở thanh trên để lưu.'}
-                      en={isAdmin ? 'Use “Approve & Publish” or “Save” button above to update.' : 'Use “Save Draft” or “Submit for Review” button above to save.'}
+                      vi={isAdmin ? 'Dùng khung “Kiểm duyệt bài viết” phía trên để phê duyệt hoặc yêu cầu chỉnh sửa.' : 'Dùng nút “Lưu bản nháp” hoặc “Gửi kiểm duyệt” ở thanh trên để lưu.'}
+                      en={isAdmin ? 'Use the “Article review” panel above to approve or request revisions.' : 'Use “Save Draft” or “Submit for Review” button above to save.'}
                     />
                   </p>
                 </div>
@@ -492,6 +690,7 @@ export function CultureManagementEditPage() {
               </div>
             </div>
           </div>
+          </fieldset>
         </form>
       ) : (
         /* Live Preview Mode */

@@ -499,9 +499,40 @@ export const backOfficeCultureAiService = {
     return response?.result ?? response;
   },
 
-  async reviewArticle(id, decision) {
-    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/review`), { decision });
+  async reviewArticle(id, decision, note = '') {
+    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/review`), { decision, note });
     return response?.result ?? response;
+  },
+
+  async restoreArticle(id) {
+    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/restore`));
+    return response?.result ?? response;
+  },
+
+  async requestArticleEdit(id, reason) {
+    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/edit-request`), { reason });
+    return response?.result ?? response;
+  },
+
+  async reviewArticleEditRequest(id, decision, note = '') {
+    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/edit-request/review`), { decision, note });
+    return response?.result ?? response;
+  },
+
+  async articleWorkbookTemplate() {
+    return axiosClient.get(cultureManagementPath('/articles/workbook/template'), { responseType: 'blob' });
+  },
+
+  async articleWorkbookValidate(file) {
+    const form = new FormData();
+    form.append('file', file);
+    return axiosClient.post(cultureManagementPath('/articles/workbook/validate'), form);
+  },
+
+  async articleWorkbookImport(file) {
+    const form = new FormData();
+    form.append('file', file);
+    return axiosClient.post(cultureManagementPath('/articles/workbook/import'), form);
   },
 
   // --- CULTURE CATEGORIES (REST API + Persistent Database) ---

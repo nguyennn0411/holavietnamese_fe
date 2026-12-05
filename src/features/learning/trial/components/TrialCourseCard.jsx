@@ -13,7 +13,7 @@ import {
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 
-export function TrialCourseCard({ course, progress = null, index = 0 }) {
+export function TrialCourseCard({ course, progress = null, index = 0, compact = false }) {
   const hasStarted = Boolean(progress?.hasStarted);
   const isCompleted = Boolean(progress?.isCompleted);
   const progressPercent = progress?.progressPercentage ?? 0;
@@ -134,8 +134,8 @@ export function TrialCourseCard({ course, progress = null, index = 0 }) {
             </div>
           </div>
 
-          {/* Clickable Curriculum Preview */}
-          <div className="space-y-2 rounded-2xl bg-[#FFFDF8] border border-[#EFE6D8] p-3.5">
+          {/* The trial hub keeps the lesson preview; the landing page uses the compact demo-style card. */}
+          {!compact && <div className="space-y-2 rounded-2xl bg-[#FFFDF8] border border-[#EFE6D8] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-[#9B3127]">
               <span><BilingualText vi="Nội dung sẽ học thử" en="Sample lessons inside" /></span>
               <span className="text-[#64748B] font-bold normal-case">
@@ -173,7 +173,7 @@ export function TrialCourseCard({ course, progress = null, index = 0 }) {
                 />
               </Link>
             )}
-          </div>
+          </div>}
 
           {/* Progress Bar if Started */}
           {hasStarted && (
