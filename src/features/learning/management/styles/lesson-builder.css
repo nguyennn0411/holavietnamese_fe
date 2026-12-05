@@ -109,8 +109,9 @@
 }
 
 .lesson-builder-info-actions select {
-  height: 38px;
-  min-height: 38px;
+  width: 210px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 12px;
   font-size: 13px;
   border-radius: 8px;
@@ -118,6 +119,8 @@
   color: #0F172A;
   background: #FFFFFF;
 }
+
+.lesson-builder-status-select:focus { outline:none; border-color:#EA580C; box-shadow:0 0 0 3px rgba(234,88,12,.12); }
 
 .lesson-builder-grid {
   display: grid;
@@ -605,7 +608,8 @@
 }
 
 .lesson-vocabulary-search {
-  grid-template-columns: minmax(260px, 1fr) 120px 180px auto;
+  grid-template-columns:minmax(260px,1fr) minmax(120px,.18fr) minmax(180px,.28fr) auto;
+  align-items:end;
   padding: 16px;
   border: 1px solid #E2E8F0;
   border-radius: 12px;
@@ -622,11 +626,40 @@
 .lesson-vocabulary-search input,
 .lesson-vocabulary-search select,
 .lesson-vocabulary-selected select {
-  height: 42px;
+  height: 48px;
   border-color: #CBD5E1;
   border-radius: 9px;
   color: #0F172A;
   font-size: 13px;
+}
+
+.lesson-vocabulary-search-action { display:grid; gap:7px; align-self:end; transform:translateY(-8px); }
+.lesson-vocabulary-search-action > span { height:16px; font-size:12px; line-height:16px; visibility:hidden; }
+.lesson-vocabulary-search-action > button.lesson-vocabulary-search-button {
+  min-width:120px;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  margin:0;
+  padding:0 20px;
+  box-sizing:border-box;
+  justify-content:center;
+  border:1px solid #F59E0B;
+  border-radius:9px;
+  background:linear-gradient(135deg,#FFB020 0%,#F59E0B 100%);
+  color:#FFFFFF;
+  font-size:14px;
+  font-weight:800;
+  box-shadow:0 5px 12px rgba(245,158,11,.22);
+}
+.lesson-vocabulary-search-action > button.lesson-vocabulary-search-button:hover:not(:disabled) {
+  border-color:#D97706;
+  background:linear-gradient(135deg,#F59E0B 0%,#D97706 100%);
+  color:#FFFFFF;
+}
+.lesson-vocabulary-search-action > button.lesson-vocabulary-search-button:focus-visible {
+  outline:none;
+  box-shadow:0 0 0 3px rgba(245,158,11,.22);
 }
 
 .lesson-vocabulary-search input:focus,
@@ -763,11 +796,43 @@
 }
 
 .lesson-context-search {
-  min-height: 42px;
-  border-color: #CBD5E1;
-  border-radius: 9px;
-  background: #FFFFFF;
+  position:relative;
+  display:block;
+  min-height:48px;
+  height:48px;
+  padding:0;
+  border:0;
+  border-radius:9px;
+  background:transparent;
 }
+
+.lesson-context-search > svg {
+  position:absolute;
+  z-index:1;
+  top:50%;
+  left:14px;
+  width:18px;
+  height:18px;
+  color:#64748B;
+  pointer-events:none;
+  transform:translateY(-50%);
+}
+.lesson-context-search input {
+  display:block;
+  width:100%;
+  height:48px;
+  min-height:48px;
+  margin:0;
+  padding:0 14px 0 42px;
+  box-sizing:border-box;
+  border:1px solid #CBD5E1;
+  border-radius:9px;
+  background:#FFFFFF;
+  color:#0F172A;
+  line-height:48px;
+}
+.lesson-context-search:focus-within { border:0; box-shadow:none; }
+.lesson-context-search input:focus { outline:none; border-color:#EA580C; box-shadow:0 0 0 3px rgba(234,88,12,.12); }
 
 .lesson-context-options {
   gap: 8px;
@@ -856,4 +921,10 @@
   .lesson-vocabulary-search {
     grid-template-columns: 1fr;
   }
+
+  .lesson-vocabulary-search-action > span { display:none; }
+  .lesson-vocabulary-search-action { transform:none; }
+  .lesson-vocabulary-search-action > button { width:100%; }
+
+  .lesson-builder-info-actions,.lesson-builder-status-field,.lesson-builder-status-select,.lesson-builder-info-actions .admin-btn { width:100%; }
 }

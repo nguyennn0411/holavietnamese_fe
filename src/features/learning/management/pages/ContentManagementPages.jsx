@@ -628,21 +628,17 @@ function LessonBuilder({ lesson, reload }) {
           {canEdit && <div className="lesson-builder-info-actions">
             <div className="lesson-builder-status-field">
               <span className="lesson-builder-status-label"><BilingualText>{"Trạng thái"}</BilingualText></span>
-              <HolaSelect
+              <select
+                className="lesson-builder-status-select"
                 value={lesson.publicationStatus || 'DRAFT'}
                 disabled={busy}
-                onChange={changeStatus}
-                options={[
-                  { value: 'DRAFT', label: bilingualLabel('DRAFT') },
-                  ...(lesson.publicationStatus === 'PUBLISHED'
-                    ? [{ value: 'PUBLISHED', label: bilingualLabel('PUBLISHED') }]
-                    : []),
-                  { value: 'ARCHIVED', label: bilingualLabel('ARCHIVED') },
-                ]}
-                minWidth="190px"
-                align="left"
-                ariaLabel={bilingualLabel('Trạng thái', 'Status')}
-              />
+                onChange={event => changeStatus(event.target.value)}
+                aria-label={bilingualLabel('Trạng thái', 'Status')}
+              >
+                <option value="DRAFT">{bilingualLabel('DRAFT')}</option>
+                {lesson.publicationStatus === 'PUBLISHED' && <option value="PUBLISHED">{bilingualLabel('PUBLISHED')}</option>}
+                <option value="ARCHIVED">{bilingualLabel('ARCHIVED')}</option>
+              </select>
             </div>
             <button type="button" className="admin-btn admin-btn-secondary" disabled={busy} onClick={() => setEditing(true)}>
               <Pencil size={15} /> <BilingualText>{"Chỉnh sửa"}</BilingualText>

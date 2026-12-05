@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { generatePath, Link, useSearchParams } from 'react-router-dom';
-import { Search, ArrowUpRight, BookOpen, Brain, Clock3, Layers3, RotateCcw } from 'lucide-react';
+import { Search, ArrowUpRight, BookOpen, Brain, Clock3, Layers3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { ROUTES } from '@/constants/routes';
@@ -185,15 +185,6 @@ export function VocabularyCatalogPage() {
                 {TOPICS.map(([value, vi, en]) => <option key={value} value={value}>{isVi ? vi : en}</option>)}
               </select>
             </label>
-            {(query.level || query.topic) && (
-              <button type="button" className="dictionary-reset-filter" onClick={() => {
-                const next = new URLSearchParams(params);
-                next.delete('level'); next.delete('topic'); next.delete('page');
-                setParams(next);
-              }}>
-                <RotateCcw size={15} /> <BilingualText vi="Xóa bộ lọc" en="Clear filters" />
-              </button>
-            )}
           </div>
         </div>
 

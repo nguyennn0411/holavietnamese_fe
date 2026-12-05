@@ -84,7 +84,10 @@ export function LessonVocabularyEditor({ lessonId, editable }) {
       <label><span><BilingualText vi="Tìm từ" en="Search" /></span><input value={filters.keyword} onChange={e => setFilters({ ...filters, keyword: e.target.value })} placeholder={bilingualLabel('Nhập từ...', 'Enter a word...')} /></label>
       <label><span>CEFR</span><select value={filters.level} onChange={e => setFilters({ ...filters, level: e.target.value })}>{LEVELS.map(value => <option key={value} value={value}>{value || bilingualLabel('Tất cả', 'All')}</option>)}</select></label>
       <label><span><BilingualText vi="Chủ đề" en="Topic" /></span><select value={filters.topic} onChange={e => setFilters({ ...filters, topic: e.target.value })}>{TOPICS.map(value => <option key={value} value={value}>{value || bilingualLabel('Tất cả', 'All')}</option>)}</select></label>
-      <button className="admin-btn admin-btn-secondary" disabled={searching}><Search size={15}/><BilingualText vi="Tìm" en="Search" /></button>
+      <div className="lesson-vocabulary-search-action">
+        <span aria-hidden="true">&nbsp;</span>
+        <button className="admin-btn lesson-vocabulary-search-button" disabled={searching}><Search size={17}/><BilingualText vi="Tìm" en="Search" /></button>
+      </div>
     </form>}
     {editable && results.length > 0 && <div className="lesson-vocabulary-results">{results.map(word => <button className="secondary" type="button" key={word.id} disabled={selectedIds.has(word.id)} onClick={() => add(word)}><Plus size={14}/><strong>{word.word}</strong><small>{[word.cefrLevel, word.topic].filter(Boolean).join(' · ')}</small></button>)}</div>}
     <section className="lesson-vocabulary-linked-section">

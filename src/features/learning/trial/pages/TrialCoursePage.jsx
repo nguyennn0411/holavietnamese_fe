@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { BilingualText } from '@/shared/components/common/BilingualText';
+import './trial-course.css';
 
 const activities = [
   {
@@ -50,7 +51,7 @@ export function TrialCoursePage() {
   }, [step]);
 
   return (
-    <section className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6" aria-labelledby="trial-title">
+    <section className="guest-home trial-course-page" aria-labelledby="trial-title">
       <header className="space-y-2">
         <h1 className="text-3xl font-extrabold text-stone-900" id="trial-title">
           <BilingualText vi="Tiếng Việt nhập môn – Học thử miễn phí" en="Intro to Vietnamese – Free Trial Course" />
@@ -60,7 +61,7 @@ export function TrialCoursePage() {
         </p>
       </header>
 
-      <div className="card space-y-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-7">
+      <div className="card trial-course-card space-y-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-7">
         {activity && (
           <>
             <p className="text-sm font-semibold text-stone-600">
