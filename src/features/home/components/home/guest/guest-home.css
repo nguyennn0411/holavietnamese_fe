@@ -720,8 +720,13 @@
   }
 }
 
-.guest-home :is(#features, #culture, #testimonials) {
+.guest-home :is(#features, #culture, #testimonials, #trial-courses) {
   scroll-margin-top: calc(var(--layout-topbar-height, 70px) + 1rem);
+}
+
+.guest-home__trial-courses {
+  border-bottom: 1px solid var(--guest-line);
+  background: linear-gradient(180deg, #fffdf8 0%, #faf3e8 100%);
 }
 
 .guest-home__note .guest-home__inline-link {

@@ -1,145 +1,302 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Bot,
+  CheckCircle2,
+  Compass,
+  Headphones,
+  Layers,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { BilingualText } from '@/shared/components/common/BilingualText';
+import { Artwork } from '@/shared/components/common/Ui';
+import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { getTrialCourses } from '@/features/learning/trial/data/trialCourseRepository';
+import {
+  collectTrialSummaryForRegister,
+  computeCourseProgress,
+  readTrialProgress,
+  resetTrialProgress,
+} from '@/features/learning/trial/data/trialProgressStorage';
+import { TrialCourseCard } from '@/features/learning/trial/components/TrialCourseCard';
 import './trial-course.css';
 
-const activities = [
+const EXPERIENCE_PILLARS = [
   {
-    title: ['Chào hỏi cơ bản', 'Basic greetings'],
-    phrases: [['Xin chào!', 'Hello!'], ['Chào bạn!', 'Hi there!'], ['Tạm biệt!', 'Goodbye!']],
-    prompt: ['Bạn nói gì khi mới gặp ai đó?', 'What do you say when you first meet someone?'],
-    options: ['Tạm biệt!', 'Xin chào!', 'Cảm ơn!'],
-    correct: 1,
+    icon: Layers,
+    titleVi: 'Flashcard từ vựng & 6 thanh điệu',
+    titleEn: 'Vocabulary flashcards & 6 tones',
+    descVi: 'Lật thẻ từ vựng trọng tâm, nhận diện thanh điệu tự động và nghe phát âm tiếng Việt ngay trong bài.',
+    descEn: 'Flip key vocabulary cards with automatic Vietnamese tone badges and native-paced pronunciation.',
   },
   {
-    title: ['Giới thiệu bản thân', 'Introduce yourself'],
-    phrases: [['Tôi tên là An.', 'My name is An.'], ['Tôi đến từ Canada.', 'I’m from Canada.'], ['Rất vui được gặp bạn.', 'Nice to meet you.']],
-    prompt: ['Bạn tên là An. Bạn giới thiệu tên mình thế nào?', 'Your name is An. How do you introduce yourself?'],
-    options: ['Tôi tên là An.', 'Bạn tên là gì?', 'Tôi đến từ Canada.'],
-    correct: 0,
+    icon: BookOpen,
+    titleVi: 'Ngữ cảnh văn hóa & Minh họa',
+    titleEn: 'Cultural context & Infographics',
+    descVi: 'Mỗi bài gắn với tình huống đời thực tại lớp học, gia đình, chợ Việt Nam kèm ảnh minh họa phóng to.',
+    descEn: 'Every lesson pairs real Vietnamese classroom, family and market scenes with zoomable lesson visuals.',
   },
   {
-    title: ['Gọi món bằng số đếm', 'Use numbers to order drinks'],
-    phrases: [
-      ['Một, hai, ba.', 'One, two, three.'],
-      ['Cho tôi một ly cà phê.', 'One coffee, please.'],
-      ['Cho tôi hai ly trà đá.', 'Two iced teas, please.'],
-    ],
-    prompt: ['Bạn muốn gọi hai ly trà đá. Bạn nói gì?', 'You want to order two iced teas. What do you say?'],
-    options: ['Cho tôi một ly trà đá.', 'Cho tôi hai ly cà phê.', 'Cho tôi hai ly trà đá.'],
-    correct: 2,
+    icon: Headphones,
+    titleVi: 'Nghe mẫu & Thực hành vận dụng',
+    titleEn: 'Audio samples & Guided practice',
+    descVi: 'Nghe câu tiếng Việt mẫu, làm bài tập đối chiếu và luyện đóng vai giao tiếp tự nhiên.',
+    descEn: 'Listen to model Vietnamese passages, check guided tasks, and rehearse polite real-life exchanges.',
+  },
+  {
+    icon: Award,
+    titleVi: 'Quiz cuối bài có giải thích chi tiết',
+    titleEn: 'Lesson quizzes with explanations',
+    descVi: 'Kiểm tra ngay 6 câu hỏi hiểu ngữ liệu sau mỗi bài học và ôn tập cuối khóa, chấm điểm tức thì.',
+    descEn: 'Test your comprehension after every lesson plus a final review with instant bilingual explanations.',
   },
 ];
 
-const action = 'button primary inline-flex items-center gap-2';
-
 export function TrialCoursePage() {
+  useTextLanguage();
   const { isAuthenticated } = useAuth();
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const heading = useRef(null);
-  const activity = activities[step];
-  const result = step > activities.length;
-  const quiz = step === activities.length;
-  const score = activities.filter(({ correct }, index) => answers[index] === correct).length;
+  const courses = getTrialCourses();
+  const [progressState, setProgressState] = useState(() => readTrialProgress());
 
   useEffect(() => {
-    if (step > 0) heading.current?.focus();
-  }, [step]);
+    const sync = () => setProgressState(readTrialProgress());
+    window.addEventListener('hola:trial-progress-updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('hola:trial-progress-updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  const courseProgresses = courses.map((course) => ({
+    course,
+    progress: computeCourseProgress(course, progressState),
+  }));
+
+  const totalCompletedActivities = courseProgresses.reduce((sum, item) => sum + item.progress.completedActivities, 0);
+  const totalActivities = courseProgresses.reduce((sum, item) => sum + item.progress.totalActivities, 0);
+  const totalCompletedLessons = courseProgresses.reduce((sum, item) => sum + item.progress.completedLessons, 0);
+  const totalLessons = courseProgresses.reduce((sum, item) => sum + item.progress.totalLessons, 0);
+  const passedQuizzes = courseProgresses.reduce((sum, item) => sum + item.progress.passedQuizzes, 0);
+  const hasAnyProgress = totalCompletedActivities > 0 || passedQuizzes > 0;
+  const trialAnswers = collectTrialSummaryForRegister(progressState);
+
+  function handleResetAll() {
+    setProgressState(resetTrialProgress(null));
+  }
 
   return (
-    <section className="guest-home trial-course-page" aria-labelledby="trial-title">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-extrabold text-stone-900" id="trial-title">
-          <BilingualText vi="Tiếng Việt nhập môn – Học thử miễn phí" en="Intro to Vietnamese – Free Trial Course" />
-        </h1>
-        <p className="text-stone-600">
-          <BilingualText vi="Ba hoạt động ngắn và một bài kiểm tra. Bạn có thể bắt đầu ngay." en="Three short activities and a quick quiz. Start right away." />
-        </p>
-      </header>
+    <div className="trial-hub-page w-full max-w-none space-y-8">
+      {/* Hero Header */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFFDF9] via-[#FFF8EE] to-[#FCEBD7] border border-[#E5D9C8] p-6 sm:p-8 md:p-10 shadow-xs">
+        <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-[0.07] pointer-events-none overflow-hidden hidden md:block select-none">
+          <Artwork kind="dong-son" className="w-full h-full object-contain object-right" />
+        </div>
 
-      <div className="card trial-course-card space-y-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-7">
-        {activity && (
-          <>
-            <p className="text-sm font-semibold text-stone-600">
-              <BilingualText vi={`Hoạt động ${step + 1}/${activities.length}`} en={`Activity ${step + 1}/${activities.length}`} />
+        <div className="relative z-10 max-w-3xl space-y-4">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/90 border border-[#FDBA74]/60 text-[#9B3127] text-xs font-extrabold tracking-wide shadow-2xs">
+            <Sparkles size={13} className="text-[#EA580C]" />
+            <BilingualText
+              vi="Học thử miễn phí · Không cần tạo tài khoản"
+              en="Free trial courses · No account required"
+            />
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#253044] tracking-tight leading-tight m-0">
+            <BilingualText
+              vi="Trải nghiệm 2 khóa học A1 trọn vẹn trước khi tham gia"
+              en="Experience 2 complete A1 courses before you join"
+            />
+          </h1>
+
+          <p className="text-sm sm:text-base text-[#5D5B50] leading-relaxed max-w-2xl m-0">
+            <BilingualText
+              vi="Làm quen trực tiếp với giao diện bài học, thẻ từ vựng Flashcard, minh họa ngữ cảnh văn hóa và hệ thống bài kiểm tra của HolaVietnamese qua 2 khóa sơ cấp A1 dễ tiếp cận nhất."
+              en="Try HolaVietnamese firsthand with our two easiest A1 courses: real interactive lessons, vocabulary flashcards with audio, cultural infographics, and graded quizzes."
+            />
+          </p>
+
+          <div className="pt-1 flex flex-wrap items-center gap-3">
+            <Link
+              to={`/trial/${courses[0]?.slug}/lessons/${courses[0]?.lessons?.[0]?.slug}`}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#9B3127] hover:bg-[#782218] text-white font-bold text-xs sm:text-sm shadow-sm transition-all no-underline"
+            >
+              <BilingualText vi="Bắt đầu từ Khóa 1 (Âm & Chữ A1)" en="Start Course 1 (A1 Sounds & Letters)" />
+              <ArrowRight size={15} />
+            </Link>
+            <Link
+              to={`/trial/${courses[1]?.slug}/lessons/${courses[1]?.lessons?.[0]?.slug}`}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-[#FFF7E8] text-[#253044] border border-[#DECBB6] font-bold text-xs sm:text-sm shadow-2xs transition-all no-underline"
+            >
+              <BilingualText vi="Thử ngay Khóa 2 (Chào hỏi A1.1)" en="Jump to Course 2 (A1.1 Greetings)" />
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Active Guest Trial Progress Banner */}
+      {hasAnyProgress && (
+        <section
+          className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/90 via-white to-[#FFF7E8] p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4"
+          role="status"
+        >
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
+              <CheckCircle2 size={15} className="text-emerald-600" />
+              <BilingualText vi="Tiến độ học thử của bạn trên trình duyệt này" en="Your trial progress on this browser" />
+            </div>
+            <p className="text-sm font-bold text-[#253044] m-0">
+              <BilingualText
+                vi={`Đã hoàn thành ${totalCompletedActivities}/${totalActivities} hoạt động · ${totalCompletedLessons}/${totalLessons} bài học · ${passedQuizzes} bài quiz đạt chuẩn.`}
+                en={`Completed ${totalCompletedActivities}/${totalActivities} activities · ${totalCompletedLessons}/${totalLessons} lessons · ${passedQuizzes} passed quizzes.`}
+              />
             </p>
-            <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold"><BilingualText vi={activity.title[0]} en={activity.title[1]} /></h2>
-            <ul className="space-y-2">
-              {activity.phrases.map(([vi, en]) => (
-                <li key={vi} className="rounded-xl bg-orange-50 p-3">
-                  <strong lang="vi" className="block text-stone-900">{vi}</strong>
-                  <span lang="en" className="text-sm text-stone-600">{en}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-wrap items-center gap-3">
-              <button type="button" className={action} onClick={() => setStep(step + 1)}>
-                <BilingualText vi={step + 1 === activities.length ? 'Làm bài kiểm tra ngắn' : 'Hoạt động tiếp theo'} en={step + 1 === activities.length ? 'Take the quick quiz' : 'Next activity'} />
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
-              {step > 0 && <button type="button" className="button secondary" onClick={() => setStep(step - 1)}>
-                <BilingualText vi="Quay lại" en="Back" />
-              </button>}
-            </div>
-          </>
-        )}
-
-        {quiz && (
-          <form className="space-y-5" onSubmit={event => { event.preventDefault(); setStep(step + 1); }}>
-            <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold"><BilingualText vi="Bài kiểm tra ngắn" en="Quick quiz" /></h2>
-            {activities.map(({ prompt, options }, index) => (
-              <fieldset key={prompt[0]} className="space-y-2">
-                <legend className="mb-2 font-semibold">{index + 1}. <BilingualText vi={prompt[0]} en={prompt[1]} /></legend>
-                {options.map((text, option) => (
-                  <label key={text} className="flex cursor-pointer items-center gap-3 rounded-xl border border-stone-200 p-3 has-[:checked]:border-orange-500">
-                    <input type="radio" name={`trial-${index}`} required checked={answers[index] === option}
-                      onChange={() => setAnswers(previous => ({ ...previous, [index]: option }))} />
-                    <strong lang="vi">{text}</strong>
-                  </label>
-                ))}
-              </fieldset>
-            ))}
-            <div className="flex flex-wrap gap-3">
-              <button type="submit" className={action}><BilingualText vi="Xem kết quả" en="See results" /></button>
-              <button type="button" className="button secondary" onClick={() => setStep(step - 1)}><BilingualText vi="Ôn lại hoạt động" en="Review activities" /></button>
-            </div>
-          </form>
-        )}
-
-        {result && (
-          <>
-            <div className="space-y-2">
-              <CheckCircle2 className="text-emerald-700" aria-hidden="true" />
-              <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold"><BilingualText vi="Bạn đã hoàn thành khóa học thử!" en="You finished the trial course!" /></h2>
-              <p><BilingualText vi={`Bạn trả lời đúng ${score}/${activities.length} câu.`} en={`You got ${score} of ${activities.length} correct.`} /></p>
-            </div>
-            {score < activities.length && (
-              <ul className="space-y-2 rounded-xl bg-orange-50 p-4">
-                {activities.map(({ title, correct, options }, index) => answers[index] !== correct && (
-                  <li key={title[0]}><BilingualText vi={title[0]} en={title[1]} /> · <strong lang="vi">{options[correct]}</strong></li>
-                ))}
-              </ul>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {isAuthenticated ? (
+              <Link
+                to={ROUTES.LEARNING_PATH}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-bold text-xs no-underline shadow-xs"
+              >
+                <BilingualText vi="Mở lộ trình học chính thức" en="Open my learning path" />
+                <ArrowRight size={14} />
+              </Link>
+            ) : (
+              <Link
+                to={ROUTES.REGISTER}
+                state={{ from: '/onboarding/reason', ...(trialAnswers ? { trialAnswers } : {}) }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-bold text-xs no-underline shadow-xs"
+              >
+                <BilingualText vi="Tạo tài khoản để lưu tiến độ" en="Create account to save progress" />
+                <ArrowRight size={14} />
+              </Link>
             )}
-            {!isAuthenticated && <p><BilingualText vi="Tạo tài khoản để lưu kết quả và nhận lộ trình phù hợp." en="Create an account to save your results and get a personalized learning path." /></p>}
-            <div className="flex flex-wrap gap-3">
-              {isAuthenticated ? (
-                <Link className={action} to={ROUTES.LEARNING_PATH}><BilingualText vi="Mở lộ trình học" en="Open my learning path" /></Link>
-              ) : (
-                <Link className={action} to={ROUTES.REGISTER} state={{ from: ROUTES.LEARNING_PATH, trialAnswers: activities.map((_, index) => answers[index]) }}>
-                  <BilingualText vi="Tạo tài khoản" en="Create account" />
-                </Link>
-              )}
-              <button type="button" className="button secondary" onClick={() => { setAnswers({}); setStep(0); }}>
-                <BilingualText vi="Học thử lại" en="Try again" />
-              </button>
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className="secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl !bg-white hover:!bg-stone-100 !text-stone-700 !border !border-stone-300 font-bold text-xs cursor-pointer"
+            >
+              <RotateCcw size={13} />
+              <BilingualText vi="Đặt lại" en="Reset" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* 2 Trial Courses Grid */}
+      <section aria-labelledby="trial-courses-heading" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 id="trial-courses-heading" className="text-xl sm:text-2xl font-black text-[#253044] m-0">
+              <BilingualText vi="Chọn khóa học thử trình độ A1 (Dễ)" en="Choose a beginner A1 trial course" />
+            </h2>
+            <p className="text-xs sm:text-sm text-[#64748B] mt-1 m-0">
+              <BilingualText
+                vi="Mọi bài học trong 2 khóa học thử đều được mở sẵn để bạn tự do trải nghiệm toàn bộ lộ trình mẫu."
+                en="Every lesson inside both trial courses is unlocked so you can freely explore the full learning experience."
+              />
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-full bg-[#FFF7E8] border border-[#FED7AA] text-[#EA580C] text-xs font-extrabold">
+            <BilingualText vi="2 khóa học · 12 bài học · 84 câu quiz" en="2 courses · 12 lessons · 84 quiz questions" />
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {courseProgresses.map(({ course, progress }, index) => (
+            <TrialCourseCard key={course.slug} course={course} progress={progress} index={index} />
+          ))}
+        </div>
+      </section>
+
+      {/* What guests experience inside each trial lesson */}
+      <section className="rounded-3xl bg-white border border-[#E5D9C8] p-6 sm:p-8 shadow-2xs space-y-5">
+        <div className="space-y-1">
+          <h2 className="text-lg sm:text-xl font-black text-[#253044] m-0">
+            <BilingualText vi="Cấu trúc 1 bài học trên HolaVietnamese có gì?" en="What is inside every HolaVietnamese lesson?" />
+          </h2>
+          <p className="text-xs sm:text-sm text-[#64748B] m-0">
+            <BilingualText
+              vi="Khóa học thử dùng đúng giao diện và giáo trình biên soạn chuẩn CEFR giống hệt khi bạn trở thành học viên chính thức."
+              en="Trial courses use the exact same lesson workspace and CEFR-aligned curriculum you get after joining."
+            />
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {EXPERIENCE_PILLARS.map(({ icon: Icon, titleVi, titleEn, descVi, descEn }) => (
+            <div key={titleVi} className="rounded-2xl bg-[#FFFDF8] border border-[#EFE6D8] p-4 space-y-2">
+              <span className="w-9 h-9 rounded-xl bg-[#FFF0DC] text-[#EA580C] border border-[#FED7AA] flex items-center justify-center">
+                <Icon size={17} />
+              </span>
+              <h3 className="text-sm font-extrabold text-[#253044] m-0">
+                <BilingualText vi={titleVi} en={titleEn} />
+              </h3>
+              <p className="text-xs text-[#64748B] leading-relaxed m-0">
+                <BilingualText vi={descVi} en={descEn} />
+              </p>
             </div>
-          </>
-        )}
-      </div>
-    </section>
+          ))}
+        </div>
+      </section>
+
+      {/* Full Platform Unlock Banner */}
+      <section className="rounded-3xl bg-gradient-to-r from-[#24382B] to-[#2F4A39] text-[#FFFDF8] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-md">
+        <div className="space-y-2 max-w-2xl">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <Compass size={14} />
+            <BilingualText vi="Khi tham gia HolaVietnamese" en="When you join HolaVietnamese" />
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-white m-0">
+            <BilingualText
+              vi="Mở khóa toàn bộ lộ trình A1 – C2, Gia sư AI & Sổ tay từ vựng cá nhân"
+              en="Unlock the full A1–C2 curriculum, AI Tutor & personal vocabulary notebook"
+            />
+          </h2>
+          <div className="flex flex-wrap gap-3 pt-1 text-xs text-emerald-100/90 font-semibold">
+            <span className="inline-flex items-center gap-1.5"><Bot size={14} className="text-amber-300" /><BilingualText vi="Đóng vai hội thoại AI 24/7" en="24/7 AI Roleplay Tutor" /></span>
+            <span className="inline-flex items-center gap-1.5"><Layers size={14} className="text-amber-300" /><BilingualText vi="Lưu từ & ôn tập ngắt quãng SRS" en="Save words & SRS review" /></span>
+            <span className="inline-flex items-center gap-1.5"><Award size={14} className="text-amber-300" /><BilingualText vi="Theo dõi chuỗi ngày học & XP" en="Daily streak & XP tracking" /></span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          {isAuthenticated ? (
+            <Link
+              to={ROUTES.COURSES}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-sm no-underline shadow-md"
+            >
+              <BilingualText vi="Khám phá tất cả khóa học" en="Browse all courses" />
+              <ArrowRight size={15} />
+            </Link>
+          ) : (
+            <>
+              <Link
+                to={ROUTES.REGISTER}
+                state={{ from: '/onboarding/reason', ...(trialAnswers ? { trialAnswers } : {}) }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-sm no-underline shadow-md"
+              >
+                <BilingualText vi="Tạo tài khoản miễn phí" en="Create free account" />
+                <ArrowRight size={15} />
+              </Link>
+              <Link
+                to={ROUTES.LOGIN}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm no-underline"
+              >
+                <BilingualText vi="Đăng nhập" en="Sign in" />
+              </Link>
+            </>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
+
+export default TrialCoursePage;

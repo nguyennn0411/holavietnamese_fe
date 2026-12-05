@@ -92,11 +92,12 @@ export function GuestTopbar({ onOpenMenu }) {
   const { t } = useTranslation('navigation');
   const location = useLocation();
   const guestItems = useGuestItems();
-  const title = useMemo(() => location.pathname === ROUTES.TRIAL ? t('guestTryLesson') : guestItems.find(({ to }) => {
+  const isTrialPath = location.pathname === ROUTES.TRIAL || location.pathname.startsWith(`${ROUTES.TRIAL}/`);
+  const title = useMemo(() => isTrialPath ? t('guestTryLesson') : guestItems.find(({ to }) => {
     if (!to) return false;
     const path = to.split('#')[0];
     return path === '/' ? location.pathname === '/' : location.pathname === path || location.pathname.startsWith(`${path}/`);
-  })?.label || t('home'), [guestItems, location.pathname, t]);
+  })?.label || t('home'), [guestItems, isTrialPath, location.pathname, t]);
 
   return <header className="guest-topbar">
     <button type="button" className="guest-topbar__menu" onClick={onOpenMenu} aria-label={t('guestOpenNavigation')}><Menu /></button>
@@ -139,7 +140,7 @@ export function GuestMobileDrawer({ open, onClose }) {
     <motion.aside ref={drawerRef} className="guest-drawer" role="dialog" aria-modal="true" aria-label={t('guestNavigation')} initial={{x:'-100%'}} animate={{x:0}} exit={{x:'-100%'}} transition={{type:'spring',damping:28,stiffness:280}}>
       <div className="guest-drawer__head"><button ref={closeRef} type="button" onClick={onClose} aria-label={t('guestCloseNavigation')}><X/></button></div>
       <GuestNavigation onNavigate={onClose}/>
-      <div className="guest-drawer__actions"><Link to="/login" onClick={onClose}>{t('signIn')}</Link><Link to="/#mini-lesson" onClick={onClose}>{t('guestTryLesson')}</Link></div>
+      <div className="guest-drawer__actions"><Link to="/login" onClick={onClose}>{t('signIn')}</Link><Link to={ROUTES.TRIAL} onClick={onClose}>{t('guestTryLesson')}</Link></div>
     </motion.aside>
   </>}</AnimatePresence>;
 }
