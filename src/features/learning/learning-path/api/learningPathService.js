@@ -18,4 +18,13 @@ export const learningPathService = {
   async updatePreferences(preferences) {
     return resultOf(await axiosClient.patch('/api/learning-path/preferences', preferences));
   },
+  async startAssessment(revision) {
+    return resultOf(await axiosClient.post('/api/learning-path/assessment/start', { revision }));
+  },
+  async submitAssessment(submission) {
+    return resultOf(await axiosClient.post('/api/learning-path/assessment/submit', submission));
+  },
+  async advance(revision) {
+    return resultOf(await axiosClient.post('/api/learning-path/next', { revision }));
+  },
 };

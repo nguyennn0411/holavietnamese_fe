@@ -13,6 +13,7 @@ import { BackOfficeLayout } from '@/shared/layouts/BackOfficeLayout';
 
 // Public & Auth Pages (Người 1)
 const HomePage = lazy(() => import('@/features/home/pages/HomePage').then(module => ({ default: module.HomePage })));
+const TrialCoursePage = lazy(() => import('@/features/learning/trial/pages/TrialCoursePage').then(module => ({ default: module.TrialCoursePage })));
 const LoginPage = lazy(() => import('@/features/auth/pages/auth/LoginPage').then(module => ({ default: module.LoginPage })));
 const RegisterPage = lazy(() => import('@/features/auth/pages/auth/RegisterPage').then(module => ({ default: module.RegisterPage })));
 import { AuthRequiredPage } from '@/features/auth/pages/auth/AuthRequiredPage';
@@ -144,6 +145,7 @@ export function AppRouter() {
             {/* Learner Main Layout */}
             <Route element={<MainLayout />}>
               <Route path={ROUTES.HOME} element={<HomePage />} />
+              <Route path={ROUTES.TRIAL} element={<TrialCoursePage />} />
 
               <Route path={ROUTES.ALPHABET} element={<AlphabetPage />} />
 

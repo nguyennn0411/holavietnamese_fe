@@ -157,6 +157,7 @@ export function RegisterPage() {
         nativeLanguage: 'en',
         learningGoal: 'daily_communication',
         targetLevel: null,
+        ...(location.state?.trialAnswers && { trialAnswers: location.state.trialAnswers }),
       };
 
       const result = await register(payload);

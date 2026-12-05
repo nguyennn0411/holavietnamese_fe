@@ -1,6 +1,7 @@
 export const ROUTES = {
   // Public & Auth
   HOME: '/',
+  TRIAL: '/trial',
   LOGIN: '/login',
   REGISTER: '/register',
   SIGNUP: '/signup',

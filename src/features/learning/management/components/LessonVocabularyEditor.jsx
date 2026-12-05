@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Landmark, Plus, Save, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpenText, LibraryBig, MapPinned, Plus, Save, Search, Trash2 } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { Notice } from '@/shared/components/common/Ui';
 import { contentService } from '@/features/learning/api/contentService';
@@ -77,25 +77,32 @@ export function LessonVocabularyEditor({ lessonId, editable }) {
   }
 
   return <section className="admin-card lesson-vocabulary-editor">
-    <div className="lesson-vocabulary-heading"><div><h2><BilingualText vi="Từ vựng của bài học" en="Lesson vocabulary" /></h2><p><BilingualText vi="Chọn từ theo trình độ, chủ đề và vai trò học tập." en="Choose words by level, topic and learning role." /></p></div>
+    <div className="lesson-vocabulary-heading"><div className="lesson-vocabulary-title"><span className="lesson-vocabulary-title-icon"><BookOpenText size={18}/></span><div><h2><BilingualText vi="Từ vựng và ngữ cảnh bài học" en="Lesson vocabulary and context" /></h2><p><BilingualText vi="Liên kết từ vựng, địa điểm và nội dung văn hóa phù hợp với bài học." en="Link vocabulary, destinations, and cultural content relevant to this lesson." /></p></div></div>
       {editable && <button className="admin-btn admin-btn-primary" type="button" disabled={busy} onClick={save}><Save size={15}/><BilingualText vi="Lưu liên kết" en="Save links" /></button>}</div>
     {error && <Notice kind="error"><BilingualText>{error}</BilingualText></Notice>}{message && <Notice kind="success"><BilingualText>{message}</BilingualText></Notice>}
     {editable && <form className="lesson-vocabulary-search" onSubmit={search}>
       <label><span><BilingualText vi="Tìm từ" en="Search" /></span><input value={filters.keyword} onChange={e => setFilters({ ...filters, keyword: e.target.value })} placeholder={bilingualLabel('Nhập từ...', 'Enter a word...')} /></label>
       <label><span>CEFR</span><select value={filters.level} onChange={e => setFilters({ ...filters, level: e.target.value })}>{LEVELS.map(value => <option key={value} value={value}>{value || bilingualLabel('Tất cả', 'All')}</option>)}</select></label>
       <label><span><BilingualText vi="Chủ đề" en="Topic" /></span><select value={filters.topic} onChange={e => setFilters({ ...filters, topic: e.target.value })}>{TOPICS.map(value => <option key={value} value={value}>{value || bilingualLabel('Tất cả', 'All')}</option>)}</select></label>
-      <button className="admin-btn admin-btn-secondary" disabled={searching}><Search size={15}/><BilingualText vi="Tìm" en="Search" /></button>
+      <div className="lesson-vocabulary-search-action">
+        <span aria-hidden="true">&nbsp;</span>
+        <button className="admin-btn lesson-vocabulary-search-button" disabled={searching}><Search size={17}/><BilingualText vi="Tìm" en="Search" /></button>
+      </div>
     </form>}
-    {editable && results.length > 0 && <div className="lesson-vocabulary-results">{results.map(word => <button type="button" key={word.id} disabled={selectedIds.has(word.id)} onClick={() => add(word)}><Plus size={14}/><strong>{word.word}</strong><small>{[word.cefrLevel, word.topic].filter(Boolean).join(' · ')}</small></button>)}</div>}
-    <div className="lesson-vocabulary-selected">{items.map((item, index) => <article key={item.vocabularyId}>
+    {editable && results.length > 0 && <div className="lesson-vocabulary-results">{results.map(word => <button className="secondary" type="button" key={word.id} disabled={selectedIds.has(word.id)} onClick={() => add(word)}><Plus size={14}/><strong>{word.word}</strong><small>{[word.cefrLevel, word.topic].filter(Boolean).join(' · ')}</small></button>)}</div>}
+    <section className="lesson-vocabulary-linked-section">
+      <div className="lesson-vocabulary-section-heading"><div><h3><BilingualText vi="Từ vựng đã liên kết" en="Linked vocabulary" /></h3><p><BilingualText vi="Đặt vai trò, mức bắt buộc và thứ tự xuất hiện trong bài." en="Set learning roles, requirements, and display order." /></p></div><span>{items.length}</span></div>
+      <div className="lesson-vocabulary-selected">{items.map((item, index) => <article key={item.vocabularyId}>
       <div><strong>{item.word || `#${item.vocabularyId}`}</strong><small>{[item.cefrLevel, item.topic].filter(Boolean).join(' · ')}</small></div>
       <select disabled={!editable || busy} value={item.learningRole} onChange={e => update(index, { learningRole: e.target.value })}>{ROLES.map(role => <option key={role}>{role}</option>)}</select>
       <label><input type="checkbox" disabled={!editable || busy} checked={item.required} onChange={e => update(index, { required: e.target.checked })}/><BilingualText vi="Bắt buộc" en="Required" /></label>
       {editable && <div className="lesson-vocabulary-actions"><button type="button" disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUp size={14}/></button><button type="button" disabled={busy || index === items.length - 1} onClick={() => move(index, 1)}><ArrowDown size={14}/></button><button type="button" disabled={busy} onClick={() => setItems(current => current.filter((_, i) => i !== index))}><Trash2 size={14}/></button></div>}
-    </article>)}{!busy && !items.length && <p className="muted"><BilingualText vi="Bài học chưa được liên kết từ vựng." en="No vocabulary is linked to this lesson." /></p>}</div>
+      </article>)}{!busy && !items.length && <p className="muted lesson-vocabulary-empty"><BilingualText vi="Chưa có từ vựng được liên kết. Hãy tìm và thêm từ phù hợp ở phía trên." en="No vocabulary is linked yet. Search and add suitable words above." /></p>}</div>
+    </section>
+    <div className="lesson-context-heading"><div><h3><BilingualText vi="Ngữ cảnh văn hóa liên quan" en="Related cultural context" /></h3><p><BilingualText vi="Chọn nội dung người học sẽ thấy cùng bài học này." en="Choose content learners will see with this lesson." /></p></div></div>
     <div className="lesson-context-grid">
       <RelatedSelector
-        icon={Landmark}
+        icon={MapPinned}
         titleVi="Địa điểm liên quan"
         titleEn="Related destinations"
         query={destinationQuery}
@@ -109,7 +116,7 @@ export function LessonVocabularyEditor({ lessonId, editable }) {
         metaOf={item => [item.recommendedLevel, item.topic, item.status].filter(Boolean).join(' · ')}
       />
       <RelatedSelector
-        icon={Landmark}
+        icon={LibraryBig}
         titleVi="Nội dung văn hóa liên quan"
         titleEn="Related culture content"
         query={cultureQuery}
@@ -134,13 +141,13 @@ function RelatedSelector({ icon: Icon, titleVi, titleEn, query, setQuery, items,
   const toggle = id => setSelectedIds(current => current.some(value => String(value) === String(id))
     ? current.filter(value => String(value) !== String(id)) : [...current, id]);
   return <section className="lesson-context-selector">
-    <h3><Icon size={17}/><BilingualText vi={titleVi} en={titleEn}/></h3>
+    <div className="lesson-context-selector-heading"><span><Icon size={17}/></span><div><h4><BilingualText vi={titleVi} en={titleEn}/></h4><small><BilingualText vi={`${selectedIds.length} nội dung đã chọn`} en={`${selectedIds.length} selected`} /></small></div></div>
     {editable && <label className="lesson-context-search"><Search size={15}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder={bilingualLabel('Tìm nội dung...', 'Search content...')}/></label>}
     {editable && <div className="lesson-context-options">{visible.map(item => {
       const id = idOf(item), selected = selectedSet.has(String(id));
-      return <button type="button" key={id} className={selected ? 'is-selected' : ''} onClick={() => toggle(id)} aria-pressed={selected}><span>{selected ? '✓' : '+'}</span><div><strong>{labelOf(item)}</strong><small>{metaOf(item)}</small></div></button>;
+      return <button type="button" key={id} className={`secondary lesson-context-option${selected ? ' is-selected' : ''}`} onClick={() => toggle(id)} aria-pressed={selected}><span>{selected ? '✓' : '+'}</span><div><strong>{labelOf(item)}</strong><small>{metaOf(item)}</small></div></button>;
     })}</div>}
-    <div className="lesson-context-selected">{selectedIds.map(id => {
+    <div className="lesson-context-selected"><strong className="lesson-context-selected-label"><BilingualText vi="Đã liên kết" en="Linked" /></strong>{selectedIds.map(id => {
       const item = byId.get(String(id));
       return <span key={id}>{item ? labelOf(item) : `#${id}`}{editable && <button type="button" onClick={() => toggle(id)} aria-label={bilingualLabel('Xóa liên kết', 'Remove link')}>×</button>}</span>;
     })}{!selectedIds.length && <p className="muted"><BilingualText vi="Chưa có nội dung liên kết." en="No linked content." /></p>}</div>

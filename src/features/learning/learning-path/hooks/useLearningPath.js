@@ -61,7 +61,7 @@ export function useLearningPath() {
   const reload = useCallback(() => load(), [load]);
 
   return {
-    data, loading, saving, error, reload,
+    data, loading, saving, error, reload, updatePath: setData,
     apply: courseId => mutate(() => learningPathService.apply(courseId)),
     applyPath: courseIds => mutate(() => learningPathService.applyPath(courseIds)),
     updatePreferences: preferences => mutate(() => learningPathService.updatePreferences(preferences)),

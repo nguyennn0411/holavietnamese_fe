@@ -89,7 +89,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                 )}
 
                 <div className="text-sm sm:text-base font-bold text-[#1F2937] group-hover:text-[#F28C45] transition-colors leading-snug">
-                  <BilingualText vi={option.textVi || option.text || option.textEn} en={option.textEn} />
+                  <BilingualText vi={option.textVi || option.text || option.textEn} en={option.textEn || option.text || option.textVi} />
                 </div>
 
                 {option.audioUrl && (

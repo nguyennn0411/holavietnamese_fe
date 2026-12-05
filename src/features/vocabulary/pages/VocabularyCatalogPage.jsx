@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { generatePath, Link, useSearchParams } from 'react-router-dom';
-import { Search, ArrowUpRight, BookOpen, Brain, Clock3, Layers3, RotateCcw } from 'lucide-react';
+import { Search, ArrowUpRight, BookOpen, Brain, Clock3, Layers3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { ROUTES } from '@/constants/routes';
@@ -148,54 +148,47 @@ export function VocabularyCatalogPage() {
           <BilingualText vi="Bạn muốn tra từ nào?" en="Which word would you like to look up?" />
         </label>
 
-        <div className="dictionary-search-box">
-          <Search size={22} aria-hidden="true" />
-          <input
-            id="dictionary-search"
-            type="search"
-            maxLength={200}
-            value={keyword}
-            onChange={event => setKeyword(event.target.value)}
-            placeholder={isVi ? 'Nhập từ tiếng Việt hoặc nghĩa tiếng Anh…' : 'Enter a Vietnamese word or English meaning…'}
-            style={{
-              border: 'none',
-              outline: 'none',
-              boxShadow: 'none',
-              background: 'transparent',
-            }}
-          />
-          <button>
-            <BilingualText vi="Tìm từ" en="Look up" /> <ArrowUpRight size={17} />
-          </button>
-        </div>
-
-        <div className="dictionary-learning-filters">
-          <label>
-            <span><BilingualText vi="Trình độ" en="Level" /></span>
-            <select value={query.level} onChange={event => filter('level', event.target.value)}>
-              <option value="">{isVi ? 'Tất cả trình độ' : 'All levels'}</option>
-              {LEVELS.map(level => <option key={level} value={level}>{level}</option>)}
-            </select>
-          </label>
-          <label>
-            <span><BilingualText vi="Chủ đề" en="Topic" /></span>
-            <select value={query.topic} onChange={event => filter('topic', event.target.value)}>
-              <option value="">{isVi ? 'Tất cả chủ đề' : 'All topics'}</option>
-              {TOPICS.map(([value, vi, en]) => <option key={value} value={value}>{isVi ? vi : en}</option>)}
-            </select>
-          </label>
-          {(query.level || query.topic) && (
-            <button type="button" className="dictionary-reset-filter" onClick={() => {
-              const next = new URLSearchParams(params);
-              next.delete('level'); next.delete('topic'); next.delete('page');
-              setParams(next);
-            }}>
-              <RotateCcw size={15} /> <BilingualText vi="Xóa bộ lọc" en="Clear filters" />
+        <div className="dictionary-search-tools">
+          <div className="dictionary-search-box">
+            <Search size={22} aria-hidden="true" />
+            <input
+              id="dictionary-search"
+              type="search"
+              maxLength={200}
+              value={keyword}
+              onChange={event => setKeyword(event.target.value)}
+              placeholder={isVi ? 'Nhập từ tiếng Việt hoặc nghĩa tiếng Anh…' : 'Enter a Vietnamese word or English meaning…'}
+              style={{
+                border: 'none',
+                outline: 'none',
+                boxShadow: 'none',
+                background: 'transparent',
+              }}
+            />
+            <button>
+              <BilingualText vi="Tìm từ" en="Look up" /> <ArrowUpRight size={17} />
             </button>
-          )}
+          </div>
+
+          <div className="dictionary-learning-filters">
+            <label>
+              <span><BilingualText vi="Trình độ" en="Level" /></span>
+              <select value={query.level} onChange={event => filter('level', event.target.value)}>
+                <option value="">{isVi ? 'Tất cả trình độ' : 'All levels'}</option>
+                {LEVELS.map(level => <option key={level} value={level}>{level}</option>)}
+              </select>
+            </label>
+            <label>
+              <span><BilingualText vi="Chủ đề" en="Topic" /></span>
+              <select value={query.topic} onChange={event => filter('topic', event.target.value)}>
+                <option value="">{isVi ? 'Tất cả chủ đề' : 'All topics'}</option>
+                {TOPICS.map(([value, vi, en]) => <option key={value} value={value}>{isVi ? vi : en}</option>)}
+              </select>
+            </label>
+          </div>
         </div>
 
-        <p>
+        <p className="dictionary-lookup-hint">
           <BilingualText
             vi="Tra theo từ tiếng Việt hoặc nghĩa tiếng Anh đã có trong dữ liệu. Kết quả khớp tên từ được ưu tiên."
             en="Search the Vietnamese words and English meanings in the dictionary. Exact word matches appear first."

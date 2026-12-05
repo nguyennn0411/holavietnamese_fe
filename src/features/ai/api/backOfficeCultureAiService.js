@@ -466,60 +466,34 @@ export const backOfficeCultureAiService = {
   },
 
   async saveArticle(articleData) {
-    try {
-      const isExisting = articleData.id && articleData.id !== 'new';
-      const endpoint = isExisting
-        ? cultureManagementPath(`/articles/${encodeURIComponent(articleData.id)}`)
-        : cultureManagementPath('/articles');
-      const method = isExisting ? axiosClient.put : axiosClient.post;
-      const response = await method(endpoint, articleData);
-      const saved = response?.result ?? response;
-      return saved || articleData;
-    } catch (e) {
-      console.warn('Backend saveArticle failed, falling back to localStorage:', e.message);
-      const list = await this.getArticles();
-      let updated;
-      const exists = list.some(a => a.id === articleData.id);
-
-      if (exists) {
-        updated = list.map(a => (a.id === articleData.id ? { ...a, ...articleData, updatedAt: new Date().toISOString() } : a));
-      } else {
-        const newArticle = {
-          ...articleData,
-          id: articleData.id || `culture-${Date.now()}`,
-          views: 0,
-          publishedAt: articleData.publishedAt || new Date().toISOString().split('T')[0],
-        };
-        updated = [newArticle, ...list];
-      }
-
-      localStorage.setItem(STORAGE_ADMIN_CULTURE, JSON.stringify(updated));
-      return articleData;
-    }
+    const isExisting = articleData.id && articleData.id !== 'new';
+    const endpoint = isExisting
+      ? cultureManagementPath(`/articles/${encodeURIComponent(articleData.id)}`)
+      : cultureManagementPath('/articles');
+    const method = isExisting ? axiosClient.put : axiosClient.post;
+    const response = await method(endpoint, articleData);
+    const saved = response?.result ?? response;
+    return saved || articleData;
   },
 
-  async deleteArticle(id) {
-    try {
-      await axiosClient.delete(cultureManagementPath(`/articles/${encodeURIComponent(id)}`));
-    } catch (e) {
-      console.warn('Backend deleteArticle failed, falling back:', e.message);
-      const list = (await this.getArticles()).filter(a => a.id !== id);
-      localStorage.setItem(STORAGE_ADMIN_CULTURE, JSON.stringify(list));
-      return list;
-    }
-    return this.getArticles();
+  async archiveArticle(id) {
+    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/archive`));
+    return response?.result ?? response;
   },
 
-  async updateArticleStatus(id, newStatus) {
-    try {
-      const response = await axiosClient.patch(cultureManagementPath(`/articles/${encodeURIComponent(id)}/status`), { status: newStatus });
-      return response?.result ?? response;
-    } catch (e) {
-      console.warn('Backend updateArticleStatus failed, falling back:', e.message);
-      const list = (await this.getArticles()).map(a => (a.id === id ? { ...a, status: newStatus } : a));
-      localStorage.setItem(STORAGE_ADMIN_CULTURE, JSON.stringify(list));
-      return list.find(a => a.id === id);
-    }
+  async submitArticleReview(id) {
+    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/submit-review`));
+    return response?.result ?? response;
+  },
+
+  async withdrawArticleReview(id) {
+    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/withdraw-review`));
+    return response?.result ?? response;
+  },
+
+  async reviewArticle(id, decision) {
+    const response = await axiosClient.post(cultureManagementPath(`/articles/${encodeURIComponent(id)}/review`), { decision });
+    return response?.result ?? response;
   },
 
   // --- CULTURE CATEGORIES (REST API + Persistent Database) ---
@@ -551,60 +525,29 @@ export const backOfficeCultureAiService = {
   },
 
   async saveCategory(catData) {
-    try {
-      const isExisting = catData.id && !catData.id.startsWith('cat-new');
-      const endpoint = isExisting
-        ? cultureManagementPath(`/categories/${encodeURIComponent(catData.id)}`)
-        : cultureManagementPath('/categories');
-      const method = isExisting ? axiosClient.put : axiosClient.post;
-      const response = await method(endpoint, catData);
-      return response?.result ?? response;
-    } catch (e) {
-      console.warn('Backend saveCategory failed, falling back:', e.message);
-      const list = await this.getCategories();
-      let updated;
-      if (catData.id && list.some(c => c.id === catData.id)) {
-        updated = list.map(c => (c.id === catData.id ? { ...c, ...catData } : c));
-      } else {
-        const newCat = {
-          ...catData,
-          id: catData.slug || `cat-${Date.now()}`,
-          order: list.length + 1,
-          articleCount: 0,
-        };
-        updated = [...list, newCat];
-      }
-      localStorage.setItem(STORAGE_ADMIN_CATEGORIES, JSON.stringify(updated));
-      return updated;
-    }
+    const isExisting = catData.id && !catData.id.startsWith('cat-new');
+    const endpoint = isExisting
+      ? cultureManagementPath(`/categories/${encodeURIComponent(catData.id)}`)
+      : cultureManagementPath('/categories');
+    const method = isExisting ? axiosClient.put : axiosClient.post;
+    const response = await method(endpoint, catData);
+    return response?.result ?? response;
   },
 
   async reorderCategories(orderedList) {
-    try {
-      await Promise.all(
-        orderedList.map((cat, idx) =>
-          axiosClient.put(cultureManagementPath(`/categories/${encodeURIComponent(cat.id)}`), {
-            ...cat,
-            displayOrder: idx + 1,
-          })
-        )
-      );
-    } catch (e) {
-      console.warn('Backend reorderCategories failed, falling back:', e.message);
-    }
-    localStorage.setItem(STORAGE_ADMIN_CATEGORIES, JSON.stringify(orderedList));
+    await Promise.all(
+      orderedList.map((cat, idx) =>
+        axiosClient.put(cultureManagementPath(`/categories/${encodeURIComponent(cat.id)}`), {
+          ...cat,
+          displayOrder: idx + 1,
+        })
+      )
+    );
     return orderedList;
   },
 
   async deleteCategory(id) {
-    try {
-      await axiosClient.delete(cultureManagementPath(`/categories/${encodeURIComponent(id)}`));
-    } catch (e) {
-      console.warn('Backend deleteCategory failed, falling back:', e.message);
-      const list = (await this.getCategories()).filter(c => c.id !== id);
-      localStorage.setItem(STORAGE_ADMIN_CATEGORIES, JSON.stringify(list));
-      return list;
-    }
+    await axiosClient.delete(cultureManagementPath(`/categories/${encodeURIComponent(id)}`));
     return this.getCategories();
   },
 

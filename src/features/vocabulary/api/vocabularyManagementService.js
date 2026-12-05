@@ -53,6 +53,9 @@ export const vocabularyManagementService = {
   async approveAllPending(options = {}) {
     return resultOf(await axiosClient.post(vocabularyPath('/review/approve-all'), null, options));
   },
+  async submitAllDrafts(options = {}) {
+    return resultOf(await axiosClient.post(vocabularyPath('/review/submit-all'), null, options));
+  },
   async archive(id, options = {}) {
     return resultOf(await axiosClient.post(vocabularyPath(`/${id}/archive`), null, options));
   },

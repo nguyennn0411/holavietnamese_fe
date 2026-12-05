@@ -22,6 +22,7 @@ export const regionalVocabularyManagementService = {
   async create(payload) { return resultOf(await axiosClient.post(managementPath(), payload)); },
   async update(id, payload) { return resultOf(await axiosClient.put(managementPath(`/${pathId(id)}`), payload)); },
   async submitReview(id) { return resultOf(await axiosClient.post(managementPath(`/${pathId(id)}/submit-review`))); },
+  async submitAllDrafts() { return resultOf(await axiosClient.post(managementPath('/review/submit-all'))); },
   async review(id, decision) { return resultOf(await axiosClient.post(managementPath(`/${pathId(id)}/review`), { decision })); },
   async approveAllPending() { return resultOf(await axiosClient.post(managementPath('/review/approve-all'))); },
   async archive(id) { return resultOf(await axiosClient.post(managementPath(`/${pathId(id)}/archive`))); },

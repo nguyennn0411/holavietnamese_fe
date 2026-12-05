@@ -6,8 +6,6 @@ import { motion } from 'motion/react';
 import { Search, X, RotateCcw, Loader2, MapPin, ChevronDown, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cultureService } from '@/features/culture/api/cultureService';
-import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
-import { useAuth } from '@/features/auth/context/AuthContext';
 import { EmptyState } from '@/shared/components/common/Ui';
 
 const DESTINATION_LOCALES = {
@@ -20,7 +18,6 @@ const DESTINATION_LOCALES = {
   sapa: { vi: 'Sa Pa', en: 'Sa Pa' },
   danang: { vi: 'Đà Nẵng', en: 'Da Nang' },
 };
-const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const getDestName = (dest, lang) => {
   if (!dest) return lang === 'vi' ? 'Toàn quốc' : 'Nationwide';
@@ -33,7 +30,6 @@ const getDestName = (dest, lang) => {
 };
 
 export function CultureExplorePage() {
-  const { isAuthenticated, user } = useAuth();
   const { i18n } = useTranslation();
   const [currentLang, setCurrentLang] = useState(
     () => (i18n?.resolvedLanguage || i18n?.language || 'en').startsWith('vi') ? 'vi' : 'en'
@@ -54,8 +50,6 @@ export function CultureExplorePage() {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedDestination, setSelectedDestination] = useState('all');
-  const [selectedLevel, setSelectedLevel] = useState('');
-  const [personalizedLevel, setPersonalizedLevel] = useState('');
 
   const [categories, setCategories] = useState(() => cultureService.getCategoriesSync());
   const [destinations, setDestinations] = useState(() => cultureService.getDestinationsSync());
@@ -64,25 +58,6 @@ export function CultureExplorePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [destinationOpen, setDestinationOpen] = useState(false);
   const destinationDropdownRef = useRef(null);
-
-  useEffect(() => {
-    if (!isAuthenticated) return undefined;
-    const controller = new AbortController();
-    learningPathService.me({ signal: controller.signal })
-      .then(data => {
-        const level = String(data?.preferences?.level || '').toUpperCase();
-        if (CEFR_LEVELS.includes(level)) {
-          setPersonalizedLevel(level);
-          setSelectedLevel(current => current || level);
-        }
-      })
-      .catch(reason => {
-        if (reason?.code !== 'ERR_CANCELED' && reason?.name !== 'AbortError') {
-          console.warn('Unable to load learner level for Culture personalization:', reason);
-        }
-      });
-    return () => controller.abort();
-  }, [isAuthenticated, user?.id, user?.userId]);
 
   // Click outside to close custom destination dropdown
   useEffect(() => {
@@ -125,13 +100,13 @@ export function CultureExplorePage() {
   useEffect(() => {
     let mounted = true;
     setIsLoading(true);
-    cultureService
-      .listArticles({
+    const filters = {
         search,
         category: selectedCategory,
         destination: selectedDestination,
-        level: selectedLevel,
-      })
+      };
+    cultureService
+      .listArticles(filters)
       .then((res) => {
         if (!mounted) return;
         setArticles(res || []);
@@ -145,16 +120,15 @@ export function CultureExplorePage() {
     return () => {
       mounted = false;
     };
-  }, [search, selectedCategory, selectedDestination, selectedLevel]);
+  }, [search, selectedCategory, selectedDestination]);
 
   const handleClearFilters = () => {
     setSearch('');
     setSelectedCategory('all');
     setSelectedDestination('all');
-    setSelectedLevel(personalizedLevel);
   };
 
-  const isFiltered = search || selectedCategory !== 'all' || selectedDestination !== 'all' || selectedLevel;
+  const isFiltered = search || selectedCategory !== 'all' || selectedDestination !== 'all';
 
   const currentDestination = destinations.find((d) => d.id === selectedDestination) || destinations[0] || {
     labelVi: 'Toàn quốc',
@@ -343,25 +317,6 @@ export function CultureExplorePage() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
-            <label className="inline-flex min-h-[38px] items-center gap-2 rounded-[10px] border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#475569]" htmlFor="culture-level">
-              <span>{isVi ? 'Trình độ:' : 'Level:'}</span>
-              <select
-                id="culture-level"
-                value={selectedLevel}
-                onChange={event => setSelectedLevel(event.target.value)}
-                className="bg-transparent font-bold text-[#1E293B] outline-hidden"
-              >
-                <option value="">{isVi ? 'Tất cả' : 'All'}</option>
-                {CEFR_LEVELS.map(level => (
-                  <option key={level} value={level}>{level}{level === personalizedLevel ? (isVi ? ' · của bạn' : ' · yours') : ''}</option>
-                ))}
-              </select>
-            </label>
-            {personalizedLevel && selectedLevel === personalizedLevel && (
-              <span className="rounded-full bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#047857]">
-                {isVi ? `Phù hợp trình độ ${personalizedLevel}` : `Matches your ${personalizedLevel} level`}
-              </span>
-            )}
             {/* Custom Destination Dropdown Menu */}
             <div className="relative" ref={destinationDropdownRef}>
               <button
