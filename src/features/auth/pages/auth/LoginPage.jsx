@@ -12,8 +12,11 @@ import { ROUTES } from '@/constants/routes';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
+// Learners never return to back-office pages remembered from a previous account.
+const isBackOfficePath = (path) => /^\/(admin|content)(\/|$)/.test(path);
+
 const continueLearnerFlow = (navigate, user, from) => {
-  const requestedPath = from && !from.startsWith('/onboarding') ? from : null;
+  const requestedPath = from && !from.startsWith('/onboarding') && !isBackOfficePath(from) ? from : null;
   if (user?.onboardingCompleted !== true) {
     navigate('/onboarding/reason', {
       replace: true,

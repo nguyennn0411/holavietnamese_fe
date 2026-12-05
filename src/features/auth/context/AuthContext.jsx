@@ -259,8 +259,11 @@ export const AuthProvider = ({ children }) => {
 
   // LOGOUT: call API, clear everything
   const logout = async () => {
+    const token = localStorage.getItem('token');
+    // Drop the token first: requests still running on the page being left must not see it
+    // (their 401 would otherwise redirect to /login?from=<old page>).
+    localStorage.removeItem('token');
     try {
-      const token = localStorage.getItem('token');
       if (token) {
         await authApi.logout(token);
       }
