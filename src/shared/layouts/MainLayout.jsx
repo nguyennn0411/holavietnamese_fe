@@ -11,6 +11,13 @@ import { GuestMobileDrawer, GuestSidebar, GuestTopbar } from '@/features/home/co
 import { AiSidebarProvider, useAiSidebar } from '@/features/ai/context/AiSidebarContext';
 import { CourseraAiSidebar } from '@/features/ai/components/ai/CourseraAiSidebar';
 import {
+  clearActiveTest,
+  forfeitRecordedTest,
+  isActiveTestFresh,
+  isActiveTestRoute,
+  readActiveTest,
+} from '@/features/learning/shared/utils/activeTest';
+import {
   extractLearningPathLevel,
   normalizeCefrLevel,
   USER_LEVEL_CHANGED_EVENT,
@@ -200,6 +207,23 @@ export function MainLayout() {
       return next;
     });
   }, []);
+
+  // A test left without submitting (tab closed, URL changed…) is closed as a 0% attempt once no
+  // open page keeps its heartbeat alive. Reloading the test page itself keeps the attempt.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const closeAbandonedTest = () => {
+      const record = readActiveTest();
+      if (!record || isActiveTestRoute(record, window.location.pathname) || isActiveTestFresh(record)) return;
+      clearActiveTest(record.kind, record.id);
+      forfeitRecordedTest(record).catch((error) => {
+        console.warn('[Test guard] Could not close the abandoned test:', error?.message || error);
+      });
+    };
+    closeAbandonedTest();
+    const timer = setInterval(closeAbandonedTest, 5000);
+    return () => clearInterval(timer);
+  }, [isAuthenticated, location.pathname]);
 
   const closeGuestDrawer = useCallback(() => setGuestDrawerOpen(false), []);
 

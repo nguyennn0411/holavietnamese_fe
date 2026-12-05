@@ -87,6 +87,8 @@ export const contentService = {
   startQuiz(id, restart = false) { return request(restart ? `/quizzes/${id}/restart` : `/quizzes/${id}/start`, 'POST'); },
   restartQuiz(id) { return request(`/quizzes/${id}/restart`, 'POST'); },
   restartAttempt(attemptId) { return request(`/quiz-attempts/${attemptId}/restart`, 'POST'); },
+  forfeitAttempt(attemptId) { return request(`/quiz-attempts/${attemptId}/forfeit`, 'POST'); },
+  forfeitActiveAttempts() { return request('/quiz-attempts/forfeit-active', 'POST'); },
   attempt(id, signal) { return request(`/quiz-attempts/${id}`, 'GET', undefined, signal); },
   answer(attemptId, questionId, answer) { return request(`/quiz-attempts/${attemptId}/answers/${questionId}`, 'PUT', { answer }); },
   submit(id) { return request(`/quiz-attempts/${id}/submit`, 'POST'); },

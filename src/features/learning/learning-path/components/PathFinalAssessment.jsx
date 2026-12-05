@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
@@ -6,6 +6,16 @@ import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
 import { answerPresent } from '@/features/learning/shared/utils/answerUtils';
 import { learningPathService } from '../api/learningPathService';
+import { useAiSidebar } from '@/features/ai/context/AiSidebarContext';
+import {
+  ACTIVE_TEST_HEARTBEAT_MS,
+  clearActiveTest,
+  markActiveTest,
+  readActiveTest,
+} from '@/features/learning/shared/utils/activeTest';
+
+// Mounted assessment panels; lets the unmount check ignore React StrictMode's remount.
+let liveAssessmentPanels = 0;
 
 const action = 'button primary';
 const secondary = 'button secondary';
@@ -15,6 +25,49 @@ export function PathFinalAssessment({ assessment, updatePath, onAdvance, onAsses
   const [answers, setAnswers] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [exitConfirm, setExitConfirm] = useState(false);
+  const { setAssessmentActive } = useAiSidebar();
+  const attemptOpenRef = useRef(false);
+
+  // Hola AI is hidden while the assessment questions are open.
+  useEffect(() => {
+    attemptOpenRef.current = attempt !== null;
+    setAssessmentActive(attempt !== null);
+    return () => setAssessmentActive(false);
+  }, [attempt, setAssessmentActive]);
+
+  // Heartbeat for the open assessment (F5 on /learning-path keeps it).
+  useEffect(() => {
+    if (!attempt) return undefined;
+    const beat = () => markActiveTest('assessment', attempt.revision);
+    beat();
+    const timer = setInterval(beat, ACTIVE_TEST_HEARTBEAT_MS);
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [attempt]);
+
+  // Leaving /learning-path while the assessment is open counts as a 0% attempt.
+  useEffect(() => {
+    liveAssessmentPanels += 1;
+    return () => {
+      liveAssessmentPanels -= 1;
+      const wasOpen = attemptOpenRef.current;
+      setTimeout(() => {
+        if (!wasOpen || liveAssessmentPanels > 0 || window.location.pathname.startsWith('/learning-path')) return;
+        clearActiveTest('assessment');
+        learningPathService.forfeitAssessment().catch((reason) => {
+          console.warn('[Path assessment] Could not close the assessment that was left:', reason?.message || reason);
+        });
+      }, 0);
+    };
+  }, []);
 
   async function run(request) {
     setBusy(true);
@@ -35,6 +88,25 @@ export function PathFinalAssessment({ assessment, updatePath, onAdvance, onAsses
     });
   }
 
+  // After a reload of /learning-path, reopen the assessment that was being taken.
+  const resumedRef = useRef(false);
+  useEffect(() => {
+    if (resumedRef.current || attempt || assessment.status !== 'IN_PROGRESS') return;
+    if (readActiveTest()?.kind !== 'assessment') return;
+    resumedRef.current = true;
+    start();
+  }, [assessment.status, attempt]);
+
+  function exitAssessment() {
+    return run(async () => {
+      const updated = await learningPathService.forfeitAssessment();
+      clearActiveTest('assessment');
+      setAttempt(null);
+      setExitConfirm(false);
+      updatePath(updated);
+    });
+  }
+
   function submit(event) {
     event.preventDefault();
     return run(async () => {
@@ -43,6 +115,7 @@ export function PathFinalAssessment({ assessment, updatePath, onAdvance, onAsses
         attemptNumber: attempt.attemptNumber,
         answers,
       });
+      clearActiveTest('assessment');
       setAttempt(null);
       updatePath(updated);
       if (updated?.finalAssessment?.status === 'COMPLETED' && onAssessmentCompleted) {
@@ -86,9 +159,32 @@ export function PathFinalAssessment({ assessment, updatePath, onAdvance, onAsses
                 onChange={answer => setAnswers(previous => ({ ...previous, [question.questionId]: answer }))} />
             </fieldset>
           ))}
-          <button className={action} type="submit" disabled={busy || attempt.questions.some(question => !answerPresent(answers[question.questionId]))}>
-            <BilingualText vi="Nộp bài" en="Submit assessment" />
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button className={action} type="submit" disabled={busy || attempt.questions.some(question => !answerPresent(answers[question.questionId]))}>
+              <BilingualText vi="Nộp bài" en="Submit assessment" />
+            </button>
+            <button className={secondary} type="button" disabled={busy} onClick={() => setExitConfirm(true)}>
+              <BilingualText vi="Thoát bài kiểm tra (0%)" en="Exit assessment (0%)" />
+            </button>
+          </div>
+          {exitConfirm && (
+            <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-3" role="alertdialog" aria-label={bilingualLabel('Xác nhận thoát bài kiểm tra', 'Confirm exiting the assessment')}>
+              <p className="font-semibold text-rose-800">
+                <BilingualText
+                  vi="Thoát bây giờ sẽ tính lượt này là 1 lần làm đạt 0%. Rời khỏi trang lộ trình khi đang làm bài cũng được tính như vậy."
+                  en="Exiting now counts this attempt as 0%. Leaving the learning path page during the assessment counts the same."
+                />
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button type="button" className={secondary} disabled={busy} onClick={() => setExitConfirm(false)}>
+                  <BilingualText vi="Tiếp tục làm bài" en="Keep going" />
+                </button>
+                <button type="button" className={action} disabled={busy} onClick={exitAssessment}>
+                  <BilingualText vi="Thoát và nhận 0%" en="Exit with 0%" />
+                </button>
+              </div>
+            </div>
+          )}
         </form>
       ) : (
         <>

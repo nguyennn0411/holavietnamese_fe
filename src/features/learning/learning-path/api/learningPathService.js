@@ -27,6 +27,9 @@ export const learningPathService = {
   async submitAssessment(submission) {
     return resultOf(await axiosClient.post('/api/learning-path/assessment/submit', submission));
   },
+  async forfeitAssessment() {
+    return resultOf(await axiosClient.post('/api/learning-path/assessment/forfeit'));
+  },
   async advance(revision, courseIds) {
     const payload = Array.isArray(courseIds) && courseIds.length > 0
       ? { revision, courseIds }
