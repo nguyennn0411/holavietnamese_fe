@@ -65,5 +65,7 @@ export function useLearningPath() {
     apply: courseId => mutate(() => learningPathService.apply(courseId)),
     applyPath: courseIds => mutate(() => learningPathService.applyPath(courseIds)),
     updatePreferences: preferences => mutate(() => learningPathService.updatePreferences(preferences)),
+    selectCourse: courseId => mutate(() => learningPathService.me({ params: { courseId } })),
+    advance: (revision, courseIds) => mutate(() => learningPathService.advance(revision, courseIds)),
   };
 }

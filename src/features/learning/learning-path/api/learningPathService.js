@@ -9,6 +9,9 @@ export const learningPathService = {
   async recommendation(options = {}) {
     return resultOf(await axiosClient.get('/api/learning-path/recommendation', options));
   },
+  async nextRecommendation(options = {}) {
+    return resultOf(await axiosClient.get('/api/learning-path/next-recommendation', options));
+  },
   async apply(courseId) {
     return resultOf(await axiosClient.post('/api/learning-path/apply', { courseId }));
   },
@@ -24,7 +27,10 @@ export const learningPathService = {
   async submitAssessment(submission) {
     return resultOf(await axiosClient.post('/api/learning-path/assessment/submit', submission));
   },
-  async advance(revision) {
-    return resultOf(await axiosClient.post('/api/learning-path/next', { revision }));
+  async advance(revision, courseIds) {
+    const payload = Array.isArray(courseIds) && courseIds.length > 0
+      ? { revision, courseIds }
+      : { revision };
+    return resultOf(await axiosClient.post('/api/learning-path/next', payload));
   },
 };

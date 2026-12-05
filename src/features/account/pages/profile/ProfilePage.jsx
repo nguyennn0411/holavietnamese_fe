@@ -19,7 +19,6 @@ import {
   Languages,
   Target,
   GraduationCap,
-  Globe,
   MapPin,
   Phone,
 } from 'lucide-react';
@@ -64,8 +63,9 @@ export function ProfilePage() {
     e.preventDefault();
     setState({ ...state, loading: true, error: '', message: '' });
     try {
-      const r = await learnerService.updateProfile(form);
-      const p = r.result ?? form;
+      const { fullName, phoneNumber, country, learningGoal } = form;
+      const r = await learnerService.updateProfile({ fullName, phoneNumber, country, learningGoal });
+      const p = r.result ?? { ...profile, fullName, phoneNumber, country, learningGoal };
       setProfile(p);
       setEditing(false);
       setState({ loading: false, error: '', message: r.message || bilingualLabel('Đã cập nhật hồ sơ thành công!', 'Profile updated successfully!') });
@@ -119,27 +119,14 @@ export function ProfilePage() {
 
   const goalLabels = {
     daily_communication: { vi: '🗣️ Giao tiếp hằng ngày', en: '🗣️ Daily Communication' },
+    connection: { vi: '💬 Giao tiếp gia đình & bạn bè', en: '💬 Family & Friends' },
     travel: { vi: '✈️ Du lịch & Khám phá', en: '✈️ Travel & Exploration' },
     work: { vi: '💼 Công việc & Định cư', en: '💼 Work & Career' },
     exam_vsl: { vi: '🎓 Thi chứng chỉ VSL', en: '🎓 VSL Exam' },
+    challenge: { vi: '🎯 Kỹ năng toàn diện', en: '🎯 Comprehensive Mastery' },
     culture: { vi: '🏮 Văn hóa & Đời sống', en: '🏮 Culture & Life' },
+    other: { vi: '🧭 Khám phá tự do', en: '🧭 General Exploration' },
   };
-
-  const languageLabels = {
-    en: '🇬🇧 English',
-    ko: '🇰🇷 한국어',
-    ja: '🇯🇵 日本語',
-    zh: '🇨🇳 中文',
-    fr: '🇫🇷 Français',
-  };
-
-  const nativeLanguageOptions = [
-    { value: 'en', label: '🇬🇧 English' },
-    { value: 'ko', label: '🇰🇷 한국어 (Korean)' },
-    { value: 'ja', label: '🇯🇵 日本語 (Japanese)' },
-    { value: 'zh', label: '🇨🇳 中文 (Chinese)' },
-    { value: 'fr', label: '🇫🇷 Français (French)' },
-  ];
 
   const learningGoalOptions = [
     { value: 'travel', label: bilingualLabel('✈️ Du lịch & Khám phá', '✈️ Travel & Exploration') },
@@ -147,13 +134,6 @@ export function ProfilePage() {
     { value: 'exam_vsl', label: bilingualLabel('🎓 Thi chứng chỉ VSL', '🎓 VSL Certification') },
     { value: 'culture', label: bilingualLabel('🏮 Văn hóa & Đời sống', '🏮 Culture & Life') },
     { value: 'daily_communication', label: bilingualLabel('🗣️ Giao tiếp hằng ngày', '🗣️ Daily Communication') },
-  ];
-
-  const targetLevelOptions = [
-    { value: 'A1', label: bilingualLabel('A1 – Mới bắt đầu', 'A1 – Beginner') },
-    { value: 'A2', label: bilingualLabel('A2 – Sơ cấp', 'A2 – Elementary') },
-    { value: 'B1', label: bilingualLabel('B1 – Trung cấp', 'B1 – Intermediate') },
-    { value: 'B2', label: bilingualLabel('B2 – Trung cấp nâng cao', 'B2 – Upper Intermediate') },
   ];
 
   return (
@@ -321,18 +301,6 @@ export function ProfilePage() {
           </label>
 
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-bold text-[#1E293B]"><BilingualText vi="Ngôn ngữ mẹ đẻ" en="Native Language" /></span>
-            <HolaSelect
-              value={form.nativeLanguage || 'en'}
-              onChange={(val) => setForm({ ...form, nativeLanguage: val })}
-              options={nativeLanguageOptions}
-              fullWidth
-              align="left"
-              ariaLabel={bilingualLabel("Ngôn ngữ mẹ đẻ", "Native Language")}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
             <span className="text-sm font-bold text-[#1E293B]"><BilingualText vi="Mục tiêu học tập" en="Learning Goal" /></span>
             <HolaSelect
               value={form.learningGoal || 'travel'}
@@ -341,18 +309,6 @@ export function ProfilePage() {
               fullWidth
               align="left"
               ariaLabel={bilingualLabel("Mục tiêu học tập", "Learning Goal")}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-bold text-[#1E293B]"><BilingualText vi="Cấp độ mong muốn" en="Target Level" /></span>
-            <HolaSelect
-              value={form.targetLevel || 'A1'}
-              onChange={(val) => setForm({ ...form, targetLevel: val })}
-              options={targetLevelOptions}
-              fullWidth
-              align="left"
-              ariaLabel={bilingualLabel("Cấp độ mong muốn", "Target Level")}
             />
           </div>
 
@@ -433,31 +389,6 @@ export function ProfilePage() {
                   <BilingualText
                     vi={profile.targetLevel ? `Cấp độ ${profile.targetLevel}` : 'A1 - Mới bắt đầu'}
                     en={profile.targetLevel ? `Level ${profile.targetLevel}` : 'A1 - Beginner'}
-                  />
-                </span>
-              </div>
-            </div>
-
-            {/* Ngôn ngữ mẹ đẻ */}
-            <div className="profile-info-row">
-              <div className="profile-info-label-group">
-                <div className="profile-info-icon-box profile-info-icon--emerald">
-                  <Globe size={18} />
-                </div>
-                <div className="profile-info-label-texts">
-                  <span className="profile-info-label">
-                    <BilingualText vi="Ngôn ngữ mẹ đẻ" en="Native Language" />
-                  </span>
-                  <small className="profile-info-hint">
-                    <BilingualText vi="Ngôn ngữ giải nghĩa song ngữ" en="Default translation language" />
-                  </small>
-                </div>
-              </div>
-              <div className="profile-info-value">
-                <span className="profile-pill-badge profile-pill-badge--neutral">
-                  <BilingualText
-                    vi={languageLabels[profile.nativeLanguage] || profile.nativeLanguage || 'English'}
-                    en={languageLabels[profile.nativeLanguage] || profile.nativeLanguage || 'English'}
                   />
                 </span>
               </div>

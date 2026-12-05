@@ -17,7 +17,9 @@ import {
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
+import { useAuth } from '@/features/auth/context/AuthContext';
 import { useLearningPath } from '@/features/learning/learning-path/hooks/useLearningPath';
+import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
 
@@ -220,6 +222,7 @@ function Roadmap({ stages, courseId, language }) {
 
 export function LearningPathPage() {
   const language = useTextLanguage();
+  const { fetchProfile } = useAuth();
   const path = useLearningPath();
   const { confirm, confirmationDialog } = useConfirmDialog();
   const [editing, setEditing] = useState(false);
@@ -240,9 +243,11 @@ export function LearningPathPage() {
   const recommendedPath = recommendation.recommendedPath || [];
   const exactCourses = recommendation.courses || [];
   const nearestCourses = recommendation.nearestCourses || [];
+  const activePath = path.data?.activePath || [];
   const roadmapCourse = path.data?.roadmapCourse;
   const progress = path.data?.progress || {};
   const assessment = path.data?.finalAssessment;
+  const progression = path.data?.progression;
   const [statusVi, statusEn] = pathStatusLabel(path.data);
   const trialResult = path.data?.trialResult;
   const continueLearning = path.data?.continueLearning || [];
@@ -334,6 +339,44 @@ export function LearningPathPage() {
     await path.applyPath(recommendedPath.map(courseIdOf));
   };
 
+  const advanceToNextPath = async (revision, chosenCourses = []) => {
+    const targetCourses = chosenCourses.length ? chosenCourses : (progression?.nextCourses || []);
+    const nextLevel = progression?.nextLevel || assessment?.nextLevel || '';
+    if (!targetCourses.length || !nextLevel) return;
+    if (!await confirm({
+      title: bilingualLabel(
+        `Chuyển sang lộ trình cấp ${nextLevel} (${targetCourses.length} khóa học)?`,
+        `Start your ${nextLevel} path (${targetCourses.length} courses)?`
+      ),
+      description: bilingualLabel(
+        `Trình độ của bạn sẽ được nâng lên ${nextLevel} và áp dụng các khóa học dưới đây. Toàn bộ tiến độ ở lộ trình trước vẫn được giữ nguyên.`,
+        `Your level will advance to ${nextLevel} with the courses below. All progress from your previous path will be preserved.`
+      ),
+      details: (
+        <ol className="learning-path-confirm-list">
+          {targetCourses.map((course, index) => (
+            <li key={courseIdOf(course)}>
+              <span>{index + 1}</span>
+              <div>
+                <small>{course.levelMin === course.levelMax ? course.level : `${course.levelMin}–${course.levelMax}`}</small>
+                <strong>{titleOf(course, language)}</strong>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ),
+      confirmLabel: bilingualLabel(`Bắt đầu lộ trình ${nextLevel}`, `Start ${nextLevel} path`),
+      cancelLabel: bilingualLabel('Hủy', 'Cancel'),
+      tone: 'warning',
+    })) return;
+    await path.advance(revision, targetCourses.map(courseIdOf));
+    fetchProfile?.().catch(() => {});
+  };
+
+  const jumpToAssessment = () => {
+    document.getElementById('path-final-heading')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   const savePreferences = async event => {
     event.preventDefault();
     if (!await confirm({
@@ -422,7 +465,20 @@ export function LearningPathPage() {
                 />
               </p>
 
-              {recommendedPath.length > 0 && (
+              {progression?.canAdvance && progression?.nextCourses?.length > 0 ? (
+                <button
+                  className="learning-path-hero-cta is-level-up"
+                  disabled={path.saving}
+                  onClick={() => advanceToNextPath(progression.revision, progression.nextCourses)}
+                >
+                  <Trophy size={16} />
+                  <BilingualText
+                    vi={`Lên cấp ${progression.nextLevel} · Bắt đầu ${progression.nextCourses.length} khóa học mới`}
+                    en={`Advance to ${progression.nextLevel} · Start ${progression.nextCourses.length} new courses`}
+                  />
+                  <ArrowRight size={15} />
+                </button>
+              ) : recommendedPath.length > 0 && (
                 <button
                   className="learning-path-hero-cta"
                   disabled={path.saving}
@@ -591,8 +647,26 @@ export function LearningPathPage() {
             </section>
           )}
 
+          {progression && (
+            <NextLevelProgressionCard
+              progression={progression}
+              activePath={activePath}
+              roadmapCourseId={roadmapCourse?.id}
+              language={language}
+              saving={path.saving}
+              onSelectCourse={courseId => path.selectCourse(courseId)}
+              onAdvance={advanceToNextPath}
+              onJumpToAssessment={jumpToAssessment}
+            />
+          )}
+
           {assessment && path.data.pathStatus !== 'NOT_STARTED' && (
-            <PathFinalAssessment key={assessment.revision} assessment={assessment} updatePath={path.updatePath} />
+            <PathFinalAssessment
+              key={assessment.revision}
+              assessment={assessment}
+              updatePath={path.updatePath}
+              onAdvance={advanceToNextPath}
+            />
           )}
 
           {/* Continue Learning */}
@@ -702,6 +776,27 @@ export function LearningPathPage() {
                 </Link>
               )}
             </div>
+            {activePath.length > 1 && (
+              <div className="learning-path-roadmap-tabs" role="tablist" aria-label={bilingualLabel('Chọn khóa học trong lộ trình', 'Choose a course on your path')}>
+                {activePath.map((course, index) => {
+                  const selected = roadmapCourse?.id === course.id;
+                  return (
+                    <button
+                      key={course.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      className={`roadmap-course-tab ${selected ? 'is-selected' : ''} ${course.courseCompleted ? 'is-done' : ''}`}
+                      disabled={path.saving || selected}
+                      onClick={() => path.selectCourse(course.id)}
+                    >
+                      <span>{course.courseCompleted ? <Check size={12} /> : index + 1}</span>
+                      <strong>{titleOf(course, language)}</strong>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <Roadmap stages={path.data?.roadmap} courseId={roadmapCourse?.id} language={language} />
           </section>
 
