@@ -60,7 +60,6 @@ test('settings and profile pages replace native select with modern HolaSelect', 
 
   assert.match(profileSource, /import\s*\{\s*HolaSelect\s*\}\s*from\s*['"]@\/shared\/components\/common\/HolaSelect['"]/);
   assert.doesNotMatch(profileSource, /<select/);
-  assert.match(profileSource, /options=\{nativeLanguageOptions\}/);
   assert.match(profileSource, /options=\{learningGoalOptions\}/);
-  assert.match(profileSource, /options=\{targetLevelOptions\}/);
+  assert.doesNotMatch(profileSource, /nativeLanguageOptions|targetLevelOptions/);
 });

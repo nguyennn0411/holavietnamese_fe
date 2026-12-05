@@ -12,6 +12,7 @@ import { Brand, Confetti, LessonHeader, Mascot, OnboardingLayout, PrimaryButton,
 import { buildLearningPathPath, buildOnboardingRecommendation } from '../services/recommendationEngine';
 import { onboardingService } from '../services/onboardingService';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { notifyUserLevelChanged } from '@/shared/utils/userLevel';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 
@@ -658,7 +659,13 @@ export function CompletionPage() {
     if (isAuthenticated && !data.onboardingCompleted && !syncTaskRef.current) {
       syncTaskRef.current = onboardingService.syncProgress(data)
         .then(() => {
-          if (updateCurrentUser) updateCurrentUser({ onboardingCompleted: true });
+          if (updateCurrentUser) {
+            updateCurrentUser({
+              onboardingCompleted: true,
+              targetLevel: recommendation.targetLevel,
+            });
+          }
+          notifyUserLevelChanged(recommendation.targetLevel);
           if (fetchProfile) fetchProfile().catch(() => {});
         })
         .catch((err) => {
@@ -677,7 +684,13 @@ export function CompletionPage() {
       }
       await onboardingService.syncProgress();
       await fetchProfile();
-      if (updateCurrentUser) updateCurrentUser({ onboardingCompleted: true });
+      if (updateCurrentUser) {
+        updateCurrentUser({
+          onboardingCompleted: true,
+          targetLevel: recommendation.targetLevel,
+        });
+      }
+      notifyUserLevelChanged(recommendation.targetLevel);
       navigate(learningPathPath);
     } catch {
       // Keep the result visible so the learner can retry saving without losing answers.

@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth/context/AuthContext';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { AiScenarioWorkbookPanel } from '@/features/ai/management/AiScenarioWorkbookPanel';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
-import { AlertCircle, CheckCircle2, Clock, FileSpreadsheet, FileText, Globe, Play, Save, Send, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, FileSpreadsheet, FileText, Globe, Pencil, Play, Save, Send, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function AiScenarioManagementBuilderPage() {
@@ -61,6 +61,7 @@ export function AiScenarioManagementBuilderPage() {
 
   const [busy, setBusy] = useState(false);
   const [reviewNoteInput, setReviewNoteInput] = useState('');
+  const [editReasonInput, setEditReasonInput] = useState('');
   const [activeTab, setActiveTab] = useState(() => (isNew && searchParams.get('mode') === 'import' ? 'import' : 'builder'));
   const [simMessages, setSimMessages] = useState([]);
   const [simInput, setSimInput] = useState('');
@@ -107,6 +108,44 @@ export function AiScenarioManagementBuilderPage() {
   const ownsOrUnassigned = !formData.createdBy || String(formData.createdBy) === String(user?.userId ?? user?.id);
   const canEdit = isContentCreator && !isAdmin && (isNew || (['DRAFT', 'REJECTED'].includes(formData.status) && ownsOrUnassigned));
   const canReview = isAdmin && !isNew && formData.status === 'REVIEW';
+  const canRequestEdit = isContentCreator && !isAdmin && !isNew && formData.status === 'ACTIVE' && ownsOrUnassigned && formData.editRequestStatus !== 'PENDING';
+  const canReviewEditRequest = isAdmin && !isNew && formData.status === 'ACTIVE' && formData.editRequestStatus === 'PENDING';
+
+  const handleRequestEdit = async () => {
+    if (!editReasonInput.trim()) return;
+    setBusy(true);
+    try {
+      const updated = await backOfficeCultureAiService.requestScenarioEdit(formData.id || id, editReasonInput.trim());
+      setFormData(prev => ({ ...prev, ...updated, aiRole: prev.aiRole, learnerRole: prev.learnerRole, objectives: prev.objectives, sampleHints: prev.sampleHints, endCondition: prev.endCondition }));
+      setEditReasonInput('');
+      toast.success(bilingualLabel('Đã gửi yêu cầu chỉnh sửa cho Admin.', 'Edit request sent to Admin.'));
+    } catch (error) {
+      toast.error(error?.message || bilingualLabel('Không thể gửi yêu cầu chỉnh sửa.', 'Failed to send edit request.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleEditRequestDecision = async (decision) => {
+    if (decision === 'REJECT' && !reviewNoteInput.trim()) {
+      toast.error(bilingualLabel('Vui lòng nhập phản hồi khi từ chối.', 'Please enter a reason for rejecting.'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await backOfficeCultureAiService.reviewScenarioEditRequest(formData.id || id, decision, reviewNoteInput);
+      toast.success(
+        decision === 'APPROVE'
+          ? bilingualLabel('Đã duyệt. Kịch bản được chuyển về bản nháp để chỉnh sửa.', 'Approved. Scenario moved back to draft for editing.')
+          : bilingualLabel('Đã từ chối yêu cầu chỉnh sửa.', 'Edit request rejected.'),
+      );
+      navigate(basePath);
+    } catch (error) {
+      toast.error(error?.message || bilingualLabel('Không thể xử lý yêu cầu.', 'Failed to process request.'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const readinessIssues = [
     !(formData.titleVi || formData.title || '').trim() && label('Nhập tên kịch bản tiếng Việt.', 'Enter Vietnamese scenario title.'),
@@ -547,6 +586,92 @@ export function AiScenarioManagementBuilderPage() {
                   </div>
                 )}
 
+                {formData.editRequestStatus === 'PENDING' && (
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '10px 12px', borderRadius: '10px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', fontSize: '13px', marginBottom: '14px', lineHeight: 1.5 }}>
+                    <Clock size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>
+                      <strong><BilingualText vi="Yêu cầu mở chỉnh sửa đang chờ Admin duyệt. " en="Edit request awaiting Admin approval. " /></strong>
+                      {formData.editRequestReason}
+                    </span>
+                  </div>
+                )}
+
+                {formData.editRequestStatus === 'REJECTED' && formData.status === 'ACTIVE' && !isAdmin && (
+                  <div style={{ padding: '10px 12px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '13px', marginBottom: '14px', lineHeight: 1.5 }}>
+                    <strong><BilingualText vi="Yêu cầu chỉnh sửa đã bị từ chối: " en="Edit request was rejected: " /></strong>
+                    {formData.editRequestReviewNote || label('Không có phản hồi.', 'No feedback.')}
+                  </div>
+                )}
+
+                {canRequestEdit && (
+                  <div style={{ marginBottom: '14px' }}>
+                    <p style={{ margin: '0 0 8px', fontSize: '12.5px', color: 'var(--color-muted)', lineHeight: 1.5 }}>
+                      <BilingualText
+                        vi="Kịch bản đã xuất bản. Nêu rõ lý do cần cập nhật; kịch bản vẫn hiển thị với học viên cho đến khi Admin duyệt yêu cầu."
+                        en="This scenario is published. Describe what needs updating; it stays live for learners until Admin approves the request."
+                      />
+                    </p>
+                    <textarea
+                      rows={3}
+                      maxLength={2000}
+                      value={editReasonInput}
+                      onChange={e => setEditReasonInput(e.target.value)}
+                      placeholder={label('Ví dụ: cập nhật nhiệm vụ 1 và gợi ý trả lời...', 'e.g. update objective 1 and sample hints...')}
+                      disabled={busy}
+                    />
+                    <button
+                      type="button"
+                      className="button !min-h-0 h-10 rounded-xl"
+                      disabled={busy || !editReasonInput.trim()}
+                      onClick={handleRequestEdit}
+                      style={{ width: '100%', justifyContent: 'center', fontSize: '13px', fontWeight: 700, marginTop: '10px' }}
+                    >
+                      <Pencil size={15} />
+                      <BilingualText vi="Gửi yêu cầu chỉnh sửa" en="Submit edit request" />
+                    </button>
+                  </div>
+                )}
+
+                {canReviewEditRequest && (
+                  <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '14px', marginTop: '8px' }}>
+                    <h4 style={{ margin: '0 0 10px', fontSize: '14px', color: 'var(--color-ink)' }}>
+                      <BilingualText vi="Duyệt yêu cầu chỉnh sửa kịch bản" en="Review scenario edit request" />
+                    </h4>
+                    <label style={{ fontSize: '13px' }}>
+                      <BilingualText vi="Phản hồi của Admin" en="Admin response" />
+                      <textarea
+                        rows={3}
+                        value={reviewNoteInput}
+                        onChange={e => setReviewNoteInput(e.target.value)}
+                        placeholder={label('Ghi chú cho Content Creator...', 'Note for Content Creator...')}
+                        disabled={busy}
+                        style={{ marginTop: '6px' }}
+                      />
+                    </label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
+                      <button
+                        type="button"
+                        className="button !min-h-0 h-10 rounded-xl"
+                        disabled={busy}
+                        onClick={() => handleEditRequestDecision('APPROVE')}
+                        style={{ width: '100%', justifyContent: 'center', fontSize: '13px', fontWeight: 700 }}
+                      >
+                        <CheckCircle2 size={15} />
+                        <BilingualText vi="Duyệt & mở quyền chỉnh sửa" en="Approve & unlock editing" />
+                      </button>
+                      <button
+                        type="button"
+                        className="button secondary !min-h-0 h-10 rounded-xl"
+                        disabled={busy || !reviewNoteInput.trim()}
+                        onClick={() => handleEditRequestDecision('REJECT')}
+                        style={{ width: '100%', justifyContent: 'center', color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2', fontSize: '13px', fontWeight: 600 }}
+                      >
+                        <BilingualText vi="Từ chối yêu cầu" en="Reject request" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {canEdit && (
                   <div>
                     {readinessIssues.length > 0 ? (
@@ -627,7 +752,7 @@ export function AiScenarioManagementBuilderPage() {
                   </div>
                 )}
 
-                {isAdmin && !canReview && (
+                {isAdmin && !canReview && !canReviewEditRequest && (
                   <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--color-muted)' }}>
                     <BilingualText
                       vi="Tài khoản Admin xem kịch bản ở chế độ chỉ đọc để đảm bảo tính độc lập giữa biên soạn và kiểm duyệt."

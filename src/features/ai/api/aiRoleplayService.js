@@ -556,11 +556,33 @@ const STOPWORDS = new Set([
 
 const includesPhrase = (haystack, phrase) => (` ${haystack} `).includes(` ${phrase} `);
 
+// Fallback for scenarios without their own keyword list (e.g. created by content staff).
+// Ordered from specific to general: the first group whose `label` matches the objective
+// decides which learner phrases count. The backend AI judge is the primary evaluator.
+const INTENT_LEXICON = [
+  { label: ['thuong luong', 'tra gia', 'mac ca', 'giam gia', 'bot gia'], phrases: ['bot', 'giam', 're hon', 'dat qua', 'mac qua', 'hoi dat', 'gia mem', 'duoc khong', 'discount', 'cheaper', 'too expensive'] },
+  { label: ['thanh toan', 'tra tien', 'tinh tien'], phrases: ['thanh toan', 'tra tien', 'tinh tien', 'gui tien', 'chuyen khoan', 'tien mat', 'quet ma', 'pay', 'cash', 'transfer'] },
+  { label: ['chot', 'dong y mua', 'quyet dinh mua'], phrases: ['chot', 'lay', 'mua', 'dong y', 'lay luon', 'take it', 'deal', 'buy'] },
+  { label: ['gia', 'tien', 'chi phi'], phrases: ['bao nhieu', 'gia', 'may tien', 'nhieu tien', 'how much', 'price', 'cost'] },
+  { label: ['cam on'], phrases: ['cam on', 'thank'] },
+  { label: ['tam biet', 'chao tam biet'], phrases: ['tam biet', 'hen gap lai', 'bye', 'see you'] },
+  { label: ['chao', 'gioi thieu ban than'], phrases: ['xin chao', 'chao', 'hello', 'hi', 'toi la', 'em la', 'ten toi', 'ten em'] },
+  { label: ['goi mon', 'dat mon', 'order'], phrases: ['cho toi', 'cho em', 'cho minh', 'lay', 'muon an', 'muon uong', 'order', 'i would like'] },
+  { label: ['hoi duong', 'chi duong', 'dia chi'], phrases: ['o dau', 'duong nao', 'di the nao', 'di sao', 'where', 'how do i get'] },
+];
+
+const intentMatched = (normalizedLabel, normalizedText) => {
+  const group = INTENT_LEXICON.find(g => g.label.some(k => includesPhrase(normalizedLabel, k)));
+  return Boolean(group && group.phrases.some(k => includesPhrase(normalizedText, k)));
+};
+
 const objectiveMatched = (scenarioId, objective, normalizedText) => {
   const keywords = OBJECTIVE_KEYWORDS[scenarioId]?.[objective.id];
   if (keywords) return keywords.some(k => includesPhrase(normalizedText, k));
-  // Admin-created scenario: match on meaningful words from the objective label.
-  const words = normalizeVi(objective.label).split(' ').filter(w => w.length >= 2 && !STOPWORDS.has(w));
+  // Admin-created scenario: match on the objective's intent, then on meaningful words from its label.
+  const label = normalizeVi(objective.label);
+  if (intentMatched(label, normalizedText)) return true;
+  const words = label.split(' ').filter(w => w.length >= 2 && !STOPWORDS.has(w));
   if (words.length === 0) return false;
   const hits = words.filter(w => includesPhrase(normalizedText, w)).length;
   return hits >= Math.min(2, words.length);
@@ -740,7 +762,7 @@ export const aiRoleplayService = {
       const stored = localStorage.getItem(getRoleplaySessionKey(resolvedId)) || (resolvedId !== scenarioId ? localStorage.getItem(getRoleplaySessionKey(scenarioId)) : null);
       if (stored) {
         const parsed = JSON.parse(stored);
-        const completed = computeCompletedObjectivesFromMessages(scenario, parsed.messages || []);
+        const completed = computeCompletedObjectivesFromMessages(scenario, parsed.messages || [], parsed.aiCompletedTasks);
         const prevCompleted = parsed.completedTasks || [];
         const totalObjectives = (scenario?.objectives || []).length;
         const changed = completed.length !== prevCompleted.length
@@ -991,15 +1013,18 @@ export const aiRoleplayService = {
               explanation: response.explanation || '',
               timestamp: response.timestamp || new Date().toISOString(),
             }];
-            const evaluatedTasks = computeCompletedObjectivesFromMessages(
-              scenario,
-              nextMessages,
-              Array.isArray(response.completedTasks) ? response.completedTasks : [],
-            );
+            // The backend AI judges objectives by meaning; keep its verdicts across reloads.
+            const objectiveIds = new Set((scenario.objectives || []).map(o => o.id));
+            const aiCompletedTasks = [...new Set([
+              ...(session.aiCompletedTasks || []),
+              ...(Array.isArray(response.completedTasks) ? response.completedTasks : []),
+            ])].filter(taskId => objectiveIds.has(taskId));
+            const evaluatedTasks = computeCompletedObjectivesFromMessages(scenario, nextMessages, aiCompletedTasks);
             const updatedSession = {
               ...session,
               backendSessionId,
               messages: nextMessages,
+              aiCompletedTasks,
               completedTasks: evaluatedTasks,
             };
             this.saveRoleplaySession(scenarioId, updatedSession);
@@ -1099,7 +1124,7 @@ export const aiRoleplayService = {
     };
 
     session.messages.push(userMsg, aiMsg);
-    session.completedTasks = computeCompletedObjectivesFromMessages(scenario, session.messages);
+    session.completedTasks = computeCompletedObjectivesFromMessages(scenario, session.messages, session.aiCompletedTasks);
     this.saveRoleplaySession(scenarioId, session);
 
     return { userMsg, aiMsg, session };
@@ -1112,8 +1137,44 @@ export const aiRoleplayService = {
     // (deduplicated: skipped if progress already reported 100% for this session)
     await this.reportCompletion(scenarioId, result.totalScore);
 
-    localStorage.setItem(getRoleplayResultKey(scenarioId), JSON.stringify(result));
-    return result;
+    const reviewed = await this.reviewRoleplay(scenarioId, result);
+    localStorage.setItem(getRoleplayResultKey(scenarioId), JSON.stringify(reviewed));
+    return reviewed;
+  },
+
+  /**
+   * Ask the backend to review the learner's actual messages and merge the corrections
+   * (each one quotes a sentence the learner really sent) into the result.
+   */
+  async reviewRoleplay(scenarioId, baseResult) {
+    const resolvedId = this.resolveScenarioId(scenarioId);
+    const result = baseResult || this.getResult(scenarioId);
+    const session = this.getRoleplaySession(resolvedId);
+    const userTurns = (session.messages || []).filter(m => m.sender === 'user').length;
+    if (!session.backendSessionId || userTurns === 0) {
+      return { ...result, reviewed: true, reviewUnavailable: userTurns > 0 };
+    }
+    try {
+      const res = await axiosClient.post(`/api/ai/roleplay/sessions/${session.backendSessionId}/review`);
+      const review = res?.result ?? res;
+      if (!review || review.reviewed !== true) {
+        return { ...result, reviewed: false, reviewUnavailable: true };
+      }
+      const merged = {
+        ...result,
+        corrections: Array.isArray(review.corrections) ? review.corrections : [],
+        aiFeedback: review.aiFeedback || result.aiFeedback,
+        aiFeedbackVi: undefined,
+        aiFeedbackEn: undefined,
+        reviewed: true,
+        reviewUnavailable: false,
+      };
+      localStorage.setItem(getRoleplayResultKey(resolvedId), JSON.stringify(merged));
+      return merged;
+    } catch (err) {
+      console.warn('[AI Roleplay] Could not review session:', err?.message);
+      return { ...result, reviewed: false, reviewUnavailable: true };
+    }
   },
 
   buildRoleplayResult(scenarioId) {
@@ -1159,27 +1220,16 @@ export const aiRoleplayService = {
         culture: cultureScore,
       },
       completedTasksRatio: `${completedCount}/${taskCount}`,
-      aiFeedback: `Bạn đã hoàn thành xuất sắc vai diễn trong kịch bản "${scenario.title}"! Khả năng phản xạ và nắm bắt ngữ cảnh văn hóa rất ấn tượng. Bạn đã sử dụng đúng kính ngữ phù hợp với vai trò của nhân vật và biểu đạt mong muốn một cách lịch sự, tự nhiên.`,
-      corrections: [
-        {
-          original: 'Cho tôi một phở bò tái.',
-          nativeSuggestion: 'Dạ cho cháu một bát phở bò tái chín, ít hành nhé cô!',
-          reason: 'Thêm kính ngữ "Dạ... nhé cô" và từ chỉ loại bát phở "một bát" để câu nói mang đậm phong thái giao tiếp Hà Nội.',
-        },
-        {
-          original: 'Cái này hết bao nhiêu?',
-          nativeSuggestion: 'Dạ của cháu hết tất cả bao nhiêu tiền ạ?',
-          reason: 'Dùng từ "bao nhiêu tiền ạ" với người bán lớn tuổi thể hiện sự tôn trọng và lễ phép đúng chuẩn mực người Việt.',
-        },
-      ],
-      practicedExpressions: (scenario.vocabularyHints && scenario.vocabularyHints.length > 0)
-        ? scenario.vocabularyHints.map(vh => ({ phrase: vh.word, meaning: vh.meaning }))
-        : [
-            { phrase: 'Bát phở tái chín ít hành', meaning: 'Bowl of rare & cooked pho with less scallions' },
-            { phrase: 'Cho cháu xin thêm trà đá', meaning: 'Please give me extra iced green tea' },
-            { phrase: 'Của cháu hết bao nhiêu tiền ạ?', meaning: 'How much is my bill in total please?' },
-            { phrase: 'Cảm ơn cô nhiều ạ!', meaning: 'Thank you very much auntie!' },
-          ],
+      aiFeedback: userMessages.length === 0
+        ? `Bạn chưa gửi câu nào trong kịch bản "${scenario.title}".`
+        : `Trong kịch bản "${scenario.title}", bạn đã nói ${userMessages.length} lượt và hoàn thành ${completedCount}/${taskCount} mục tiêu.`,
+      // Corrections only ever come from the backend review of the learner's real messages
+      // (see reviewRoleplay). Never fill this with sample sentences.
+      corrections: [],
+      reviewed: false,
+      practicedExpressions: hints
+        .filter(h => normalizeVi(h.word).split(' ').filter(w => w.length >= 2 && !STOPWORDS.has(w)).some(hw => includesPhrase(joinedNormalized, hw)))
+        .map(vh => ({ phrase: vh.word, meaning: vh.meaning })),
       nextScenario: SCENARIOS.find(s => s.id !== scenarioId) || SCENARIOS[1],
     };
 
@@ -1193,6 +1243,11 @@ export const aiRoleplayService = {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed) {
+          // Results saved before reviews existed carried hardcoded sample corrections: drop them.
+          if (parsed.reviewed === undefined) {
+            parsed.corrections = [];
+            parsed.reviewed = false;
+          }
           if (scenarioId && String(scenarioId).startsWith('roleplay-')) {
             parsed.sessionId = scenarioId;
           }

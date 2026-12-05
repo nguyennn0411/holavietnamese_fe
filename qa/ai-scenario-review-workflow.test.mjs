@@ -43,6 +43,20 @@ test('AI Scenarios follow the Content Creator authoring -> Admin review workflow
   assert.match(builderPage, /disabled=\{busy \|\| !reviewNoteInput\.trim\(\)\}/);
 });
 
+test('Published AI Scenarios use the same edit-request approval workflow as Courses', () => {
+  const service = read('src/features/ai/api/backOfficeCultureAiService.js');
+  const listPage = read('src/features/ai/management/AiScenariosManagementPage.jsx');
+  const builderPage = read('src/features/ai/management/AiScenarioManagementBuilderPage.jsx');
+
+  assert.match(service, /\/edit-request`/);
+  assert.match(service, /\/edit-request\/review`/);
+  assert.match(listPage, /sc\.status === 'ACTIVE' && ownsScenario/);
+  assert.match(builderPage, /const canRequestEdit = isContentCreator && !isAdmin/);
+  assert.match(builderPage, /const canReviewEditRequest = isAdmin/);
+  assert.match(builderPage, /handleEditRequestDecision\(['"]APPROVE['"]\)/);
+  assert.match(builderPage, /requestScenarioEdit\(/);
+});
+
 test('AI Scenarios support Excel workbook template, validate, and import like Courses', () => {
   const service = read('src/features/ai/api/backOfficeCultureAiService.js');
   const listPage = read('src/features/ai/management/AiScenariosManagementPage.jsx');

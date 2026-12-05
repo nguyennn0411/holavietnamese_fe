@@ -10,6 +10,7 @@ import { BannerAction } from '@/features/home/components/home/hero/HeroSlideCont
 import { GamifiedRoadmapTeaser } from '@/features/home/components/home/guest/GamifiedRoadmapTeaser';
 import { HeroInteractiveWidget } from '@/features/home/components/home/guest/HeroInteractiveWidget';
 import { GuestTonePractice } from '@/features/home/components/home/guest/GuestTonePractice';
+import { GuestTrialCoursesSection } from '@/features/home/components/home/guest/GuestTrialCoursesSection';
 import { AnimatedMarquee, HeroBannerSlider } from '@/features/home/components/home/hero';
 import { LiveLearnerPulse } from '@/features/home/components/home/hero/LiveLearnerPulse';
 import { ShiningAnnouncementPill } from '@/features/home/components/home/hero/ShiningAnnouncementPill';
@@ -122,7 +123,14 @@ export function GuestHome() {
   }
 
   useEffect(() => {
-    if (!['#mini-lesson', '#learning-path', '#features', '#culture', '#testimonials'].includes(hash)) return undefined;
+    // "Trang chủ" links to "/" without a section: go back to the top, also when the
+    // pathname did not change (already on "/" or coming from "/#learning-path").
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      document.getElementById('main-content')?.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      return undefined;
+    }
+    if (!['#mini-lesson', '#trial-courses', '#learning-path', '#features', '#culture', '#testimonials'].includes(hash)) return undefined;
 
     const frame = window.requestAnimationFrame(() => focusGuestSection(hash.slice(1)));
     return () => window.cancelAnimationFrame(frame);
@@ -155,6 +163,7 @@ export function GuestHome() {
         </div>
       </section>
 
+      <GuestTrialCoursesSection />
       <GuestSituations onStart={startScenario} />
       <GuestTonePractice />
       <MetricsRibbon />

@@ -408,6 +408,14 @@ export const backOfficeCultureAiService = {
     });
     return scenarioFromApi(response?.result ?? response);
   },
+  async requestScenarioEdit(id, reason) {
+    const response = await axiosClient.post(aiScenarioManagementPath(`/${encodeURIComponent(id)}/edit-request`), { reason });
+    return scenarioFromApi(response?.result ?? response);
+  },
+  async reviewScenarioEditRequest(id, decision, note = '') {
+    const response = await axiosClient.post(aiScenarioManagementPath(`/${encodeURIComponent(id)}/edit-request/review`), { decision, note });
+    return scenarioFromApi(response?.result ?? response);
+  },
   async deleteScenarioRecord(id) {
     await axiosClient.delete(aiScenarioManagementPath(`/${encodeURIComponent(id)}`));
   },

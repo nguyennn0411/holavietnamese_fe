@@ -10,7 +10,7 @@ import { learningPathService } from '../api/learningPathService';
 const action = 'button primary';
 const secondary = 'button secondary';
 
-export function PathFinalAssessment({ assessment, updatePath }) {
+export function PathFinalAssessment({ assessment, updatePath, onAdvance, onAssessmentCompleted }) {
   const [attempt, setAttempt] = useState(null);
   const [answers, setAnswers] = useState({});
   const [busy, setBusy] = useState(false);
@@ -45,18 +45,30 @@ export function PathFinalAssessment({ assessment, updatePath }) {
       });
       setAttempt(null);
       updatePath(updated);
+      if (updated?.finalAssessment?.status === 'COMPLETED' && onAssessmentCompleted) {
+        onAssessmentCompleted(updated);
+      }
     });
   }
 
-  const { status, passingScore, score, nextCourses, nextLevel, review } = assessment;
+  const { status, passingScore, score, nextCourses, nextLevel, review, canAdvanceWithoutAssessment } = assessment;
   const completed = status === 'COMPLETED';
   const canStart = ['AVAILABLE', 'IN_PROGRESS', 'NEEDS_REVIEW'].includes(status);
+
+  const handleAdvanceClick = () => {
+    if (onAdvance) {
+      return onAdvance(assessment.revision, nextCourses || []);
+    }
+    return run(async () => updatePath(await learningPathService.advance(assessment.revision)));
+  };
 
   return (
     <section className="learning-path-progress-card space-y-4" aria-labelledby="path-final-heading">
       <div className="learning-path-section-heading">
         <h2 id="path-final-heading"><BilingualText vi="Bài kiểm tra tổng kết lộ trình" en="Learning path final assessment" /></h2>
-        {completed && <strong className="text-emerald-700"><BilingualText vi="Đã hoàn thành" en="Completed" /></strong>}
+        {(completed || canAdvanceWithoutAssessment) && (
+          <strong className="text-emerald-700"><BilingualText vi="Đã hoàn thành" en="Completed" /></strong>
+        )}
       </div>
       {error && <p className="text-rose-700" role="alert">{error}</p>}
 
@@ -80,8 +92,23 @@ export function PathFinalAssessment({ assessment, updatePath }) {
         </form>
       ) : (
         <>
-          {status === 'LOCKED' && <p><BilingualText vi="Hoàn thành các bài học trong mọi khóa của lộ trình để mở bài kiểm tra tổng kết." en="Finish the lessons in every course on your path to unlock the final assessment." /></p>}
-          {status === 'UNAVAILABLE' && <p><BilingualText vi="Bài tổng kết sẽ mở khi mỗi khóa trong lộ trình có câu hỏi được xuất bản." en="The final assessment opens when every course on this path has published questions." /></p>}
+          {status === 'LOCKED' && <p><BilingualText vi="Hoàn thành các bài học và quiz cuối khóa trong mọi khóa của lộ trình để mở bài kiểm tra tổng kết." en="Finish all lessons and required course quizzes in every course on your path to unlock the final assessment." /></p>}
+          {status === 'UNAVAILABLE' && (
+            canAdvanceWithoutAssessment ? (
+              <p className="font-semibold text-emerald-700">
+                <BilingualText
+                  vi={nextLevel
+                    ? `Bạn đã hoàn thành toàn bộ bài học và quiz trong lộ trình! Hãy chuyển sang lộ trình ${nextLevel} đề xuất ở trên.`
+                    : 'Bạn đã hoàn thành toàn bộ bài học và quiz trong lộ trình!'}
+                  en={nextLevel
+                    ? `You completed all lessons and quizzes in this path! Start your recommended ${nextLevel} path above.`
+                    : 'You completed all lessons and quizzes in this path!'}
+                />
+              </p>
+            ) : (
+              <p><BilingualText vi="Bài tổng kết sẽ mở khi mỗi khóa trong lộ trình có câu hỏi được xuất bản." en="The final assessment opens when every course on this path has published questions." /></p>
+            )
+          )}
           {status === 'AVAILABLE' && <p><BilingualText vi={`Đạt từ ${passingScore}% để hoàn thành lộ trình và mở bước học tiếp.`} en={`Score at least ${passingScore}% to complete your path and unlock your next step.`} /></p>}
           {status === 'NEEDS_REVIEW' && (
             <div className="space-y-3" role="status">
@@ -118,8 +145,7 @@ export function PathFinalAssessment({ assessment, updatePath }) {
                 </>
               ) : nextLevel && <p><BilingualText vi={`Chưa có khóa học ${nextLevel} khả dụng.`} en={`No ${nextLevel} courses are available yet.`} /></p>}
               <div className="flex flex-wrap gap-3">
-                {nextCourses?.length > 0 && <button type="button" className={action} disabled={busy}
-                  onClick={() => run(async () => updatePath(await learningPathService.advance(assessment.revision)))}>
+                {nextCourses?.length > 0 && <button type="button" className={action} disabled={busy} onClick={handleAdvanceClick}>
                   <BilingualText vi={`Bắt đầu lộ trình ${nextLevel}`} en={`Start the ${nextLevel} path`} />
                 </button>}
                 <Link className={secondary} to="/onboarding/reason" state={{ restartOnboarding: true }}>

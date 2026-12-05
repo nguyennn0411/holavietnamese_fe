@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import authApi from '@/shared/api/authApi';
 import { markHasAccount } from '@/utils/userState';
 import { getRegistrationVerificationState } from '@/features/auth/emailVerificationFlow';
+import { normalizeCefrLevel, USER_LEVEL_CHANGED_EVENT } from '@/shared/utils/userLevel';
 
 const AuthContext = createContext(null);
 
@@ -69,6 +70,22 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
+  useEffect(() => {
+    const syncLevel = (event) => {
+      const nextLevel = normalizeCefrLevel(event?.detail?.level);
+      setUser((previous) => {
+        if (!previous) return previous;
+        const currentLevel = normalizeCefrLevel(previous.targetLevel);
+        if (currentLevel === nextLevel) return previous;
+        const merged = normalizeUser({ ...previous, targetLevel: nextLevel });
+        persistUser(merged);
+        return merged;
+      });
+    };
+    window.addEventListener(USER_LEVEL_CHANGED_EVENT, syncLevel);
+    return () => window.removeEventListener(USER_LEVEL_CHANGED_EVENT, syncLevel);
+  }, []);
+
   // Fetch user profile when authenticated
   const fetchProfile = useCallback(async () => {
     if (!localStorage.getItem('token')) {
@@ -99,7 +116,10 @@ export const AuthProvider = ({ children }) => {
 
   const updateCurrentUser = useCallback((changes) => {
     setUser((previous) => {
-      const merged = { ...previous, ...changes };
+      if (!previous) return previous;
+      const hasChanges = Object.entries(changes || {}).some(([key, value]) => previous[key] !== value);
+      if (!hasChanges) return previous;
+      const merged = normalizeUser({ ...previous, ...changes });
       persistUser(merged);
       return merged;
     });
@@ -141,6 +161,7 @@ export const AuthProvider = ({ children }) => {
           role: normalizeRole(role),
           permissions: normalizePermissions(permissions),
           onboardingCompleted: onboardingCompleted === true,
+          targetLevel: null,
         };
         persistUser(userInfo);
         setUser(userInfo);
@@ -220,6 +241,7 @@ export const AuthProvider = ({ children }) => {
           role: normalizeRole(role),
           permissions: normalizePermissions(permissions),
           onboardingCompleted: onboardingCompleted === true,
+          targetLevel: null,
         };
         persistUser(userInfo);
         setUser(userInfo);

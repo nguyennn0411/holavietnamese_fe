@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, LockKeyhole, Menu, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LockKeyhole, Menu, X } from 'lucide-react';
 import { Brand } from '@/shared/components/layout/Brand';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { localizedSiteField, safeInternalPath, useSiteContent } from '@/features
 import { siteContentIcon } from '@/shared/components/common/siteContentIcons';
 import { MENU_PLACEMENTS } from '@/config/siteContentDefaults';
 import { ROUTES } from '@/constants/routes';
+import { TRIAL_COURSE_SUMMARIES } from '@/features/learning/trial/data/trialCourseSummaries';
 
 function useGuestItems() {
   const { t, i18n } = useTranslation('navigation');
@@ -18,11 +19,13 @@ function useGuestItems() {
     const targetPath = safeInternalPath(item.path);
     const isRoadmap = item.code === 'GUEST_LEARNING_PATH'
       || ['/learning-path', '/edtech/dashboard'].includes(targetPath);
+    // Guests cannot open real courses; point "Khóa học" at the free sample (trial) courses instead.
+    const isSampleCourses = item.code === 'GUEST_COURSES' || targetPath === '/courses';
     return {
       ...item,
-      to: isRoadmap ? '/#learning-path' : targetPath,
-      label: isRoadmap ? t('guestRoadmap') : localizedSiteField(item, 'label', language),
-      requiresSignIn: !isRoadmap && item.authRequired,
+      to: isRoadmap ? '/#learning-path' : isSampleCourses ? ROUTES.TRIAL : targetPath,
+      label: isRoadmap ? t('guestRoadmap') : isSampleCourses ? t('guestSampleCourses') : localizedSiteField(item, 'label', language),
+      requiresSignIn: !isRoadmap && !isSampleCourses && item.authRequired,
       icon: siteContentIcon(item.iconKey),
       end: targetPath === '/',
     };
@@ -88,11 +91,36 @@ export function GuestSidebar({ collapsed, onToggle }) {
   </aside>;
 }
 
+/** "Khóa học mẫu › {course}" for /trial, /trial/:course, its lessons and quizzes. */
+function TrialBreadcrumb() {
+  const { t, i18n } = useTranslation('navigation');
+  const location = useLocation();
+  const isVi = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('vi');
+  const courseSlug = location.pathname.slice(ROUTES.TRIAL.length + 1).split('/')[0];
+  const course = courseSlug
+    ? TRIAL_COURSE_SUMMARIES.find(c => c.slug === courseSlug || c.id === courseSlug || c.code?.toLowerCase() === courseSlug.toLowerCase())
+    : null;
+  const courseTitle = course ? (isVi ? course.titleVi || course.title : course.title || course.titleVi) : null;
+  const atRoot = !courseSlug;
+
+  return <nav aria-label={t('guestBreadcrumb')}>
+    <strong className="guest-topbar__crumbs">
+      <Link to={ROUTES.TRIAL} aria-current={atRoot ? 'page' : undefined}>{t('guestSampleCourses')}</Link>
+      {courseTitle && <>
+        <ChevronRight aria-hidden="true" className="guest-topbar__crumb-sep" />
+        <Link to={`${ROUTES.TRIAL}/${course.slug}`} title={courseTitle}
+          aria-current={location.pathname === `${ROUTES.TRIAL}/${course.slug}` ? 'page' : undefined}>{courseTitle}</Link>
+      </>}
+    </strong>
+  </nav>;
+}
+
 export function GuestTopbar({ onOpenMenu }) {
   const { t } = useTranslation('navigation');
   const location = useLocation();
   const guestItems = useGuestItems();
-  const title = useMemo(() => location.pathname === ROUTES.TRIAL ? t('guestTryLesson') : guestItems.find(({ to }) => {
+  const isTrialPath = location.pathname === ROUTES.TRIAL || location.pathname.startsWith(`${ROUTES.TRIAL}/`);
+  const title = useMemo(() => guestItems.find(({ to }) => {
     if (!to) return false;
     const path = to.split('#')[0];
     return path === '/' ? location.pathname === '/' : location.pathname === path || location.pathname.startsWith(`${path}/`);
@@ -100,7 +128,9 @@ export function GuestTopbar({ onOpenMenu }) {
 
   return <header className="guest-topbar">
     <button type="button" className="guest-topbar__menu" onClick={onOpenMenu} aria-label={t('guestOpenNavigation')}><Menu /></button>
-    <div className="guest-topbar__title"><small>HolaVietnamese</small><strong>{title}</strong></div>
+    <div className="guest-topbar__title"><small>HolaVietnamese</small>
+      {isTrialPath ? <TrialBreadcrumb /> : <strong>{title}</strong>}
+    </div>
     <div className="guest-topbar__actions">
       <LanguageSwitcher compact />
       <Link to="/login" className="guest-topbar__signin">{t('signIn')}</Link>
@@ -139,7 +169,7 @@ export function GuestMobileDrawer({ open, onClose }) {
     <motion.aside ref={drawerRef} className="guest-drawer" role="dialog" aria-modal="true" aria-label={t('guestNavigation')} initial={{x:'-100%'}} animate={{x:0}} exit={{x:'-100%'}} transition={{type:'spring',damping:28,stiffness:280}}>
       <div className="guest-drawer__head"><button ref={closeRef} type="button" onClick={onClose} aria-label={t('guestCloseNavigation')}><X/></button></div>
       <GuestNavigation onNavigate={onClose}/>
-      <div className="guest-drawer__actions"><Link to="/login" onClick={onClose}>{t('signIn')}</Link><Link to="/#mini-lesson" onClick={onClose}>{t('guestTryLesson')}</Link></div>
+      <div className="guest-drawer__actions"><Link to="/login" onClick={onClose}>{t('signIn')}</Link><Link to={ROUTES.TRIAL} onClick={onClose}>{t('guestTryLesson')}</Link></div>
     </motion.aside>
   </>}</AnimatePresence>;
 }

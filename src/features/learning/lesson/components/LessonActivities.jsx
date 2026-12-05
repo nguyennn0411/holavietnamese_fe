@@ -102,6 +102,11 @@ export function LessonActivities({
   onProgress,
   previewLesson,
   previewAll = false,
+  trialMode = false,
+  onCompleteActivity,
+  onOpenQuiz,
+  quizLinkBuilder,
+  renderQuizActivity,
   courseId,
   nextLessonId,
   onNextLesson,
@@ -118,10 +123,39 @@ export function LessonActivities({
   );
 
   useEffect(() => {
+    if (previewLesson && String(previewLesson.id) === String(lessonId)) {
+      onLessonLoaded?.(previewLesson);
+      return;
+    }
     if (resource.data && String(resource.data.id) === String(lessonId)) {
       onLessonLoaded?.(resource.data);
     }
-  }, [resource.data, lessonId, onLessonLoaded]);
+  }, [previewLesson, resource.data, lessonId, onLessonLoaded]);
+
+  if (previewLesson) {
+    return previewLesson.activities?.length ? (
+      previewAll ? (
+        <LessonAllActivitiesPreview key={previewLesson.id} lesson={previewLesson} />
+      ) : (
+        <ActivityWorkspace
+          key={previewLesson.id}
+          lesson={previewLesson}
+          preview={!trialMode}
+          trialMode={trialMode}
+          onProgress={onProgress}
+          onCompleteActivity={onCompleteActivity}
+          onOpenQuiz={onOpenQuiz}
+          quizLinkBuilder={quizLinkBuilder}
+          renderQuizActivity={renderQuizActivity}
+          courseId={courseId}
+          nextLessonId={nextLessonId || previewLesson.nextLessonId}
+          onNextLesson={onNextLesson}
+        />
+      )
+    ) : (
+      fallback
+    );
+  }
 
   return (
     <ResourceState resource={resource}>
@@ -133,8 +167,13 @@ export function LessonActivities({
             <ActivityWorkspace
               key={lesson.id}
               lesson={lesson}
-              preview={!!previewLesson}
+              preview={false}
+              trialMode={trialMode}
               onProgress={onProgress}
+              onCompleteActivity={onCompleteActivity}
+              onOpenQuiz={onOpenQuiz}
+              quizLinkBuilder={quizLinkBuilder}
+              renderQuizActivity={renderQuizActivity}
               courseId={courseId}
               nextLessonId={nextLessonId || lesson.nextLessonId}
               onNextLesson={onNextLesson}
@@ -205,7 +244,12 @@ function PreviewActivityCard({ activity, index, lesson }) {
 function ActivityWorkspace({
   lesson,
   preview,
+  trialMode = false,
   onProgress,
+  onCompleteActivity,
+  onOpenQuiz,
+  quizLinkBuilder,
+  renderQuizActivity,
   courseId,
   nextLessonId,
   onNextLesson,
@@ -229,11 +273,27 @@ function ActivityWorkspace({
   }, [requested, activities, lesson.progress]);
 
   const [index, setIndex] = useState(defaultIndex);
+  const lastRequestedRef = useRef(requested);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [progress, setProgress] = useState(lesson.progress);
   const [answer, setAnswer] = useState({});
+
+  useEffect(() => {
+    if (requested !== lastRequestedRef.current) {
+      lastRequestedRef.current = requested;
+      if (requested >= 0) {
+        setIndex(requested);
+      }
+    }
+  }, [requested]);
+
+  useEffect(() => {
+    if (trialMode && lesson.progress) {
+      setProgress(lesson.progress);
+    }
+  }, [trialMode, lesson.progress]);
 
   const activity = activities[index] || activities[0];
   const exercise = practiceTypes.includes(activity?.activityType);
@@ -261,14 +321,20 @@ function ActivityWorkspace({
   };
 
   async function complete() {
+    if (trialMode && activity?.activityType === 'QUIZ' && onOpenQuiz) {
+      onOpenQuiz(activity);
+      return;
+    }
     setBusy(true);
     setError('');
     setFeedback('');
     try {
-      const result = await contentService.completeActivity(
-        activity.id,
-        exercise ? answer : undefined
-      );
+      const result = onCompleteActivity
+        ? await onCompleteActivity(activity, exercise ? answer : undefined)
+        : await contentService.completeActivity(
+            activity.id,
+            exercise ? answer : undefined
+          );
       setProgress(result);
       onProgress?.(result);
 
@@ -399,10 +465,10 @@ function ActivityWorkspace({
                 aria-current={isCurrent ? 'step' : undefined}
                 className={`lesson-activity-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-all cursor-pointer border ${
                   isCurrent
-                    ? 'bg-[#FF7A00] text-white border-[#FF7A00] shadow-sm'
+                    ? '!bg-[#FF7A00] !text-white !border-[#FF7A00] shadow-sm'
                     : isDone
-                    ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200'
-                    : 'bg-[#FFF7E8] hover:bg-[#FFF2D6] text-[#334155] border-[#E8E5DF]'
+                    ? 'secondary !bg-emerald-50 !text-emerald-800 hover:!bg-emerald-100 !border-emerald-200'
+                    : 'secondary !bg-[#FFF7E8] hover:!bg-[#FFF2D6] !text-[#334155] !border-[#E8E5DF]'
                 }`}
               >
                 {isDone ? (
@@ -454,6 +520,9 @@ function ActivityWorkspace({
           setAnswer={setAnswer}
           busy={busy}
           preview={preview}
+          trialMode={trialMode}
+          quizLinkBuilder={quizLinkBuilder}
+          renderQuizActivity={renderQuizActivity}
         />
 
         {/* Thông báo phản hồi */}
@@ -482,9 +551,22 @@ function ActivityWorkspace({
         </button>
 
         <span className="text-xs text-[#64748B] font-medium hidden sm:inline-block">
-          <BilingualText>
-            {preview ? 'Chế độ xem trước bài học' : 'Tiến độ được tự động lưu khi hoàn thành'}
-          </BilingualText>
+          <BilingualText
+            vi={
+              preview
+                ? 'Chế độ xem trước bài học'
+                : trialMode
+                ? 'Tiến độ học thử được lưu tạm trên trình duyệt này'
+                : 'Tiến độ được tự động lưu khi hoàn thành'
+            }
+            en={
+              preview
+                ? 'Lesson preview mode'
+                : trialMode
+                ? 'Trial progress is saved locally in this browser'
+                : 'Progress is saved automatically upon completion'
+            }
+          />
         </span>
 
         {preview ? (
@@ -554,6 +636,12 @@ function ActivityWorkspace({
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 <BilingualText>{"Đang lưu…"}</BilingualText>
               </>
+            ) : trialMode && activity?.activityType === 'QUIZ' ? (
+              <>
+                <Award size={14} />
+                <BilingualText vi="Bắt đầu quiz ngay" en="Start quiz now" />
+                <ArrowRight size={14} />
+              </>
             ) : exercise ? (
               <>
                 <CheckSquare size={14} />
@@ -619,7 +707,18 @@ function ActivityIllustrationLayout({ illustrations, children }) {
   </div>;
 }
 
-function ActivityContent({ activity, lessonId, answer, setAnswer, busy, preview, lesson }) {
+function ActivityContent({
+  activity,
+  lessonId,
+  answer,
+  setAnswer,
+  busy,
+  preview,
+  trialMode = false,
+  quizLinkBuilder,
+  renderQuizActivity,
+  lesson,
+}) {
   useTextLanguage();
   const content = activityContent(activity);
   const textbookIllustrations = Array.isArray(content.illustrations)
@@ -658,6 +757,14 @@ function ActivityContent({ activity, lessonId, answer, setAnswer, busy, preview,
 
   // 1. RENDERER CHO QUIZ
   if (type === 'QUIZ') {
+    if (renderQuizActivity) {
+      return renderQuizActivity(activity);
+    }
+    const quizTo = quizLinkBuilder
+      ? quizLinkBuilder(activity)
+      : preview
+      ? `/content/quizzes/${activity.quizId}/preview`
+      : `/quizzes/${activity.quizId}`;
     return (
       <div className="quiz-gate text-center py-10 px-4 space-y-4 bg-gradient-to-br from-[#FFF7E8] to-white rounded-2xl border border-[#E8E5DF]">
         <h2 className="text-xl sm:text-2xl font-black text-[#253044]">
@@ -670,7 +777,7 @@ function ActivityContent({ activity, lessonId, answer, setAnswer, busy, preview,
           {activity.quizId ? (
             <Link
               className="button inline-flex items-center gap-2 py-3 px-6 rounded-2xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-sm shadow-md"
-              to={preview ? `/content/quizzes/${activity.quizId}/preview` : `/quizzes/${activity.quizId}`}
+              to={quizTo}
             >
               <BilingualText>{"Bắt đầu quiz ngay →"}</BilingualText>
             </Link>
@@ -717,7 +824,7 @@ function ActivityContent({ activity, lessonId, answer, setAnswer, busy, preview,
       <VocabularyRenderer
         items={vocabItems}
         lessonId={lessonId}
-        preview={preview}
+        preview={preview || trialMode}
         saved={saved}
         saveError={saveError}
         onSaveWord={saveWord}
@@ -769,8 +876,27 @@ function ActivityContent({ activity, lessonId, answer, setAnswer, busy, preview,
             </div>
           )}
 
+          {content.speakText && (
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#FFF7E8] border border-[#FED7AA]/70 text-xs font-bold text-[#253044]">
+              <SpeakButton
+                text={content.speakText}
+                fallbackToSpeech={true}
+                className="w-8 h-8 rounded-full bg-[#FF7A00] hover:bg-[#EA580C] text-white flex items-center justify-center shadow-xs"
+              />
+              <span>
+                <BilingualText vi="Nghe đoạn tiếng Việt mẫu" en="Listen to sample Vietnamese" />
+              </span>
+            </div>
+          )}
+
           {content.textVi && (
-            <div className="editorial-phrase text-xl sm:text-2xl font-bold text-[#253044] leading-relaxed whitespace-pre-line">
+            <div
+              className={
+                content.textVi.includes('\n')
+                  ? 'text-base sm:text-[17px] font-medium text-[#253044] leading-relaxed whitespace-pre-line space-y-2'
+                  : 'editorial-phrase text-xl sm:text-2xl font-bold text-[#253044] leading-relaxed whitespace-pre-line'
+              }
+            >
               {content.textVi}
             </div>
           )}
@@ -1225,8 +1351,8 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
             onClick={() => setViewMode('flashcard')}
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'flashcard'
-                ? 'bg-[#FF7A00] text-white shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? '!bg-[#FF7A00] !text-white !border-[#FF7A00] shadow-xs'
+                : 'secondary !bg-transparent !border-transparent !text-stone-600 hover:!text-stone-900'
             }`}
           >
             <Layers size={13} />
@@ -1238,8 +1364,8 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
             onClick={() => setViewMode('grid')}
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'grid'
-                ? 'bg-[#FF7A00] text-white shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? '!bg-[#FF7A00] !text-white !border-[#FF7A00] shadow-xs'
+                : 'secondary !bg-transparent !border-transparent !text-stone-600 hover:!text-stone-900'
             }`}
           >
             <LayoutGrid size={13} />
@@ -1392,7 +1518,7 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
             <button
               type="button"
               onClick={prevCard}
-              className="inline-flex items-center gap-1.5 py-2 px-4 rounded-xl text-xs font-bold text-[#253044] bg-white hover:bg-[#FFF7E8] border border-[#E8E5DF] shadow-xs cursor-pointer"
+              className="secondary inline-flex items-center gap-1.5 py-2 px-4 rounded-xl text-xs font-bold !text-[#253044] !bg-white hover:!bg-[#FFF7E8] !border !border-[#E8E5DF] shadow-xs cursor-pointer"
             >
               <ArrowLeft size={14} />
               <span><BilingualText vi="Từ trước" en="Previous" /></span>

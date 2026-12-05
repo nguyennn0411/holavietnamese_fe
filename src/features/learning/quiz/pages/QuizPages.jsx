@@ -829,7 +829,26 @@ function Result({ result, courseId, lessonId }) {
       ? `/courses/${cId}`
       : currentLessonUrl;
 
-  const continueUrl = passed ? nextLessonUrl : currentLessonUrl;
+  // After the last lesson quiz, send the learner to the course final test if it is still pending.
+  const needsCourseFinalQuiz = passed
+    && !nextLessonId
+    && result.courseFinalQuizId != null
+    && !result.isCourseFinalQuiz
+    && !result.courseFinalQuizPassed;
+  const courseFinalQuizUrl = cId
+    ? `/courses/${cId}/quizzes/${result.courseFinalQuizId}`
+    : `/quizzes/${result.courseFinalQuizId}`;
+
+  const continueUrl = needsCourseFinalQuiz
+    ? courseFinalQuizUrl
+    : passed ? nextLessonUrl : currentLessonUrl;
+  const continueLabel = needsCourseFinalQuiz
+    ? { vi: 'Làm bài kiểm tra cuối khóa →', en: 'Take the final course test →' }
+    : passed
+    ? (nextLessonId
+      ? { vi: 'Tiếp tục học ngay →', en: 'Continue learning →' }
+      : { vi: 'Hoàn thành khóa học →', en: 'Complete course →' })
+    : { vi: 'Ôn tập lại bài học →', en: 'Review lesson →' };
 
   return (
     <section className="quiz-result-screen w-full max-w-none mx-auto py-6 sm:py-8 space-y-8">
@@ -937,10 +956,7 @@ function Result({ result, courseId, lessonId }) {
             to={continueUrl}
             className="button inline-flex items-center gap-2 py-3 px-6 rounded-2xl bg-[#F97316] hover:bg-[#C2410C] text-white font-black text-xs sm:text-sm shadow-md hover:shadow-lg transition-all no-underline cursor-pointer"
           >
-            <BilingualText
-              vi={passed ? (nextLessonId ? 'Tiếp tục học ngay →' : 'Hoàn thành khóa học →') : 'Ôn tập lại bài học →'}
-              en={passed ? (nextLessonId ? 'Continue learning →' : 'Complete course →') : 'Review lesson →'}
-            />
+            <BilingualText vi={continueLabel.vi} en={continueLabel.en} />
           </Link>
 
           {passed && nextLessonId && (

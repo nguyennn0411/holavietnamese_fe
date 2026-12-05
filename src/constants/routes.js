@@ -2,6 +2,9 @@ export const ROUTES = {
   // Public & Auth
   HOME: '/',
   TRIAL: '/trial',
+  TRIAL_COURSE_DETAIL: '/trial/:courseSlug',
+  TRIAL_LESSON: '/trial/:courseSlug/lessons/:lessonSlug',
+  TRIAL_QUIZ: '/trial/:courseSlug/quizzes/:quizKey',
   LOGIN: '/login',
   REGISTER: '/register',
   SIGNUP: '/signup',

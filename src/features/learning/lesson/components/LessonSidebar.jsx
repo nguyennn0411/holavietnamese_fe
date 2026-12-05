@@ -22,6 +22,7 @@ export function LessonSidebar({
   onClose,
   courseTitle = '',
   isDrawer = false,
+  lessonLinkBuilder,
 }) {
   useTextLanguage();
   const [searchQuery, setSearchQuery] = useState('');
@@ -189,7 +190,7 @@ export function LessonSidebar({
                         title: bilingualLabel('Hoàn thành các bài trước để mở khóa', 'Complete previous lessons to unlock'),
                       }
                     : {
-                        to: `/courses/${courseId}/lessons/${lesson.id}`,
+                        to: lessonLinkBuilder ? lessonLinkBuilder(lesson) : `/courses/${courseId}/lessons/${lesson.id}`,
                         onClick: () => onClose?.(),
                       })}
                   className={`group relative flex items-center justify-between gap-3 p-3 rounded-2xl text-xs sm:text-sm transition-all no-underline ${

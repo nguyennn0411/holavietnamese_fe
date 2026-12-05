@@ -37,7 +37,7 @@ export function MetricsRibbon() {
     { target: 6, suffix: '', label: t('metrics.tones'), detail: t('metrics.tonesDetail') },
     { target: 4, suffix: '', label: t('metrics.skills'), detail: t('metrics.skillsDetail') },
     { target: 10, suffix: ` ${t('learner:minutes')}`, label: t('metrics.goal'), detail: t('metrics.goalDetail') },
-    { target: 1, suffix: '', label: t('metrics.lesson'), detail: t('metrics.lessonDetail') },
+    { target: 2, suffix: '', label: t('metrics.lesson'), detail: t('metrics.lessonDetail') },
   ];
 
   return (

@@ -14,6 +14,9 @@ import { BackOfficeLayout } from '@/shared/layouts/BackOfficeLayout';
 // Public & Auth Pages (Người 1)
 const HomePage = lazy(() => import('@/features/home/pages/HomePage').then(module => ({ default: module.HomePage })));
 const TrialCoursePage = lazy(() => import('@/features/learning/trial/pages/TrialCoursePage').then(module => ({ default: module.TrialCoursePage })));
+const TrialCourseDetailPage = lazy(() => import('@/features/learning/trial/pages/TrialCourseDetailPage').then(module => ({ default: module.TrialCourseDetailPage })));
+const TrialLessonPage = lazy(() => import('@/features/learning/trial/pages/TrialLessonPage').then(module => ({ default: module.TrialLessonPage })));
+const TrialQuizPage = lazy(() => import('@/features/learning/trial/pages/TrialQuizPage').then(module => ({ default: module.TrialQuizPage })));
 const LoginPage = lazy(() => import('@/features/auth/pages/auth/LoginPage').then(module => ({ default: module.LoginPage })));
 const RegisterPage = lazy(() => import('@/features/auth/pages/auth/RegisterPage').then(module => ({ default: module.RegisterPage })));
 import { AuthRequiredPage } from '@/features/auth/pages/auth/AuthRequiredPage';
@@ -146,6 +149,9 @@ export function AppRouter() {
             <Route element={<MainLayout />}>
               <Route path={ROUTES.HOME} element={<HomePage />} />
               <Route path={ROUTES.TRIAL} element={<TrialCoursePage />} />
+              <Route path={ROUTES.TRIAL_COURSE_DETAIL} element={<TrialCourseDetailPage />} />
+              <Route path={ROUTES.TRIAL_LESSON} element={<TrialLessonPage />} />
+              <Route path={ROUTES.TRIAL_QUIZ} element={<TrialQuizPage />} />
 
               <Route path={ROUTES.ALPHABET} element={<AlphabetPage />} />
 
