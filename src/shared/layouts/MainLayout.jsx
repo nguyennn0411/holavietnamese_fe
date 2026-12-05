@@ -146,9 +146,12 @@ export function MainLayout() {
 
   useEffect(() => closeGuestDrawer(), [location.pathname, closeGuestDrawer]);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    document.getElementById('main-content')?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  useLayoutEffect(() => {
+    // Reset before the new route is painted. `auto` follows the global
+    // `scroll-behavior: smooth`, which can leave a newly opened page visibly
+    // halfway down while the browser animates back to the top.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.getElementById('main-content')?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
 
   return (
