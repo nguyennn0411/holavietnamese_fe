@@ -447,22 +447,40 @@
   font-weight: 650;
 }
 
-.guest-trial__scenario select {
-  width: auto;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: .4rem .65rem;
-  border: 1px solid var(--guest-line);
-  border-radius: .55rem;
-  color: var(--guest-ink);
-  background: #fff;
-  font-size: .9rem;
+/* Scenario picker uses the shared HolaSelect (custom listbox instead of the OS <select> menu). */
+.guest-trial__scenario .hola-select-trigger {
+  min-width: 230px;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-color: var(--guest-line) !important;
+  border-radius: 12px !important;
+  font-size: .9rem !important;
 }
 
-.guest-trial__scenario select:focus-visible {
-  outline: 2px solid var(--guest-accent);
-  outline-offset: 2px;
+.guest-trial__scenario .hola-select-trigger-label {
+  color: var(--guest-ink);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.guest-trial__scenario .hola-select-option {
+  min-height: 42px;
+}
+
+@media (max-width: 520px) {
+  .guest-trial__scenario,
+  .guest-trial__scenario .hola-select-container {
+    width: 100%;
+  }
+  .guest-trial__scenario .hola-select-trigger {
+    min-width: 0;
+  }
+  .guest-trial__scenario .hola-select-dropdown {
+    left: 0;
+    right: 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
 }
 
 .guest-tone {

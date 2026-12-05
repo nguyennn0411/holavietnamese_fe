@@ -1,8 +1,16 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { RotateCcw, Volume2 } from 'lucide-react';
+import { Coffee, MapPin, MessageCircle, RotateCcw, ShoppingBag, Volume2 } from 'lucide-react';
 import { BuffaloMascot } from '@/shared/components/mascot';
+import { HolaSelect } from '@/shared/components/common/HolaSelect';
+
+const SCENARIO_ICONS = {
+  coffee: Coffee,
+  prices: ShoppingBag,
+  directions: MapPin,
+  greetings: MessageCircle,
+};
 import { audioFeedback } from '@/utils/audioFeedback';
 import { speakVietnamese } from '@/utils/speech';
 
@@ -76,14 +84,19 @@ export function HeroInteractiveWidget({ scenario, onScenarioChange }) {
         )}
         <div className="guest-trial__context">
           <h2 id="mini-lesson-title">{t('guestLanding.trialHeading')}</h2>
-          <label className="guest-trial__scenario">
-            <span className="sr-only">{t('guestLanding.changeScenario')}</span>
-            <select value={scenario} onChange={(event) => onScenarioChange(event.target.value)}>
-              {Object.keys(SCENARIOS).map((id) => (
-                <option key={id} value={id}>{t('guestLanding.scenarios.' + id)}</option>
-              ))}
-            </select>
-          </label>
+          <div className="guest-trial__scenario">
+            <HolaSelect
+              value={scenario}
+              onChange={onScenarioChange}
+              ariaLabel={t('guestLanding.changeScenario')}
+              minWidth="250px"
+              options={Object.keys(SCENARIOS).map((id) => ({
+                value: id,
+                label: t('guestLanding.scenarios.' + id),
+                icon: SCENARIO_ICONS[id],
+              }))}
+            />
+          </div>
         </div>
       </header>
       <GuestSentenceExercise key={scenario} scenario={scenario} />
