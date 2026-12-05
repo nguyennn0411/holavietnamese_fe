@@ -19,6 +19,7 @@ import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useLearningPath } from '@/features/learning/learning-path/hooks/useLearningPath';
+import { extractLearningPathLevel } from '@/shared/utils/userLevel';
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
@@ -222,7 +223,7 @@ function Roadmap({ stages, courseId, language }) {
 
 export function LearningPathPage() {
   const language = useTextLanguage();
-  const { fetchProfile } = useAuth();
+  const { fetchProfile, updateCurrentUser } = useAuth();
   const path = useLearningPath();
   const { confirm, confirmationDialog } = useConfirmDialog();
   const [editing, setEditing] = useState(false);
@@ -283,7 +284,12 @@ export function LearningPathPage() {
     return (
       <LevelRequired
         saving={path.saving}
-        onSave={selected => path.updatePreferences({ level: selected, levelSource: 'USER_CONFIRMED' })}
+        onSave={async (selected) => {
+          const updated = await path.updatePreferences({ level: selected, levelSource: 'USER_CONFIRMED' });
+          const nextLevel = extractLearningPathLevel(updated) || selected;
+          updateCurrentUser?.({ targetLevel: nextLevel });
+          fetchProfile?.().catch(() => {});
+        }}
       />
     );
   }
@@ -369,7 +375,9 @@ export function LearningPathPage() {
       cancelLabel: bilingualLabel('Hủy', 'Cancel'),
       tone: 'warning',
     })) return;
-    await path.advance(revision, targetCourses.map(courseIdOf));
+    const updated = await path.advance(revision, targetCourses.map(courseIdOf));
+    const resolvedNextLevel = extractLearningPathLevel(updated) || nextLevel;
+    updateCurrentUser?.({ targetLevel: resolvedNextLevel });
     fetchProfile?.().catch(() => {});
   };
 
@@ -390,12 +398,15 @@ export function LearningPathPage() {
       tone: 'warning',
     })) return;
 
-    await path.updatePreferences({
+    const updated = await path.updatePreferences({
       level,
       levelSource: 'USER_CONFIRMED',
       learningGoals: selectedGoals,
       dailyStudyMinutes: Number(minutes),
     });
+    const resolvedLevel = extractLearningPathLevel(updated) || level;
+    updateCurrentUser?.({ targetLevel: resolvedLevel });
+    fetchProfile?.().catch(() => {});
     setEditing(false);
   };
 

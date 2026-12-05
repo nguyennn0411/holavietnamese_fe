@@ -2,7 +2,9 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { useEffect, useRef, useState } from 'react';
 import { learnerService } from '@/features/learning/api/learnerService';
+import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { extractLearningPathLevel, normalizeCefrLevel } from '@/shared/utils/userLevel';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
@@ -33,6 +35,7 @@ export function ProfilePage() {
   const avatarInputRef = useRef(null);
   const [profile, setProfile] = useState(null);
   const [progress, setProgress] = useState(null);
+  const [resolvedLevel, setResolvedLevel] = useState(null);
   const [form, setForm] = useState({});
   const [editing, setEditing] = useState(false);
   const [state, setState] = useState({ loading: true, error: '', message: '' });
@@ -57,6 +60,11 @@ export function ProfilePage() {
       .getProgressData()
       .then((data) => setProgress(data))
       .catch((err) => console.warn('Could not load progress data in profile:', err));
+
+    learningPathService
+      .me()
+      .then((pathData) => setResolvedLevel(extractLearningPathLevel(pathData)))
+      .catch(() => {});
   }, []);
 
   const save = async (e) => {
@@ -386,10 +394,15 @@ export function ProfilePage() {
               </div>
               <div className="profile-info-value">
                 <span className="profile-pill-badge profile-pill-badge--blue">
-                  <BilingualText
-                    vi={profile.targetLevel ? `Cấp độ ${profile.targetLevel}` : 'A1 - Mới bắt đầu'}
-                    en={profile.targetLevel ? `Level ${profile.targetLevel}` : 'A1 - Beginner'}
-                  />
+                  {(() => {
+                    const effectiveLevel = resolvedLevel || normalizeCefrLevel(profile.targetLevel);
+                    return (
+                      <BilingualText
+                        vi={effectiveLevel ? `Cấp độ ${effectiveLevel}` : 'Chưa xác định'}
+                        en={effectiveLevel ? `Level ${effectiveLevel}` : 'Not determined'}
+                      />
+                    );
+                  })()}
                 </span>
               </div>
             </div>

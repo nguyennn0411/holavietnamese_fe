@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { localizedSiteField, safeInternalPath, useSiteContent } from '@/features/admin/context/SiteContentContext';
 import { siteContentIcon } from '@/shared/components/common/siteContentIcons';
 import { MENU_PLACEMENTS } from '@/config/siteContentDefaults';
+import { resolveHeaderLevel } from '@/shared/utils/userLevel';
 
 function useLearnerItems() {
   const { i18n } = useTranslation();
@@ -128,7 +129,7 @@ export function LearnerTopbar({ user, stats, onLogout }) {
     return learnerItems.find((item) => item.to && (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)))?.label || t('learn');
   }, [learnerItems, location.pathname, t, isVi]);
 
-  const level = user?.targetLevel || user?.level || '—';
+  const level = resolveHeaderLevel({ stats, user });
   const hasEnergy = stats?.hearts != null || stats?.energy != null;
   const role = String(user?.role || '').replace(/^ROLE_/, '');
   const isAdmin = role === 'ADMIN';
@@ -141,7 +142,7 @@ export function LearnerTopbar({ user, stats, onLogout }) {
         <strong>{title}</strong>
       </div>
       <div className="learner-topbar__stats" aria-label="Learning statistics">
-        <Link to="/progress" title={isVi ? 'Trình độ hiện tại' : 'Current learning level'}>
+        <Link to="/learning-path" title={isVi ? 'Trình độ hiện tại' : 'Current learning level'}>
           <GraduationCap />
           <span><small>{isVi ? 'TRÌNH ĐỘ' : 'LEVEL'}</small><b>{level}</b></span>
         </Link>

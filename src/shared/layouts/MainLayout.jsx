@@ -4,11 +4,17 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { AppFooter, LayoutToast } from '@/shared/components/layout';
 import { learnerService } from '@/features/learning/api/learnerService';
+import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { PageTransition } from '@/shared/components/common/PageTransition';
 import { LearnerSidebar, LearnerTopbar } from '@/shared/components/learner/LearnerShell';
 import { GuestMobileDrawer, GuestSidebar, GuestTopbar } from '@/features/home/components/guest/GuestShell';
 import { AiSidebarProvider, useAiSidebar } from '@/features/ai/context/AiSidebarContext';
 import { CourseraAiSidebar } from '@/features/ai/components/ai/CourseraAiSidebar';
+import {
+  extractLearningPathLevel,
+  normalizeCefrLevel,
+  USER_LEVEL_CHANGED_EVENT,
+} from '@/shared/utils/userLevel';
 
 
 function MainLayoutShell({
@@ -101,10 +107,16 @@ function MainLayoutShell({
 }
 
 export function MainLayout() {
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, updateCurrentUser } = useAuth();
   const location = useLocation();
   useTextLanguage();
-  const [learnerStats, setLearnerStats] = useState({ streak: 0, xp: 0 });
+  const userId = user?.userId ?? user?.id ?? null;
+  const [learnerStats, setLearnerStats] = useState({
+    streak: 0,
+    xp: 0,
+    level: null,
+    levelLoaded: false,
+  });
   const [toastError, setToastError] = useState(location.state?.authError || null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     const saved = localStorage.getItem('hola:sidebar-collapsed');
@@ -123,13 +135,60 @@ export function MainLayout() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setLearnerStats({ streak: 0, xp: 0 });
-      return;
+      setLearnerStats({ streak: 0, xp: 0, level: null, levelLoaded: false });
+      return undefined;
     }
 
-    learnerService.getProgressData()
-      .then((progress) => setLearnerStats({ streak: progress.streakCount ?? 0, xp: progress.totalXp ?? 0 }))
-      .catch(() => setLearnerStats({ streak: 0, xp: 0 }));
+    let active = true;
+    const controller = new AbortController();
+
+    setLearnerStats({
+      streak: 0,
+      xp: 0,
+      level: null,
+      levelLoaded: false,
+    });
+
+    Promise.allSettled([
+      learnerService.getProgressData(),
+      learningPathService.me({ signal: controller.signal }),
+    ]).then(([progressResult, pathResult]) => {
+      if (!active) return;
+
+      const progress = progressResult.status === 'fulfilled' ? progressResult.value : null;
+      const pathData = pathResult.status === 'fulfilled' ? pathResult.value : null;
+      const resolvedLevel = pathData ? extractLearningPathLevel(pathData) : null;
+
+      setLearnerStats((previous) => ({
+        streak: progress?.streakCount ?? previous.streak ?? 0,
+        xp: progress?.totalXp ?? previous.xp ?? 0,
+        level: pathData ? resolvedLevel : previous.level,
+        levelLoaded: Boolean(pathData) || previous.levelLoaded,
+      }));
+
+      if (pathData && updateCurrentUser) {
+        updateCurrentUser({ targetLevel: resolvedLevel });
+      }
+    });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [isAuthenticated, userId, updateCurrentUser]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const handleLevelChanged = (event) => {
+      const nextLevel = normalizeCefrLevel(event?.detail?.level);
+      setLearnerStats((previous) => ({
+        ...previous,
+        level: nextLevel,
+        levelLoaded: true,
+      }));
+    };
+    window.addEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
+    return () => window.removeEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
   }, [isAuthenticated]);
 
   const toggleSidebar = useCallback(() => {
