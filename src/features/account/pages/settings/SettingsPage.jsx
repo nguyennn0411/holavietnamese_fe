@@ -383,7 +383,7 @@ export function SettingsPage() {
               title={bilingualLabel("Bấm để nghe thử tốc độ này", "Play a sample at this speed")}
             >
               {isPlayingAudioSample ? <Square size={13} /> : <Volume2 size={13} />}
-              <span>{isPlayingAudioSample ? (isVi ? 'Dừng đọc' : 'Stop') : `▶ ${isVi ? 'Nghe thử' : 'Play sample'} (${form.audioSpeed || 1}×)`}</span>
+              <span>{isPlayingAudioSample ? (isVi ? 'Dừng đọc' : 'Stop') : `${isVi ? 'Nghe thử' : 'Play sample'} (${form.audioSpeed || 1}×)`}</span>
             </button>
           </div>
         </div>
@@ -490,7 +490,7 @@ export function SettingsPage() {
               <BookOpen size={13} />
               <span>{showToneGuide
                 ? (isVi ? 'Thu gọn cẩm nang' : 'Hide tone guide')
-                : (isVi ? '📖 Xem cẩm nang 6 thanh điệu' : '📖 View the 6-tone guide')}</span>
+                : (isVi ? 'Xem cẩm nang 6 thanh điệu' : 'View the 6-tone guide')}</span>
               {showToneGuide ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
           </div>

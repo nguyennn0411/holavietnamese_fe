@@ -303,6 +303,22 @@ export function LearningPathPage() {
     });
   };
 
+  // After applying, bring the learner to the course checklist so the change is visible.
+  // The checklist renders once the refreshed path arrives, so wait for it briefly.
+  const revealActiveChecklist = () => {
+    let attempts = 0;
+    const tryScroll = () => {
+      const target = document.getElementById('learning-path-active-checklist');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      attempts += 1;
+      if (attempts < 20) window.setTimeout(tryScroll, 100);
+    };
+    window.requestAnimationFrame(tryScroll);
+  };
+
   const applyCourse = async course => {
     if (!await confirm({
       title: bilingualLabel('Áp dụng khóa học này?', 'Use this course?'),
@@ -315,6 +331,7 @@ export function LearningPathPage() {
       tone: 'warning',
     })) return;
     await path.apply(courseIdOf(course));
+    revealActiveChecklist();
   };
 
   const applyRecommendedPath = async () => {
@@ -343,6 +360,7 @@ export function LearningPathPage() {
       tone: 'warning',
     })) return;
     await path.applyPath(recommendedPath.map(courseIdOf));
+    revealActiveChecklist();
   };
 
   const advanceToNextPath = async (revision, chosenCourses = []) => {
