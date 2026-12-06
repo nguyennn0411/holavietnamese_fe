@@ -17,7 +17,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { learnerService } from '@/features/learning/api/learnerService';
-import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { badgeDescription, badgeName } from '@/features/learning/progress/utils/badgeText';
 import { CountingNumber, SpotlightCard, StarsBackground } from '@/shared/components/common/animate';
 
 const CATEGORY_META = {
@@ -29,22 +30,22 @@ const CATEGORY_META = {
 };
 
 const MEDAL_TIERS = [
-  { level: 1, titleVi: 'Tân Binh Đồng', titleEn: 'Bronze Novice', tier: 'Đồng', minXp: 0, color: '#B45309', bg: '#FEF3C7' },
-  { level: 2, titleVi: 'Tập Sự Đồng', titleEn: 'Bronze Apprentice', tier: 'Đồng', minXp: 100, color: '#B45309', bg: '#FEF3C7' },
-  { level: 3, titleVi: 'Khám Phá Bạc', titleEn: 'Silver Explorer', tier: 'Bạc', minXp: 300, color: '#64748B', bg: '#F1F5F9' },
-  { level: 4, titleVi: 'Chăm Chỉ Bạc', titleEn: 'Silver Scholar', tier: 'Bạc', minXp: 600, color: '#64748B', bg: '#F1F5F9' },
-  { level: 5, titleVi: 'Tinh Anh Vàng', titleEn: 'Gold Adept', tier: 'Vàng', minXp: 1000, color: '#D97706', bg: '#FFFBEB' },
-  { level: 6, titleVi: 'Bậc Thầy Vàng', titleEn: 'Gold Master', tier: 'Vàng', minXp: 1500, color: '#D97706', bg: '#FFFBEB' },
-  { level: 7, titleVi: 'Ngôn Ngữ Bạch Kim', titleEn: 'Platinum Linguist', tier: 'Bạch Kim', minXp: 2500, color: '#0284C7', bg: '#E0F2FE' },
-  { level: 8, titleVi: 'Huyền Thoại Kim Cương', titleEn: 'Diamond Legend', tier: 'Kim Cương', minXp: 4000, color: '#7C3AED', bg: '#EDE9FE' },
+  { level: 1, titleVi: 'Tân Binh Đồng', titleEn: 'Bronze Novice', tier: 'Đồng', tierEn: 'Bronze', minXp: 0, color: '#B45309', bg: '#FEF3C7' },
+  { level: 2, titleVi: 'Tập Sự Đồng', titleEn: 'Bronze Apprentice', tier: 'Đồng', tierEn: 'Bronze', minXp: 100, color: '#B45309', bg: '#FEF3C7' },
+  { level: 3, titleVi: 'Khám Phá Bạc', titleEn: 'Silver Explorer', tier: 'Bạc', tierEn: 'Silver', minXp: 300, color: '#64748B', bg: '#F1F5F9' },
+  { level: 4, titleVi: 'Chăm Chỉ Bạc', titleEn: 'Silver Scholar', tier: 'Bạc', tierEn: 'Silver', minXp: 600, color: '#64748B', bg: '#F1F5F9' },
+  { level: 5, titleVi: 'Tinh Anh Vàng', titleEn: 'Gold Adept', tier: 'Vàng', tierEn: 'Gold', minXp: 1000, color: '#D97706', bg: '#FFFBEB' },
+  { level: 6, titleVi: 'Bậc Thầy Vàng', titleEn: 'Gold Master', tier: 'Vàng', tierEn: 'Gold', minXp: 1500, color: '#D97706', bg: '#FFFBEB' },
+  { level: 7, titleVi: 'Ngôn Ngữ Bạch Kim', titleEn: 'Platinum Linguist', tier: 'Bạch Kim', tierEn: 'Platinum', minXp: 2500, color: '#0284C7', bg: '#E0F2FE' },
+  { level: 8, titleVi: 'Huyền Thoại Kim Cương', titleEn: 'Diamond Legend', tier: 'Kim Cương', tierEn: 'Diamond', minXp: 4000, color: '#7C3AED', bg: '#EDE9FE' },
 ];
 
-function formatUnlockedDate(dateStr) {
+function formatUnlockedDate(dateStr, lang = 'vi') {
   if (!dateStr) return '';
   try {
     const d = new Date(dateStr);
     if (Number.isNaN(d.getTime())) return String(dateStr);
-    return new Intl.DateTimeFormat('vi-VN', {
+    return new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-US', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -57,6 +58,7 @@ function formatUnlockedDate(dateStr) {
 }
 
 export function AchievementsPage() {
+  const lang = useTextLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState('badges'); // 'badges' | 'medals'
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -81,7 +83,7 @@ export function AchievementsPage() {
       setProgress(progressRes);
       setError('');
     } catch (err) {
-      setError(err.message || 'Không thể tải dữ liệu thành tích.');
+      setError(err.message || bilingualLabel('Không thể tải dữ liệu thành tích.', 'Could not load achievements.'));
     } finally {
       setLoading(false);
     }
@@ -406,7 +408,7 @@ export function AchievementsPage() {
                             style={{ backgroundColor: catMeta.bg, color: catMeta.color }}
                           >
                             <CatIcon size={12} />
-                            {catMeta.label}
+                            <BilingualText vi={catMeta.label} en={catMeta.labelEn} />
                           </span>
                           {badge.xpReward > 0 && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700">
@@ -428,7 +430,7 @@ export function AchievementsPage() {
                             {badge.iconUrl ? (
                               <img
                                 src={badge.iconUrl}
-                                alt={badge.name}
+                                alt={badgeName(badge, lang)}
                                 className="h-full w-full object-cover"
                                 onError={(e) => {
                                   e.target.style.display = 'none';
@@ -443,10 +445,10 @@ export function AchievementsPage() {
 
                           <div className="min-w-0 flex-1">
                             <h3 className={`text-base font-bold leading-snug ${isUnlocked ? 'text-[#1E293B]' : 'text-[#64748B]'}`}>
-                              {badge.name}
+                              {badgeName(badge, lang)}
                             </h3>
                             <p className="mt-1 text-xs text-[#64748B] line-clamp-2 leading-relaxed">
-                              {badge.description}
+                              {badgeDescription(badge, lang)}
                             </p>
                           </div>
                         </div>
@@ -518,10 +520,10 @@ export function AchievementsPage() {
                           className="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider"
                           style={{ backgroundColor: tier.bg, color: tier.color }}
                         >
-                          Hạng {tier.tier}
+                          <BilingualText vi={`Hạng ${tier.tier}`} en={`${tier.tierEn} tier`} />
                         </span>
                         <span className="text-[11px] font-bold text-stone-400">
-                          Cấp {tier.level}
+                          <BilingualText vi={`Cấp ${tier.level}`} en={`Level ${tier.level}`} />
                         </span>
                       </div>
 
@@ -536,10 +538,10 @@ export function AchievementsPage() {
                           {isEarned ? <Medal size={32} /> : <Lock size={24} />}
                         </div>
                         <h3 className="font-bold text-base text-[#1E293B]">
-                          {tier.titleVi}
+                          <BilingualText vi={tier.titleVi} en={tier.titleEn} />
                         </h3>
                         <p className="text-xs text-[#64748B] mt-0.5 font-medium">
-                          {tier.minXp} XP yêu cầu
+                          <BilingualText vi={`${tier.minXp} XP yêu cầu`} en={`${tier.minXp} XP required`} />
                         </p>
                       </div>
                     </div>
@@ -578,7 +580,7 @@ export function AchievementsPage() {
                   type="button"
                   onClick={closeModal}
                   className="absolute right-4 top-4 rounded-xl p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 !min-h-0 !border-0 !bg-transparent"
-                  aria-label="Đóng"
+                  aria-label={bilingualLabel("Đóng", "Close")}
                 >
                   <X size={20} />
                 </button>
@@ -614,7 +616,7 @@ export function AchievementsPage() {
                         {selectedReward.data.iconUrl ? (
                           <img
                             src={selectedReward.data.iconUrl}
-                            alt={selectedReward.data.name}
+                            alt={badgeName(selectedReward.data, lang)}
                             className="h-full w-full object-cover rounded-2xl"
                             onError={(e) => {
                               e.target.style.display = 'none';
@@ -628,43 +630,43 @@ export function AchievementsPage() {
                       </div>
                       <div>
                         <span className="inline-block rounded-md bg-orange-50 border border-orange-200 px-2 py-0.5 text-[10px] font-black uppercase text-[#EA580C]">
-                          Huy hiệu · Cấp {selectedReward.data.badgeLevel || 1}
+                          <BilingualText vi={`Huy hiệu · Cấp ${selectedReward.data.badgeLevel || 1}`} en={`Badge · Level ${selectedReward.data.badgeLevel || 1}`} />
                         </span>
                         <h3 className="text-xl font-black text-[#1E293B] mt-0.5">
-                          {selectedReward.data.name}
+                          {badgeName(selectedReward.data, lang)}
                         </h3>
                       </div>
                     </div>
 
                     <div className="space-y-3 rounded-2xl bg-stone-50 p-4 text-sm text-[#253044]">
                       <div>
-                        <strong className="block text-xs uppercase text-[#64748B] mb-0.5">Mô tả & Điều kiện</strong>
-                        <p className="text-sm leading-relaxed">{selectedReward.data.description}</p>
+                        <strong className="block text-xs uppercase text-[#64748B] mb-0.5"><BilingualText vi="Mô tả & Điều kiện" en="Description & Condition" /></strong>
+                        <p className="text-sm leading-relaxed">{badgeDescription(selectedReward.data, lang)}</p>
                       </div>
 
                       <div className="flex items-center justify-between border-t border-stone-200/60 pt-2.5">
-                        <span className="text-xs text-[#64748B]">Điểm thưởng XP:</span>
+                        <span className="text-xs text-[#64748B]"><BilingualText vi="Điểm thưởng XP:" en="XP reward:" /></span>
                         <span className="font-bold text-amber-600">+{selectedReward.data.xpReward || 0} XP</span>
                       </div>
 
                       <div className="flex items-center justify-between border-t border-stone-200/60 pt-2.5">
-                        <span className="text-xs text-[#64748B]">Trạng thái:</span>
+                        <span className="text-xs text-[#64748B]"><BilingualText vi="Trạng thái:" en="Status:" /></span>
                         {selectedReward.data.isUnlocked || selectedReward.data.unlocked ? (
                           <span className="inline-flex items-center gap-1 font-bold text-emerald-600">
-                            <CheckCircle2 size={14} /> Đã mở khóa
+                            <CheckCircle2 size={14} /> <BilingualText vi="Đã mở khóa" en="Earned" />
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 font-bold text-stone-500">
-                            <Lock size={13} /> Đang tiến hành ({selectedReward.data.currentProgress || 0}/{selectedReward.data.conditionValue || 1})
+                            <Lock size={13} /> <BilingualText vi="Đang tiến hành" en="In progress" /> ({selectedReward.data.currentProgress || 0}/{selectedReward.data.conditionValue || 1})
                           </span>
                         )}
                       </div>
 
                       {selectedReward.data.unlockedAt && (
                         <div className="flex items-center justify-between border-t border-stone-200/60 pt-2.5">
-                          <span className="text-xs text-[#64748B]">Thời gian nhận:</span>
+                          <span className="text-xs text-[#64748B]"><BilingualText vi="Thời gian nhận:" en="Earned on:" /></span>
                           <span className="text-xs font-semibold text-stone-600">
-                            {formatUnlockedDate(selectedReward.data.unlockedAt)}
+                            {formatUnlockedDate(selectedReward.data.unlockedAt, lang)}
                           </span>
                         </div>
                       )}
@@ -687,32 +689,32 @@ export function AchievementsPage() {
                       </div>
                       <div>
                         <span className="inline-block rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-black uppercase text-amber-700">
-                          Huy chương Hạng {selectedReward.data.tier}
+                          <BilingualText vi={`Huy chương Hạng ${selectedReward.data.tier}`} en={`${selectedReward.data.tierEn} tier medal`} />
                         </span>
                         <h3 className="text-xl font-black text-[#1E293B] mt-0.5">
-                          {selectedReward.data.titleVi}
+                          <BilingualText vi={selectedReward.data.titleVi} en={selectedReward.data.titleEn} />
                         </h3>
                       </div>
                     </div>
 
                     <div className="space-y-3 rounded-2xl bg-stone-50 p-4 text-sm text-[#253044]">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#64748B]">Cấp độ yêu cầu:</span>
-                        <span className="font-bold">Cấp {selectedReward.data.level}</span>
+                        <span className="text-xs text-[#64748B]"><BilingualText vi="Cấp độ yêu cầu:" en="Required level:" /></span>
+                        <span className="font-bold"><BilingualText vi={`Cấp ${selectedReward.data.level}`} en={`Level ${selectedReward.data.level}`} /></span>
                       </div>
                       <div className="flex items-center justify-between border-t border-stone-200/60 pt-2.5">
-                        <span className="text-xs text-[#64748B]">Mức XP tối thiểu:</span>
+                        <span className="text-xs text-[#64748B]"><BilingualText vi="Mức XP tối thiểu:" en="Minimum XP:" /></span>
                         <span className="font-bold text-amber-600">{selectedReward.data.minXp} XP</span>
                       </div>
                       <div className="flex items-center justify-between border-t border-stone-200/60 pt-2.5">
-                        <span className="text-xs text-[#64748B]">Trạng thái của bạn:</span>
+                        <span className="text-xs text-[#64748B]"><BilingualText vi="Trạng thái của bạn:" en="Your status:" /></span>
                         {userLevel >= selectedReward.data.level ? (
                           <span className="inline-flex items-center gap-1 font-bold text-emerald-600">
-                            <CheckCircle2 size={14} /> Đã đạt danh hiệu
+                            <CheckCircle2 size={14} /> <BilingualText vi="Đã đạt danh hiệu" en="Title earned" />
                           </span>
                         ) : (
                           <span className="font-bold text-stone-500">
-                            Cần thêm {Math.max(0, selectedReward.data.minXp - userXp)} XP
+                            <BilingualText vi={`Cần thêm ${Math.max(0, selectedReward.data.minXp - userXp)} XP`} en={`${Math.max(0, selectedReward.data.minXp - userXp)} XP to go`} />
                           </span>
                         )}
                       </div>

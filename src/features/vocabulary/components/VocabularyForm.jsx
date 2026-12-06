@@ -2,6 +2,7 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { useRef, useState } from 'react'
 import { vocabularyService } from '@/features/vocabulary/api/vocabularyService'
 import { Modal } from '@/shared/components/common/Modal'
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 export function VocabularyForm({ entry, initialValues, lessonId = null, lessons = [], lessonOptions, onSaved, onClose }) {
   useTextLanguage();
   const [pending, setPending] = useState(false)
@@ -28,9 +29,9 @@ export function VocabularyForm({ entry, initialValues, lessonId = null, lessons 
     <label><BilingualText>{"Phát âm"}</BilingualText><input name="pronunciation" defaultValue={values.pronunciation || ''} maxLength={200} disabled={pending} /></label>
     <label><BilingualText>{"Câu ví dụ"}</BilingualText><textarea name="exampleSentence" defaultValue={values.exampleSentence || ''} maxLength={2000} rows={2} lang="vi" disabled={pending} /></label>
     <label><BilingualText>{"Ghi chú"}</BilingualText><textarea name="note" defaultValue={values.note || ''} maxLength={2000} rows={2} disabled={pending} /></label>
-    {lessonId == null && <label><BilingualText>{"Bài học (không bắt buộc)"}</BilingualText><select name="lessonId" defaultValue={entry?.lessonId || ''} disabled={pending}><option value="">{bilingualLabel("Từ vựng cá nhân")}</option>
+    {lessonId == null && <label><BilingualText>{"Bài học (không bắt buộc)"}</BilingualText><HolaNativeSelect name="lessonId" defaultValue={entry?.lessonId || ''} disabled={pending}><option value="">{bilingualLabel("Từ vựng cá nhân")}</option>
       {entry?.lessonId && !lessons.some(l => l.id === entry.lessonId) && <option value={entry.lessonId}>{entry.lessonTitle}</option>}
-      {lessons.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>}
+      {lessons.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}</HolaNativeSelect></label>}
     {lessonId == null && lessonOptions?.loading && <p className="muted" role="status"><BilingualText>{"Đang tải danh sách bài học…"}</BilingualText></p>}
     {lessonId == null && lessonOptions?.error && <p role="alert"><BilingualText>{"Không thể tải danh sách bài học."}</BilingualText><button type="button" className="secondary" disabled={pending} onClick={lessonOptions.reload}><BilingualText>{"Thử lại"}</BilingualText></button></p>}
     {error && <p role="alert"><BilingualText>{error}</BilingualText></p>}<div className="actions"><button type="button" className="secondary" onClick={onClose} disabled={pending}><BilingualText>{"Hủy"}</BilingualText></button><button disabled={pending}><BilingualText>{pending ? 'Đang lưu…' : 'Lưu từ vựng'}</BilingualText></button></div>

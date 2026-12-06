@@ -578,7 +578,7 @@
   font-weight: 700;
 }
 
-.guest-trial__scenario .hola-select-option {
+.guest-trial__dropdown .hola-select-option {
   min-height: 42px;
 }
 
@@ -589,12 +589,6 @@
   }
   .guest-trial__scenario .hola-select-trigger {
     min-width: 0;
-  }
-  .guest-trial__scenario .hola-select-dropdown {
-    left: 0;
-    right: 0 !important;
-    min-width: 0 !important;
-    width: auto !important;
   }
 }
 

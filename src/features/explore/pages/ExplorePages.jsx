@@ -17,6 +17,7 @@ import { learningPathService } from '@/features/learning/learning-path/api/learn
 import { ROUTES } from '@/constants/routes';
 import '@/features/explore/components/destinations.css';
 import { Search, X, ArrowLeft } from 'lucide-react';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const emptyFilters = { keyword: '', region: '', level: '', topic: '' };
@@ -103,17 +104,17 @@ export function ExploreVietnamPage() {
           <label className="text-xs font-bold text-[#64748B]" htmlFor="explore-level">
             <BilingualText vi="Trình độ phù hợp:" en="Suitable level:" />
           </label>
-          <select
+          <HolaNativeSelect fullWidth={false}
             id="explore-level"
             value={query.level}
             onChange={event => setQuery(current => ({ ...current, level: event.target.value }))}
-            className="min-h-9 rounded-xl border border-[#E8E5DF] bg-[#FFF7E8] px-3 text-xs font-bold text-[#253044] outline-hidden focus:border-[#EA580C]"
+            aria-label={isVi ? 'Trình độ phù hợp' : 'Suitable level'}
           >
             <option value="">{isVi ? 'Tất cả trình độ' : 'All levels'}</option>
             {CEFR_LEVELS.map(level => (
               <option key={level} value={level}>{level}{level === personalizedLevel ? (isVi ? ' · của bạn' : ' · yours') : ''}</option>
             ))}
-          </select>
+          </HolaNativeSelect>
           {personalizedLevel && query.level === personalizedLevel && (
             <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
               <BilingualText vi={`Đang ưu tiên nội dung ${personalizedLevel}`} en={`Prioritizing ${personalizedLevel} content`} />
