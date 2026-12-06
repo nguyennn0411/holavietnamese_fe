@@ -185,7 +185,7 @@ export function ProfilePage() {
               <span className="text-[11px] opacity-75">→</span>
             </Link>
           </div>
-          <button type="button" className="profile-upload-link" onClick={() => avatarInputRef.current?.click()} disabled={avatarState.uploading}><Upload size={14}/><BilingualText>{avatarState.uploading ? 'Đang tải ảnh lên…' : 'Đổi ảnh đại diện'}</BilingualText></button>
+          <button type="button" className="profile-upload-link" onClick={() => avatarInputRef.current?.click()} disabled={avatarState.uploading}><Upload size={14}/>{avatarState.uploading ? <BilingualText vi="Đang tải ảnh lên…" en="Uploading photo…" /> : <BilingualText vi="Đổi ảnh đại diện" en="Change photo" />}</button>
           <small><BilingualText>{"JPEG, PNG hoặc WebP · tối đa 5MB"}</BilingualText></small>
           {avatarState.error && <span className="profile-avatar-error" role="alert"><BilingualText>{avatarState.error}</BilingualText></span>}
         </div>
@@ -308,17 +308,18 @@ export function ProfilePage() {
             />
           </label>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-bold text-[#1E293B]"><BilingualText vi="Mục tiêu học tập" en="Learning Goal" /></span>
+          <label>
+            <span><BilingualText vi="Mục tiêu học tập" en="Learning Goal" /></span>
             <HolaSelect
               value={form.learningGoal || 'travel'}
               onChange={(val) => setForm({ ...form, learningGoal: val })}
               options={learningGoalOptions}
               fullWidth
               align="left"
+              className="account-form-select"
               ariaLabel={bilingualLabel("Mục tiêu học tập", "Learning Goal")}
             />
-          </div>
+          </label>
 
           <button
             type="submit"

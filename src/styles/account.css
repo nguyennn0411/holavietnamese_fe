@@ -717,6 +717,10 @@
 .profile-avatar-input { position:absolute!important; width:1px!important; height:1px!important; min-height:0!important; padding:0!important; opacity:0; pointer-events:none; }
 .profile-avatar-action { position:absolute; z-index:2; right:-5px; bottom:-3px; display:grid; place-items:center; width:34px; min-height:34px; padding:0; border:3px solid var(--color-surface); border-radius:50%; background:var(--color-red); color:white; box-shadow:0 7px 18px rgba(67,25,20,.22); }
 .profile-avatar-action:hover:not(:disabled) { background:var(--color-red-hover); transform:translateY(-1px); }
+/* Keep the camera badge a small circle: global button styles otherwise stretch it into a square. */
+.profile-avatar .profile-avatar-action { width:34px!important; height:34px!important; min-width:34px!important; min-height:34px!important; padding:0!important; border-radius:50%!important; border:3px solid #FFFFFF!important; background:var(--primary-orange, #F97316)!important; color:#FFFFFF!important; box-shadow:0 4px 12px rgba(249,115,22,.3)!important; }
+.profile-avatar .profile-avatar-action:hover:not(:disabled) { background:var(--orange-hover, #C2410C)!important; }
+.profile-avatar .profile-avatar-action svg { width:16px; height:16px; }
 .profile-avatar-spinner { animation:loading-spin .75s linear infinite; }
 .profile-identity { min-width:0; }
 .profile-upload-link { display:inline-flex; align-items:center; gap:6px; min-height:30px; margin-top:9px; padding:5px 10px; border:1px solid var(--acc-border); border-radius:8px; background:var(--color-surface); color:var(--color-red); font-size:11px; }
@@ -1023,6 +1027,23 @@
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(159, 45, 32, 0.2);
   transition: all 0.18s ease;
+}
+
+/* Learning goal dropdown: same size and border as the text inputs beside it */
+.account-form .account-form-select .hola-select-trigger {
+  grid-column: auto;
+  height: 46px !important;
+  min-height: 46px !important;
+  padding: 0 16px !important;
+  border: 1px solid var(--acc-border) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+}
+.account-form .account-form-select .hola-select-trigger-label { font-size: 14px; font-weight: 600; }
+.account-form .account-form-select .hola-select-trigger.is-open {
+  border-color: var(--acc-red) !important;
+  box-shadow: 0 0 0 3px rgba(159, 45, 32, 0.1) !important;
 }
 
 .account-form button:hover:not(:disabled) {
