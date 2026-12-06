@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { AlertCircle, Archive, Check, Clock, Eye, Layers, Pencil, Play, RotateCcw, Send, ShieldCheck, Trash2 } from 'lucide-react';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const TOPIC_MAP = {
   dining: { vi: 'Ẩm thực & Quán xá', en: 'Dining & Street Food' },
@@ -452,7 +453,7 @@ export function AiScenariosManagementPage() {
             onChange={e => setSearch(e.target.value)}
           />
 
-          <select value={topicFilter} onChange={e => setTopicFilter(e.target.value)}>
+          <HolaNativeSelect fullWidth={false} value={topicFilter} onChange={e => setTopicFilter(e.target.value)}>
             <option value="all">{label('Tất cả chủ đề', 'All topics')}</option>
             <option value="dining">{label('Ẩm thực & Quán xá', 'Dining & Street Food')}</option>
             <option value="shopping">{label('Mua sắm & Mặc cả', 'Shopping & Bargaining')}</option>
@@ -460,25 +461,25 @@ export function AiScenariosManagementPage() {
             <option value="hospitality">{label('Khách sạn & Nghỉ dưỡng', 'Hotels & Hospitality')}</option>
             <option value="social">{label('Gia đình & Bạn bè', 'Family & Social')}</option>
             <option value="work">{label('Giao tiếp công sở', 'Workplace Communication')}</option>
-          </select>
+          </HolaNativeSelect>
 
-          <select value={levelFilter} onChange={e => setLevelFilter(e.target.value)}>
+          <HolaNativeSelect fullWidth={false} value={levelFilter} onChange={e => setLevelFilter(e.target.value)}>
             <option value="all">{label('Tất cả trình độ', 'All levels')}</option>
             <option value="A1">{label('A1 - Sơ cấp 1', 'A1 - Beginner 1')}</option>
             <option value="A2">{label('A2 - Sơ cấp 2', 'A2 - Elementary 2')}</option>
             <option value="B1">{label('B1 - Trung cấp 1', 'B1 - Intermediate 1')}</option>
             <option value="B2">{label('B2 - Trung cấp 2', 'B2 - Upper Intermediate 2')}</option>
             <option value="C1">{label('C1 - Nâng cao', 'C1 - Advanced')}</option>
-          </select>
+          </HolaNativeSelect>
 
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+          <HolaNativeSelect fullWidth={false} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="all">{label('Tất cả trạng thái', 'All statuses')}</option>
             <option value="REVIEW">{label('Chờ Admin duyệt (REVIEW)', 'Pending Review (REVIEW)')}</option>
             <option value="DRAFT">{label('Bản nháp (DRAFT)', 'Draft (DRAFT)')}</option>
             <option value="REJECTED">{label('Cần chỉnh sửa (REJECTED)', 'Needs Revision (REJECTED)')}</option>
             <option value="ACTIVE">{label('Đã xuất bản (ACTIVE)', 'Published (ACTIVE)')}</option>
             <option value="ARCHIVED">{label('Lưu trữ (ARCHIVED)', 'Archived (ARCHIVED)')}</option>
-          </select>
+          </HolaNativeSelect>
 
           {(search || topicFilter !== 'all' || levelFilter !== 'all' || statusFilter !== 'all') && (
             <button

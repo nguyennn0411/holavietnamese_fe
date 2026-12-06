@@ -1731,6 +1731,38 @@ button.settings-pill-btn.primary:hover:not(:disabled) {
   text-overflow: ellipsis;
 }
 
+/* AdminFilterSelect options: same hover as HolaSelect */
+.admin-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.admin-select-option:hover,
+.admin-select-option:focus-visible {
+  background: #FFF7ED;
+  color: #EA580C;
+}
+.admin-select-option.is-selected {
+  background: #FFEDD5;
+  color: #C2410C;
+  font-weight: 700;
+}
+
+/* Native <select> replacements (HolaNativeSelect) in admin/content pages */
+.hola-native-select:not(.w-full) { min-width: 180px; }
+.hola-native-select:not(.w-full) .hola-select-trigger { min-width: 180px; }
+label > .hola-native-select { margin-top: 6px; }
+
 .hola-select-chevron {
   flex-shrink: 0;
 }
@@ -1776,8 +1808,13 @@ button.settings-pill-btn.primary:hover:not(:disabled) {
   background: #FFF7ED;
 }
 
+.hola-select-option:not(.is-selected):hover .hola-select-option-label,
+.hola-select-option:not(.is-selected):focus-visible .hola-select-option-label {
+  color: #EA580C;
+}
+
 .hola-select-option.is-selected {
-  background: #FFF7ED;
+  background: #FFEDD5;
 }
 
 .hola-select-option-main {

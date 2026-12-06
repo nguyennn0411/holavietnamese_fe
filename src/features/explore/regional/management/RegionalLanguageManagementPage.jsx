@@ -32,6 +32,7 @@ import {
   RotateCcw as RestoreIcon,
   Send,
 } from 'lucide-react';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const REGIONAL_STATUS_DOTS = {
   DRAFT: '#F59E0B',
@@ -688,7 +689,7 @@ function RegionalEditor({ entry, masters, onClose, onSaved }) {
         <fieldset disabled={pending}>
           <label>
             <BilingualText>{"Từ vựng chuẩn *"}</BilingualText>
-            <select
+            <HolaNativeSelect
               required
               value={draft.vocabularyId}
               disabled={masters.loading || !!masters.error}
@@ -700,18 +701,18 @@ function RegionalEditor({ entry, masters, onClose, onSaved }) {
                   {master.word} · {label(master.partOfSpeech)} · {label(master.status)}
                 </option>
               ))}
-            </select>
+            </HolaNativeSelect>
           </label>
           <label>
             <BilingualText>{"Vùng sử dụng *"}</BilingualText>
-            <select required value={draft.region} onChange={(event) => change('region', event.target.value)}>
+            <HolaNativeSelect required value={draft.region} onChange={(event) => change('region', event.target.value)}>
               <option value="">{label("Chọn vùng miền", "Select region")}</option>
               {REGIONAL_REGIONS.map((item) => (
                 <option key={item.value} value={item.value}>
                   {label(item)}
                 </option>
               ))}
-            </select>
+            </HolaNativeSelect>
           </label>
           <label>
             <BilingualText>{"Biến thể *"}</BilingualText>

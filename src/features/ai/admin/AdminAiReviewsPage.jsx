@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { Lock, FlaskConical } from 'lucide-react';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 export function AdminAiReviewsPage() {
   const lang = useTextLanguage();
@@ -234,11 +235,11 @@ Câu trả lời của AI tạo ra:
             </div>
             <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: 'var(--color-forest)' }}><BilingualText>{"Kiểm tra trực tiếp phản hồi của mô hình với phiên bản hướng dẫn hệ thống hiện hành trước khi xuất bản rộng rãi."}</BilingualText></p>
 
-            <label><BilingualText>{"Chọn kịch bản kiểm thử:"}</BilingualText><select value={testScenarioId} onChange={e => setTestScenarioId(e.target.value)}>
+            <label><BilingualText>{"Chọn kịch bản kiểm thử:"}</BilingualText><HolaNativeSelect value={testScenarioId} onChange={e => setTestScenarioId(e.target.value)}>
                 <option value="goi-mon-pho-ha-noi">{vietnameseLabel("Gọi món tại quán Phở gia truyền Hà Nội")}</option>
                 <option value="tra-gia-cho-ben-thanh">{vietnameseLabel("Trả giá quà lưu niệm tại Chợ Bến Thành")}</option>
                 <option value="bat-xe-om-cong-nghe">{vietnameseLabel("Đón xe ôm công nghệ & Chỉ đường")}</option>
-              </select>
+              </HolaNativeSelect>
             </label>
 
             <label style={{ marginTop: '12px' }}><BilingualText>{"Prompt câu nói thử nghiệm của học viên:"}</BilingualText><textarea
