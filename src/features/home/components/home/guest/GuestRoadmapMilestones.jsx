@@ -51,7 +51,7 @@ export function GuestRoadmapMilestones() {
                   node.status === 'completed'
                     ? 'bg-emerald-700 text-white'
                     : node.status === 'current'
-                    ? 'bg-[#EA580C] text-white shadow-[0_4px_0_#C2410C]'
+                    ? 'bg-[#F97316] text-white shadow-[0_4px_0_#C2410C]'
                     : 'bg-stone-200 text-stone-500'
                 }`}
               >
@@ -95,7 +95,7 @@ export function GuestRoadmapMilestones() {
         <div className="pt-8 text-center">
           <Link
             to="/welcome"
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-black text-xs shadow-[0_4px_0_#C2410C] active:translate-y-1 active:shadow-none transition-all"
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-[#F97316] hover:bg-[#C2410C] text-white font-black text-xs shadow-[0_4px_0_#C2410C] active:translate-y-1 active:shadow-none transition-all"
           >
             <span>{t('roadmap.action')}</span>
           </Link>

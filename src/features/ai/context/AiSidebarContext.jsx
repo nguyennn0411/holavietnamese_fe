@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { isActiveTestFresh, isTestRoute, readActiveTest } from '@/features/learning/shared/utils/activeTest';
 
 const AiSidebarContext = createContext(null);
 
@@ -61,10 +62,41 @@ export function AiSidebarProvider({ children, isSidebarCollapsed, setIsSidebarCo
   // Initial prompt queued from another page (e.g. Lesson "Ask AI")
   const [pendingPrompt, setPendingPrompt] = useState(null);
 
-  // Safety: never show sidebar during quizzes or on the full standalone /ai-tutor page
-  const isQuizRoute = location.pathname.startsWith('/quizzes/') || location.pathname.startsWith('/quiz-attempts/');
+  // Set by the learning-path final assessment while its questions are open.
+  const [isAssessmentActive, setAssessmentActive] = useState(false);
+
+  // Safety: never show Hola AI during tests or on the full standalone /ai-tutor page
+  // Test routes: /quizzes/:id, /quiz-attempts/:id and their /courses/:courseId(/lessons/:lessonId) variants,
+  // trial quizzes and the placement test (result pages stay allowed). See isTestRoute().
+  const isQuizRoute = isTestRoute(location.pathname);
   const isStandaloneAiTutor = location.pathname === '/ai-tutor';
-  const isEligible = !isQuizRoute && !isStandaloneAiTutor;
+
+  // A quiz started in another tab of this browser also hides Hola AI here (the server blocks it anyway).
+  const [isTestOpenElsewhere, setTestOpenElsewhere] = useState(() => isActiveTestFresh(readActiveTest()));
+  useEffect(() => {
+    const refresh = () => setTestOpenElsewhere(isActiveTestFresh(readActiveTest()));
+    refresh();
+    const timer = setInterval(refresh, 3000);
+    window.addEventListener('storage', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [location.pathname]);
+
+  const isTestActive = isQuizRoute || isAssessmentActive || isTestOpenElsewhere;
+  const isEligible = !isTestActive && !isStandaloneAiTutor;
+
+  // Entering a test closes the chat for good, so it does not pop back open afterwards.
+  useEffect(() => {
+    if (!isTestActive) return;
+    setIsOpenState(false);
+    try {
+      localStorage.setItem(STORAGE_OPEN_KEY, 'false');
+    } catch {
+      // Ignore
+    }
+  }, [isTestActive]);
 
   const setWidth = useCallback((newWidth) => {
     const minW = getMinAllowedWidth();
@@ -133,6 +165,8 @@ export function AiSidebarProvider({ children, isSidebarCollapsed, setIsSidebarCo
     isOpen: isOpen && isEligible,
     rawIsOpen: isOpen,
     isEligible,
+    isTestActive,
+    setAssessmentActive,
     width,
     setWidth,
     learningContext,
@@ -145,6 +179,7 @@ export function AiSidebarProvider({ children, isSidebarCollapsed, setIsSidebarCo
   }), [
     isOpen,
     isEligible,
+    isTestActive,
     width,
     setWidth,
     learningContext,
@@ -168,6 +203,8 @@ export function useAiSidebar() {
     return {
       isOpen: false,
       isEligible: false,
+      isTestActive: false,
+      setAssessmentActive: () => {},
       width: 345,
       setWidth: () => {},
       learningContext: null,

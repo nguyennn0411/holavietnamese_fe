@@ -115,7 +115,7 @@ function TrialBreadcrumb() {
   </nav>;
 }
 
-export function GuestTopbar({ isHome = false, onOpenMenu }) {
+export function GuestTopbar({ onOpenMenu }) {
   const { t } = useTranslation('navigation');
   const location = useLocation();
   const guestItems = useGuestItems();
@@ -128,21 +128,9 @@ export function GuestTopbar({ isHome = false, onOpenMenu }) {
 
   return <header className="guest-topbar">
     <button type="button" className="guest-topbar__menu" onClick={onOpenMenu} aria-label={t('guestOpenNavigation')}><Menu /></button>
-    {isHome ? (
-      <div className="guest-topbar__home-brand"><Brand compact /></div>
-    ) : (
-      <div className="guest-topbar__title"><small>HolaVietnamese</small>
-        {isTrialPath ? <TrialBreadcrumb /> : <strong>{title}</strong>}
-      </div>
-    )}
-    {isHome && (
-      <nav className="guest-topbar__home-nav" aria-label={t('guestNavigation')}>
-        <Link to="/#learning-path">{t('guestRoadmap')}</Link>
-        <Link to="/#trial-courses">{t('guestSampleCourses')}</Link>
-        <Link to="/#features">{t('practice', { defaultValue: 'Luyện tập' })}</Link>
-        <Link to="/#culture">{t('culture', { defaultValue: 'Khám phá Việt Nam' })}</Link>
-      </nav>
-    )}
+    <div className="guest-topbar__title"><small>HolaVietnamese</small>
+      {isTrialPath ? <TrialBreadcrumb /> : <strong>{title}</strong>}
+    </div>
     <div className="guest-topbar__actions">
       <LanguageSwitcher compact />
       <Link to="/login" className="guest-topbar__signin">{t('signIn')}</Link>

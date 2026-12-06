@@ -71,6 +71,18 @@ axiosClient.interceptors.response.use(
     const originalRequest = error.config;
     const isPublic = PUBLIC_API_PREFIXES.some(prefix => originalRequest?.url?.startsWith(prefix));
 
+    // A request sent with a token that is no longer the current one (the user logged out or
+    // switched account meanwhile) must not refresh, clear storage or redirect to the login page:
+    // that used to remember the old page as ?from= and send the next account there.
+    const authHeader = originalRequest?.headers?.Authorization || originalRequest?.headers?.authorization;
+    const sentToken = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\s+/i, '') : null;
+    if (status === 401 && sentToken && sentToken !== localStorage.getItem('token')) {
+      const staleError = new Error(responseBody?.message || 'Phiên đăng nhập đã thay đổi.');
+      staleError.status = status;
+      staleError.code = responseBody?.code;
+      return Promise.reject(staleError);
+    }
+
     // Access tokens may expire while the user is studying. Try the existing
     // refresh endpoint once before forcing a logout. Without this, AI calls
     // immediately became 401 even though the session could be refreshed.

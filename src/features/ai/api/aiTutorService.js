@@ -1,4 +1,5 @@
 import axiosClient from '../../../shared/api/axiosClient.js';
+import { isAiTestBlockedError } from '../utils/aiTestBlock.js';
 
 // AI Tutor Service supporting 7 modes:
 // Tutor, Grammar, Translation, Conversation, Culture Guide, Travel, Regional Vietnamese
@@ -1119,6 +1120,8 @@ export const aiTutorService = {
           };
         }
       } catch (apiErr) {
+        // The learner is in a test (or asked a test question): never replace this with a local answer.
+        if (isAiTestBlockedError(apiErr)) throw apiErr;
         backendError = apiErr;
         console.warn('[Hola AI] Backend AI request failed:', {
           status: apiErr.status,

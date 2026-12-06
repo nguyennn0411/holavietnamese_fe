@@ -11,6 +11,13 @@ import { GuestMobileDrawer, GuestSidebar, GuestTopbar } from '@/features/home/co
 import { AiSidebarProvider, useAiSidebar } from '@/features/ai/context/AiSidebarContext';
 import { CourseraAiSidebar } from '@/features/ai/components/ai/CourseraAiSidebar';
 import {
+  clearActiveTest,
+  forfeitRecordedTest,
+  isActiveTestFresh,
+  isActiveTestRoute,
+  readActiveTest,
+} from '@/features/learning/shared/utils/activeTest';
+import {
   extractLearningPathLevel,
   normalizeCefrLevel,
   USER_LEVEL_CHANGED_EVENT,
@@ -50,7 +57,7 @@ function MainLayoutShell({
 
   return (
     <div
-      className={`layout-shell ${isAuthenticated ? 'learner-app' : 'guest-app'} ${isGuestHome ? 'is-guest-home' : ''} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''} ${isAiOpen ? 'has-ai-sidebar' : ''}`}
+      className={`layout-shell ${isAuthenticated ? 'learner-app' : 'guest-app'} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''} ${isAiOpen ? 'has-ai-sidebar' : ''}`}
       style={{
         '--ai-sidebar-width': `${aiWidth}px`,
         '--layout-topbar-height': `${topbarHeight}px`,
@@ -62,7 +69,7 @@ function MainLayoutShell({
         <LearnerSidebar collapsed={isSidebarCollapsed} onToggle={toggleSidebar} />
       ) : (
         <>
-          {!isGuestHome && <GuestSidebar collapsed={isSidebarCollapsed} onToggle={toggleSidebar} />}
+          <GuestSidebar collapsed={isSidebarCollapsed} onToggle={toggleSidebar} />
           <GuestMobileDrawer open={guestDrawerOpen} onClose={closeGuestDrawer} />
         </>
       )}
@@ -70,7 +77,7 @@ function MainLayoutShell({
         {isAuthenticated ? (
           <LearnerTopbar user={user} stats={learnerStats} onLogout={logout} />
         ) : (
-          <GuestTopbar isHome={isGuestHome} onOpenMenu={() => setGuestDrawerOpen(true)} />
+          <GuestTopbar onOpenMenu={() => setGuestDrawerOpen(true)} />
         )}
         <main
           className={`layout-main ${isGuestHome ? 'layout-main--full' : ''} ${isAuthenticated ? 'learner-app__main' : 'guest-app__main'}`}
@@ -200,6 +207,23 @@ export function MainLayout() {
       return next;
     });
   }, []);
+
+  // A test left without submitting (tab closed, URL changed…) is closed as a 0% attempt once no
+  // open page keeps its heartbeat alive. Reloading the test page itself keeps the attempt.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const closeAbandonedTest = () => {
+      const record = readActiveTest();
+      if (!record || isActiveTestRoute(record, window.location.pathname) || isActiveTestFresh(record)) return;
+      clearActiveTest(record.kind, record.id);
+      forfeitRecordedTest(record).catch((error) => {
+        console.warn('[Test guard] Could not close the abandoned test:', error?.message || error);
+      });
+    };
+    closeAbandonedTest();
+    const timer = setInterval(closeAbandonedTest, 5000);
+    return () => clearInterval(timer);
+  }, [isAuthenticated, location.pathname]);
 
   const closeGuestDrawer = useCallback(() => setGuestDrawerOpen(false), []);
 

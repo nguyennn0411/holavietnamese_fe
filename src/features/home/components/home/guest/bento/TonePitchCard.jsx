@@ -26,7 +26,7 @@ export function TonePitchCard() {
   return (
     <motion.div
       whileHover={{ y: -3 }}
-      className="w-full bg-white/92 backdrop-blur-xs border border-[#E8E5DF]/70 rounded-3xl p-6 sm:p-8 shadow-[0_8px_30px_rgb(67,25,20,0.04)] flex flex-col justify-between space-y-6 text-left"
+      className="w-full h-full bg-white/92 backdrop-blur-xs border border-[#E8E5DF]/70 rounded-3xl p-6 sm:p-8 shadow-[0_8px_30px_rgb(67,25,20,0.04)] flex flex-col justify-between space-y-6 text-left"
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between">

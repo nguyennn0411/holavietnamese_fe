@@ -23,6 +23,7 @@ import { useAuth } from '@/features/auth/context/AuthContext';
 import { useAiSidebar } from '@/features/ai/context/AiSidebarContext';
 import { aiTutorService } from '@/features/ai/api/aiTutorService';
 import aiCourseCoachService from '@/features/ai/api/aiCourseCoachService';
+import { isAiTestBlockedError } from '@/features/ai/utils/aiTestBlock';
 import ngheIdleMascot from '@/assets/mascot/nghe-idle.webp';
 import { TutorMascotAvatar } from '@/shared/components/mascot';
 
@@ -575,14 +576,18 @@ Pick a suggested question below or ask me anything!`,
         setSession(result.updatedSession);
       }
     } catch (error) {
-      console.warn('AI call error, generating contextual fallback:', error);
-      const fallback = generateLocalCoachAnswer(
-        messageText,
-        learningContext?.lessonTitle,
-        learningContext?.lessonContent,
-        'ask',
-        !isVi
-      );
+      // Test guard: show the server's explanation instead of inventing an offline answer.
+      const blockedByTest = isAiTestBlockedError(error);
+      if (!blockedByTest) console.warn('AI call error, generating contextual fallback:', error);
+      const fallback = blockedByTest
+        ? error.message
+        : generateLocalCoachAnswer(
+          messageText,
+          learningContext?.lessonTitle,
+          learningContext?.lessonContent,
+          'ask',
+          !isVi
+        );
 
       setSession((current) => ({
         ...current,

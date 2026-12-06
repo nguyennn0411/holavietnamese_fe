@@ -1,7 +1,7 @@
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { contentService } from '@/features/learning/api/contentService';
@@ -12,6 +12,23 @@ import { QuestionInput } from '@/features/learning/shared/components/QuestionInp
 import { answerLabel, answerPresent } from '@/features/learning/shared/utils/answerUtils';
 import { Modal } from '@/shared/components/common/Modal';
 import { Award, Clock, RotateCcw, BookOpen, CheckCircle2, ArrowRight, ArrowLeft, Check, AlertCircle, Play } from 'lucide-react';
+import {
+  ACTIVE_TEST_HEARTBEAT_MS,
+  clearActiveTest,
+  isActiveTestRoute,
+  markActiveTest,
+} from '@/features/learning/shared/utils/activeTest';
+
+// Attempts currently on screen; lets the unmount check ignore React StrictMode's remount.
+const liveAttemptIds = new Set();
+
+function quizResultUrl(attemptId, courseId, lessonId) {
+  return courseId && lessonId
+    ? `/courses/${courseId}/lessons/${lessonId}/quiz-attempts/${attemptId}/result`
+    : courseId
+    ? `/courses/${courseId}/quiz-attempts/${attemptId}/result`
+    : `/quiz-attempts/${attemptId}/result`;
+}
 
 /**
  * =========================================================================
@@ -313,8 +330,50 @@ function Attempt({ attempt, courseId, lessonId }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
-  const [restartConfirm, setRestartConfirm] = useState(false);
   const [remaining, setRemaining] = useState(null);
+  // Set once the attempt was submitted, restarted or left on purpose.
+  const closedRef = useRef(false);
+
+  // Heartbeat: tells the layout this attempt is still open in a tab (F5 keeps the attempt).
+  useEffect(() => {
+    const beat = () => {
+      if (!closedRef.current) markActiveTest('quiz', attempt.id);
+    };
+    beat();
+    const timer = setInterval(beat, ACTIVE_TEST_HEARTBEAT_MS);
+    return () => clearInterval(timer);
+  }, [attempt.id]);
+
+  // Leaving the attempt page inside the app counts as one 0% attempt.
+  useEffect(() => {
+    const attemptId = attempt.id;
+    liveAttemptIds.add(attemptId);
+    return () => {
+      liveAttemptIds.delete(attemptId);
+      setTimeout(() => {
+        if (closedRef.current || liveAttemptIds.has(attemptId)) return;
+        const record = { kind: 'quiz', id: String(attemptId) };
+        // Redirects to the canonical URL of the same attempt are not an exit.
+        if (isActiveTestRoute(record, window.location.pathname)) return;
+        closedRef.current = true;
+        clearActiveTest('quiz', attemptId);
+        contentService.forfeitAttempt(attemptId).catch((err) => {
+          console.warn('[Quiz] Could not close the attempt that was left:', err?.message || err);
+        });
+      }, 0);
+    };
+  }, [attempt.id]);
+
+  // Warn before closing or reloading the tab in the middle of the attempt.
+  useEffect(() => {
+    const warn = (event) => {
+      if (closedRef.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
 
   // Timer countdown
   useEffect(() => {
@@ -378,38 +437,14 @@ function Attempt({ attempt, courseId, lessonId }) {
     try {
       if (!expired) await saveCurrent();
       const result = await contentService.submit(attempt.id);
+      closedRef.current = true;
+      clearActiveTest('quiz', attempt.id);
       const cId = courseId || result.courseId || attempt.courseId;
       const lId = lessonId || result.lessonId || attempt.lessonId;
-      const resultUrl = cId && lId
-        ? `/courses/${cId}/lessons/${lId}/quiz-attempts/${result.id}/result`
-        : cId
-        ? `/courses/${cId}/quiz-attempts/${result.id}/result`
-        : `/quiz-attempts/${result.id}/result`;
-      navigate(resultUrl);
+      navigate(quizResultUrl(result.id, cId, lId));
     } catch (err) {
       setError(err.message);
       setConfirm(false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function restart() {
-    setBusy(true);
-    setError('');
-    try {
-      const newAttempt = await contentService.restartAttempt(attempt.id);
-      const cId = courseId || newAttempt.courseId || attempt.courseId;
-      const lId = lessonId || newAttempt.lessonId || attempt.lessonId;
-      const attemptUrl = cId && lId
-        ? `/courses/${cId}/lesson/${lId}/quiz-attempts/${newAttempt.id}`
-        : cId
-        ? `/courses/${cId}/quiz-attempts/${newAttempt.id}`
-        : `/quiz-attempts/${newAttempt.id}`;
-      navigate(attemptUrl, { replace: true });
-    } catch (err) {
-      setError(err.message);
-      setRestartConfirm(false);
     } finally {
       setBusy(false);
     }
@@ -459,26 +494,6 @@ function Attempt({ attempt, courseId, lessonId }) {
               </span>
             </div>
           )}
-
-          <button
-            type="button"
-            onClick={() => setRestartConfirm(true)}
-            disabled={busy}
-            className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs border border-stone-200 shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
-            title={bilingualLabel("Hủy bài làm này và bắt đầu lại từ đầu", "Discard and start over")}
-          >
-            <RotateCcw size={13} />
-            <span className="hidden sm:inline"><BilingualText vi="Làm lại từ đầu" en="Start Over" /></span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setConfirm(true)}
-            disabled={busy}
-            className="px-3.5 py-1.5 rounded-xl bg-[#F97316] hover:bg-[#C2410C] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
-          >
-            <BilingualText vi="Nộp bài" en="Submit" />
-          </button>
         </div>
       </header>
 
@@ -693,40 +708,6 @@ function Attempt({ attempt, courseId, lessonId }) {
         </Modal>
       )}
 
-      {/* Restart Confirmation Modal */}
-      {restartConfirm && (
-        <Modal title={bilingualLabel("Làm lại bài từ đầu?", "Start over from scratch?")} busy={busy} onClose={() => setRestartConfirm(false)}>
-          <div className="space-y-4 py-2">
-            <p className="text-xs sm:text-sm text-[#253044] m-0 leading-relaxed">
-              <BilingualText
-                vi="Hành động này sẽ hủy bài làm hiện tại cùng tất cả câu trả lời bạn đã chọn, và mở một bài làm hoàn toàn mới. Bạn có chắc chắn muốn làm lại?"
-                en="This will discard your current attempt and all saved answers, and start a completely new session. Are you sure you want to start over?"
-              />
-            </p>
-            <div className="actions flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                className="button secondary px-4 py-2 rounded-xl text-xs font-bold text-[#253044] bg-stone-100 hover:bg-stone-200 border border-stone-300 cursor-pointer"
-                disabled={busy}
-                onClick={() => setRestartConfirm(false)}
-              >
-                <BilingualText vi="Giữ bài làm" en="Keep current attempt" />
-              </button>
-              <button
-                type="button"
-                className="button px-5 py-2 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 shadow-sm cursor-pointer"
-                disabled={busy}
-                onClick={restart}
-              >
-                <BilingualText
-                  vi={busy ? 'Đang tạo mới…' : 'Làm lại từ đầu'}
-                  en={busy ? 'Creating new…' : 'Start over'}
-                />
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
     </section>
   );
 }

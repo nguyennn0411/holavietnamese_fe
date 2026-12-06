@@ -3,8 +3,9 @@
   --guest-muted: #5d5b50;
   --guest-paper: #fffdf8;
   --guest-line: #e5d9c8;
-  --guest-accent: #9b3127;
-  --guest-accent-hover: #782218;
+  /* Same orange as the rest of the app (design-system.css). */
+  --guest-accent: var(--primary-orange, #F97316);
+  --guest-accent-hover: var(--orange-hover, #C2410C);
   --guest-green: #245a43;
   color: var(--guest-ink);
   background: var(--guest-paper);
@@ -114,22 +115,24 @@
 }
 
 .guest-home .guest-home__button--outline {
-  border-color: #b99783;
+  border-color: #FED7AA;
   color: var(--guest-accent-hover);
-  background: transparent;
+  background: #fff;
 }
 
 .guest-home .guest-home__button--outline:hover {
-  background: #fff7ec;
+  border-color: var(--guest-accent);
+  background: var(--bg-peach, #FFF0DC);
 }
 
+/* Call-to-action on the dark panel: the regular orange primary button. */
 .guest-home .guest-home__button--light {
-  color: #1e4938;
-  background: #fff5e5;
+  color: #fff;
+  background: var(--guest-accent);
 }
 
 .guest-home .guest-home__button--light:hover {
-  background: #f4e0bf;
+  background: var(--guest-accent-hover);
 }
 
 .guest-home .guest-home__button:disabled {
@@ -252,9 +255,9 @@
 }
 
 .guest-home .guest-trial button.guest-trial__tile--selected {
-  border-color: #c6876c;
+  border-color: var(--guest-accent);
   color: var(--guest-accent-hover);
-  background: #fff4e7;
+  background: var(--bg-peach, #FFF0DC);
 }
 
 .guest-trial__answer {
@@ -386,7 +389,7 @@
   position: absolute;
   top: .7rem;
   right: .8rem;
-  color: #b99783;
+  color: #FDBA74;
   font-size: .8rem;
   font-weight: 850;
 }
@@ -439,7 +442,7 @@
 .guest-home__roadmap { background: #f8f1e6; }
 .guest-home__roadmap .guest-home__levels { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
 .guest-home__roadmap .guest-home__levels li { min-height: 10.5rem; padding: 1.2rem; transition: transform .2s, border-color .2s, box-shadow .2s; }
-.guest-home__roadmap .guest-home__levels li:hover { transform: translateY(-3px); border-color: #b99783; box-shadow: 0 12px 28px rgb(73 35 19 / 8%); }
+.guest-home__roadmap .guest-home__levels li:hover { transform: translateY(-3px); border-color: #FED7AA; box-shadow: 0 12px 28px rgb(73 35 19 / 8%); }
 
 .guest-home :is(.guest-home__levels, .guest-home__culture-grid) {
   margin-top: 1.45rem;
@@ -635,15 +638,15 @@
 }
 
 .guest-home .guest-tone__option[data-result="correct"] {
-  border-color: var(--guest-green);
-  color: var(--guest-green);
-  background: #e8f1e8;
+  border-color: var(--success-green, #22A06B);
+  color: #166534;
+  background: var(--soft-green, #DDF4E7);
 }
 
 .guest-home .guest-tone__option[data-result="incorrect"] {
-  border-color: var(--guest-accent);
-  color: var(--guest-accent-hover);
-  background: #fbe9e0;
+  border-color: var(--accent-red, #DA251D);
+  color: var(--accent-red, #DA251D);
+  background: var(--accent-red-soft, #FFF0EE);
 }
 
 .guest-tone__feedback {
@@ -959,17 +962,21 @@
 .guest-home__roadmap-detail strong { color:var(--guest-ink); }
 .guest-home__roadmap-detail a { color:var(--guest-accent-hover); font-weight:800; text-decoration:none; white-space:nowrap; }
 
-.guest-home__features .bento-showcase > div:last-child { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.25rem; }
+/* Bento: the tall tone card on the left, AI Tutor and flashcards stacked on the right. */
+.guest-home__features .bento-showcase > div:last-child { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:auto; gap:1.25rem; align-items:stretch; }
+.guest-home__features .bento-showcase > div:last-child > :first-child { grid-row:span 2; }
 
 .guest-home__culture .guest-home__container { position:relative; }
 .guest-home__culture-link { position:absolute; top:.4rem; right:0; color:var(--guest-accent-hover); font-weight:800; text-decoration:none; }
-.guest-home__culture-grid { grid-template-columns:1.35fr 1fr 1fr; }
-.guest-home__culture-grid li { position:relative; overflow:hidden; min-height:19.5rem; border:0; border-radius:1rem; background:#39251f; }
-.guest-home__culture-grid img { width:100%; height:100%; aspect-ratio:auto; object-fit:cover; }
-.guest-home__culture-copy { position:absolute; inset:auto 0 0; z-index:1; padding:5rem 1.5rem 1.4rem; color:#fff; background:linear-gradient(0deg,rgb(40 21 17 / 92%),transparent); }
-.guest-home__culture-copy .guest-home__photo-label { color:#ffd29c; }
-.guest-home__culture-copy h3 { color:#fff; font-size:1.55rem; }
-.guest-home__culture-copy p:not(.guest-home__photo-label) { color:rgb(255 255 255 / 82%); font-size:.82rem; }
+.guest-home__culture-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.25rem; }
+.guest-home__culture-grid li { position:relative; overflow:hidden; height:24rem; border:0; border-radius:1rem; background:#39251f; }
+.guest-home__culture-grid img { position:absolute; inset:0; width:100%; height:100%; aspect-ratio:auto; object-fit:cover; transition:transform .4s ease; }
+.guest-home__culture-grid li:hover img { transform:scale(1.04); }
+/* Fixed-height text blocks keep label, title and description on the same lines in every card. */
+.guest-home__culture-copy { position:absolute; inset:auto 0 0; z-index:1; display:flex; flex-direction:column; gap:.35rem; padding:6rem 1.5rem 1.5rem; color:#fff; background:linear-gradient(0deg,rgb(24 14 10 / 94%) 0%,rgb(24 14 10 / 70%) 55%,transparent); }
+.guest-home__culture-copy .guest-home__photo-label { margin:0; color:#FDBA74; font-size:.8rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.guest-home__culture-copy h3 { display:-webkit-box; margin:0; min-height:2.5em; overflow:hidden; color:#fff; font-size:1.3rem; line-height:1.25; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.guest-home__culture-copy p:not(.guest-home__photo-label) { display:-webkit-box; margin:0; min-height:3em; overflow:hidden; color:rgb(255 255 255 / 85%); font-size:.85rem; line-height:1.5; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .guest-home__culture-copy a { color:#fff !important; }
 
 .guest-home__how { background:#fff; }
@@ -980,8 +987,9 @@
 @media (max-width:900px) {
   .guest-home__roadmap .guest-home__levels { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .guest-home__features .bento-showcase > div:last-child { grid-template-columns:minmax(0,1fr); }
+  .guest-home__features .bento-showcase > div:last-child > :first-child { grid-row:auto; }
   .guest-home__culture-grid { grid-template-columns:1fr 1fr; }
-  .guest-home__culture-grid li:first-child { grid-column:1/-1; }
+  .guest-home__culture-grid li:first-child { grid-column:1/-1; height:20rem; }
 }
 
 @media (max-width:560px) {
