@@ -1502,9 +1502,9 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
                     e.stopPropagation();
                     onSaveWord(currentItem);
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-[#253044] border border-[#E8E5DF] font-bold text-xs shadow-2xs transition-colors cursor-pointer"
+                  className="secondary inline-flex items-center gap-1.5 !h-9 !min-h-0 !px-3.5 !py-0 !rounded-full !bg-white hover:!bg-[#FFF7ED] !text-[#C2410C] !border !border-[#FED7AA] hover:!border-[#F97316] !text-xs !font-bold !shadow-none transition-colors cursor-pointer"
                 >
-                  <Bookmark size={12} className="text-[#FF7A00]" />
+                  <Bookmark size={13} className="text-[#F97316]" />
                   <span><BilingualText vi="Lưu từ" en="Save word" /></span>
                 </button>
               )}
@@ -1518,20 +1518,20 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
             <button
               type="button"
               onClick={prevCard}
-              className="secondary inline-flex items-center gap-1.5 py-2 px-4 rounded-xl text-xs font-bold !text-[#253044] !bg-white hover:!bg-[#FFF7E8] !border !border-[#E8E5DF] shadow-xs cursor-pointer"
+              className="secondary inline-flex items-center justify-center gap-1.5 !h-10 !min-h-0 min-w-[130px] !px-4 !py-0 !rounded-xl !text-sm !font-bold !text-[#253044] !bg-white hover:!bg-[#FFF7ED] hover:!text-[#C2410C] !border !border-[#E8E5DF] hover:!border-[#FED7AA] !shadow-none cursor-pointer"
             >
               <ArrowLeft size={14} />
               <span><BilingualText vi="Từ trước" en="Previous" /></span>
             </button>
 
-            <span className="text-xs font-extrabold text-[#64748B]">
+            <span className="inline-flex items-center h-8 px-3 rounded-full bg-[#FFF7ED] text-xs font-extrabold text-[#C2410C]">
               <BilingualText vi={`Thẻ ${cardIndex + 1} / ${items.length}`} en={`Card ${cardIndex + 1} / ${items.length}`} />
             </span>
 
             <button
               type="button"
               onClick={nextCard}
-              className="inline-flex items-center gap-1.5 py-2 px-4 rounded-xl text-xs font-bold text-white bg-[#FF7A00] hover:bg-[#EA580C] shadow-xs cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 !h-10 !min-h-0 min-w-[130px] !px-4 !py-0 !rounded-xl !text-sm !font-bold !text-white !bg-[#F97316] hover:!bg-[#C2410C] !border !border-[#F97316] hover:!border-[#C2410C] !shadow-none cursor-pointer"
             >
               <span><BilingualText vi="Từ tiếp theo" en="Next" /></span>
               <ArrowRight size={14} />
@@ -1625,9 +1625,9 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
                     <button
                       type="button"
                       onClick={() => onSaveWord(item)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl bg-[#FFF7E8] hover:bg-[#FFF2D6] text-[#253044] border border-[#E8E5DF] font-bold text-xs shadow-2xs transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 !h-10 !min-h-0 !px-4 !py-0 !rounded-xl !bg-[#F97316] hover:!bg-[#C2410C] !text-white !border !border-[#F97316] hover:!border-[#C2410C] !text-sm !font-bold !shadow-none transition-colors cursor-pointer"
                     >
-                      <Bookmark size={13} className="text-[#FF7A00]" />
+                      <Bookmark size={15} className="text-white" />
                       <span><BilingualText vi="Lưu vào sổ tay" en="Save to notebook" /></span>
                     </button>
                   </div>

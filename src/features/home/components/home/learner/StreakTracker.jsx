@@ -66,7 +66,7 @@ export function StreakTracker({
         >
           {hasCheckedInToday ? (
             <>
-              <CheckCircle size={15} className="text-emerald-700" />
+              <CheckCircle size={15} className="shrink-0" />
               <span><BilingualText vi="Đã điểm danh (+10 XP)" en="Checked in (+10 XP)" /></span>
             </>
           ) : (
