@@ -17,6 +17,7 @@ import { learnerService } from '@/features/learning/api/learnerService';
 import { dictionaryQuery, definitionOf, matchingMeaning, partOfSpeechLabel } from '@/features/vocabulary/models/Dictionary';
 import '@/features/vocabulary/components/vocabulary.css';
 import '@/features/vocabulary/components/dictionary.css';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const TOPICS = [
@@ -173,17 +174,17 @@ export function VocabularyCatalogPage() {
           <div className="dictionary-learning-filters">
             <label>
               <span><BilingualText vi="Trình độ" en="Level" /></span>
-              <select value={query.level} onChange={event => filter('level', event.target.value)}>
+              <HolaNativeSelect value={query.level} onChange={event => filter('level', event.target.value)}>
                 <option value="">{isVi ? 'Tất cả trình độ' : 'All levels'}</option>
                 {LEVELS.map(level => <option key={level} value={level}>{level}</option>)}
-              </select>
+              </HolaNativeSelect>
             </label>
             <label>
               <span><BilingualText vi="Chủ đề" en="Topic" /></span>
-              <select value={query.topic} onChange={event => filter('topic', event.target.value)}>
+              <HolaNativeSelect value={query.topic} onChange={event => filter('topic', event.target.value)}>
                 <option value="">{isVi ? 'Tất cả chủ đề' : 'All topics'}</option>
                 {TOPICS.map(([value, vi, en]) => <option key={value} value={value}>{isVi ? vi : en}</option>)}
-              </select>
+              </HolaNativeSelect>
             </label>
           </div>
         </div>

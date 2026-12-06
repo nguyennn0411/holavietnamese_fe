@@ -18,6 +18,7 @@ import { partOfSpeechLabel, dictionaryMeaning, definitionOf } from '@/features/v
 import { VocabularyCatalogPage } from '@/features/vocabulary/pages/VocabularyCatalogPage';
 import { RelatedLessons } from '@/features/explore/components/RelatedLessons';
 import '@/features/vocabulary/components/dictionary.css';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 // Hien thi chi tiet muc tu duoi dang modal tren trang tu dien
 export function VocabularyDetailPage() {
@@ -122,13 +123,13 @@ export function DictionaryEntry({ entry, links, regional, onNotebookChanged = ()
           {!saved && entry.meanings?.length > 1 && (
             <label>
               <BilingualText vi="Nghĩa để ôn" en="Meaning to review" />
-              <select value={meaningIndex} onChange={event => setMeaningIndex(Number(event.target.value))}>
+              <HolaNativeSelect value={meaningIndex} onChange={event => setMeaningIndex(Number(event.target.value))}>
                 {entry.meanings.map((item, index) => (
                   <option key={item.id ?? index} value={index}>
                     {index + 1}. {dictionaryMeaning(item).slice(0, 100)}
                   </option>
                 ))}
-              </select>
+              </HolaNativeSelect>
             </label>
           )}
           {saved && <p className="muted"><BilingualText vi="Nghĩa đang lưu:" en="Saved meaning:" /> {saved.meaning}</p>}

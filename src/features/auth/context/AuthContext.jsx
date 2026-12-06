@@ -145,7 +145,6 @@ export const AuthProvider = ({ children }) => {
         const { token, userId, username: uname, fullName, role, permissions, onboardingCompleted } = data.result;
 
         localStorage.setItem('token', token);
-        window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token } }));
         markHasAccount();
 
         // Clear guest/legacy onboarding cache so it never contaminates the logged-in user
@@ -171,6 +170,10 @@ export const AuthProvider = ({ children }) => {
         const profile = await fetchProfile();
         setAccessToken(token);
         setIsAuthenticated(true);
+        // Announce the new token only once the profile (with onboardingCompleted) is loaded.
+        // Announcing it earlier flipped isAuthenticated while the user still looked like a
+        // fresh account, so the login page sent learners to /onboarding for a moment.
+        window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token } }));
         return { success: true, user: { ...userInfo, ...profile } };
       }
       return { success: false, message: data?.message || 'Invalid credentials' };
@@ -225,7 +228,6 @@ export const AuthProvider = ({ children }) => {
         const { token, userId, username: uname, fullName, role, permissions, onboardingCompleted } = data.result;
 
         localStorage.setItem('token', token);
-        window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token } }));
         markHasAccount();
 
         // Clear guest/legacy onboarding cache so it never contaminates the logged-in user
@@ -251,6 +253,10 @@ export const AuthProvider = ({ children }) => {
         const profile = await fetchProfile();
         setAccessToken(token);
         setIsAuthenticated(true);
+        // Announce the new token only once the profile (with onboardingCompleted) is loaded.
+        // Announcing it earlier flipped isAuthenticated while the user still looked like a
+        // fresh account, so the login page sent learners to /onboarding for a moment.
+        window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token } }));
         return { success: true, user: { ...userInfo, ...profile } };
       }
       return { success: false, message: data?.message || 'Google login failed' };

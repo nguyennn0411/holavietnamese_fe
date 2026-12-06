@@ -1,4 +1,4 @@
-import { Children, Fragment, isValidElement } from 'react';
+import { Children, Fragment, isValidElement, useState } from 'react';
 import { HolaSelect } from './HolaSelect';
 
 function textOf(node) {
@@ -31,6 +31,7 @@ function collectOptions(children, list = []) {
  */
 export function HolaNativeSelect({
   value,
+  defaultValue,
   onChange,
   children,
   disabled = false,
@@ -44,13 +45,19 @@ export function HolaNativeSelect({
   className = '',
   'aria-label': ariaLabel,
 }) {
+  const [innerValue, setInnerValue] = useState(defaultValue ?? '');
+  const controlled = value !== undefined;
+  const current = controlled ? value : innerValue;
   const options = collectOptions(children);
   const emptyOption = options.find((option) => option.value === '');
   return (
     <>
       <HolaSelect
-        value={value ?? ''}
-        onChange={(next) => onChange?.({ target: { value: String(next), name } })}
+        value={current ?? ''}
+        onChange={(next) => {
+          if (!controlled) setInnerValue(String(next));
+          onChange?.({ target: { value: String(next), name } });
+        }}
         options={options}
         placeholder={placeholder || emptyOption?.label || ''}
         ariaLabel={ariaLabel}
@@ -62,7 +69,7 @@ export function HolaNativeSelect({
         triggerClassName={id ? `hola-native-select-${id}` : ''}
       />
       {(name || required) && (
-        <input type="hidden" id={id} name={name} value={value ?? ''} required={required} />
+        <input type="hidden" id={id} name={name} value={current ?? ''} required={required} />
       )}
     </>
   );
