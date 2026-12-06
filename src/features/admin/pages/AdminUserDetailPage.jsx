@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { adminService } from '@/features/admin/api/adminService';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const EDITABLE_ROLES = ['LEARNER', 'CONTENT_CREATOR'];
 const ROLE_LABELS = {
@@ -92,9 +93,9 @@ export function AdminUserDetailPage() {
       <div className="admin-card" style={{ marginBottom: '20px' }}>
         <h3><BilingualText>{"Trạng thái tài khoản"}</BilingualText></h3>
         <div className="actions">
-          <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
+          <HolaNativeSelect fullWidth={false} value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
             {['ACTIVE', 'INACTIVE', 'LOCKED', 'DISABLED'].map((status) => <option key={status} value={status}>{bilingualLabel(status)}</option>)}
-          </select>
+          </HolaNativeSelect>
           <button type="button" onClick={handleStatusChange}><BilingualText>{"Cập nhật trạng thái"}</BilingualText></button>
         </div>
       </div>
@@ -128,11 +129,12 @@ export function AdminUserDetailPage() {
           {canEditRole ? <>
           <p style={{ fontSize: '0.85rem', color: 'var(--color-muted)', marginBottom: '16px' }}><BilingualText>{"Thay đổi quyền hạn truy cập của người dùng này."}</BilingualText></p>
           <div style={{ display: 'flex', gap: '10px' }}>
-            <select
+            <HolaNativeSelect
               value={selectedRole}
               onChange={e => setSelectedRole(e.target.value)}
               disabled={savingRole}
-              style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--color-border)' }}
+              className="flex-1"
+              minWidth="0"
             >
               {EDITABLE_ROLES.map((role) => (
                 <option key={role} value={role}>
@@ -142,7 +144,7 @@ export function AdminUserDetailPage() {
                   )}
                 </option>
               ))}
-            </select>
+            </HolaNativeSelect>
             <button
               type="button"
               onClick={handleRoleChange}

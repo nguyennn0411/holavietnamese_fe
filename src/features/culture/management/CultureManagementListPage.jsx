@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/context/AuthContext';
 import { AlertCircle, Archive, Check, Clock, ExternalLink, Eye, Layers, Loader2, Pencil, RotateCcw, Send, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 // Same governance UI as AiScenariosManagementPage: workflow banner, pending-review shortcut,
 // "needs revision" notes, published edit requests and Excel import.
@@ -412,23 +413,23 @@ export function CultureManagementListPage() {
             onChange={e => setSearch(e.target.value)}
           />
 
-          <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+          <HolaNativeSelect fullWidth={false} value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
             <option value="all">{label('Tất cả danh mục', 'All categories')}</option>
             {categories.map(c => (
               <option key={c.id} value={c.slug || c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </HolaNativeSelect>
 
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+          <HolaNativeSelect fullWidth={false} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="all">{label('Tất cả trạng thái', 'All statuses')}</option>
             <option value="IN_REVIEW">{label('Chờ Admin duyệt (IN_REVIEW)', 'Pending Review (IN_REVIEW)')}</option>
             <option value="DRAFT">{label('Bản nháp (DRAFT)', 'Draft (DRAFT)')}</option>
             <option value="REJECTED">{label('Cần chỉnh sửa (REJECTED)', 'Needs Revision (REJECTED)')}</option>
             <option value="PUBLISHED">{label('Đã xuất bản (PUBLISHED)', 'Published (PUBLISHED)')}</option>
             <option value="ARCHIVED">{label('Lưu trữ (ARCHIVED)', 'Archived (ARCHIVED)')}</option>
-          </select>
+          </HolaNativeSelect>
 
           {(search || categoryFilter !== 'all' || statusFilter !== 'all') && (
             <button

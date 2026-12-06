@@ -5,6 +5,7 @@ import { Notice } from '@/shared/components/common/Ui';
 import { destinationDraft, destinationPayload, DESTINATION_REGIONS, CONTENT_TOPICS } from '@/features/explore/models/Destination';
 import { destinationManagementService } from '@/features/explore/api/destinationService';
 import { DestinationContentEditor } from '@/features/explore/components/DestinationContentEditor';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 export function DestinationForm({ entry, onSaved, onCancel, onBusyChange }) {
   const label = useBilingualLabel();
@@ -60,22 +61,22 @@ export function DestinationForm({ entry, onSaved, onCancel, onBusyChange }) {
           : <input id={`${formId}-${field.key}`} value={draft[field.key]} onChange={event => change(field.key, event.target.value)} required={field.required} maxLength={field.max} lang={field.lang} />}
       </label>)}
       <label htmlFor={`${formId}-region`}><BilingualText vi="Vùng miền *" en="Region *" />
-        <select id={`${formId}-region`} value={draft.region} onChange={event => change('region', event.target.value)} required>
+        <HolaNativeSelect id={`${formId}-region`} value={draft.region} onChange={event => change('region', event.target.value)} required>
           <option value="">{label("Chọn vùng miền", "Select region")}</option>
           {DESTINATION_REGIONS.map(region => <option key={region.value} value={region.value}>{label(region)}</option>)}
-        </select>
+        </HolaNativeSelect>
       </label>
       <label htmlFor={`${formId}-recommendedLevel`}><BilingualText vi="Trình độ đề xuất" en="Recommended level" />
-        <select id={`${formId}-recommendedLevel`} value={draft.recommendedLevel} onChange={event => change('recommendedLevel', event.target.value)}>
+        <HolaNativeSelect id={`${formId}-recommendedLevel`} value={draft.recommendedLevel} onChange={event => change('recommendedLevel', event.target.value)}>
           <option value="">{label('Chưa phân loại', 'Not classified')}</option>
           {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(level => <option key={level} value={level}>{level}</option>)}
-        </select>
+        </HolaNativeSelect>
       </label>
       <label htmlFor={`${formId}-topic`}><BilingualText vi="Chủ đề học" en="Learning topic" />
-        <select id={`${formId}-topic`} value={draft.topic} onChange={event => change('topic', event.target.value)}>
+        <HolaNativeSelect id={`${formId}-topic`} value={draft.topic} onChange={event => change('topic', event.target.value)}>
           <option value="">{label('Chưa phân loại', 'Not classified')}</option>
           {CONTENT_TOPICS.map(topic => <option key={topic} value={topic}>{topic}</option>)}
-        </select>
+        </HolaNativeSelect>
       </label>
       <p><strong><BilingualText>Trạng thái:</BilingualText></strong> <BilingualText>DRAFT</BilingualText></p>
       {draft.imageUrl && <ContentImage src={draft.imageUrl} alt={draft.nameVi || 'Ảnh điểm đến'} className="figma-art" style={{ maxHeight: 180, objectFit: 'cover', borderRadius: 8 }} />}

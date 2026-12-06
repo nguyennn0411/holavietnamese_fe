@@ -104,29 +104,18 @@ export function AdminFilterSelect({
                 key={opt.value}
                 role="option"
                 aria-selected={isSelected}
+                tabIndex={0}
+                className={`admin-select-option ${isSelected ? 'is-selected' : ''}`}
                 onClick={() => {
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: isSelected ? 700 : 500,
-                  color: isSelected ? '#C2410C' : '#334155',
-                  background: isSelected ? '#FFF7ED' : 'transparent',
-                  cursor: 'pointer',
-                  transition: 'background 0.12s ease',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = '#F8FAFC';
-                }}
-                onMouseLeave={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'transparent';
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onChange(opt.value);
+                    setOpen(false);
+                  }
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>

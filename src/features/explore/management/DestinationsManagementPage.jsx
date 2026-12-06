@@ -14,6 +14,7 @@ import { canReviewExplore, canWriteExplore } from '@/utils/permissions/contentAc
 import { toast } from 'sonner';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { AdminActionButton, AdminActionGroup, AdminActionLink } from '@/shared/components/common/AdminTableActions';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const emptyFilters = { keyword: '', status: '', region: '' };
 
@@ -225,23 +226,23 @@ export function DestinationsManagementPage() {
             }}
           />
 
-          <select value={query.region} onChange={event => filter('region', event.target.value)}>
+          <HolaNativeSelect fullWidth={false} value={query.region} onChange={event => filter('region', event.target.value)}>
             <option value="">{label('Tất cả vùng miền', 'All regions')}</option>
             {DESTINATION_REGIONS.map(region => (
               <option key={region.value} value={region.value}>
                 {label(region)}
               </option>
             ))}
-          </select>
+          </HolaNativeSelect>
 
-          <select value={query.status} onChange={event => filter('status', event.target.value)}>
+          <HolaNativeSelect fullWidth={false} value={query.status} onChange={event => filter('status', event.target.value)}>
             <option value="">{label('Tất cả trạng thái', 'All statuses')}</option>
             {DESTINATION_STATUSES.map(status => (
               <option key={status} value={status}>
                 {label(status)}
               </option>
             ))}
-          </select>
+          </HolaNativeSelect>
 
           {(keyword || query.status || query.region) && (
             <button

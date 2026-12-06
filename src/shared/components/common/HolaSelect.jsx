@@ -102,6 +102,7 @@ export function HolaSelect({
           role="listbox"
           aria-label={ariaLabel}
           className="hola-select-dropdown"
+          onClick={(e) => e.preventDefault()}
           style={{
             position: 'absolute',
             top: 'calc(100% + 6px)',
@@ -120,7 +121,9 @@ export function HolaSelect({
                 aria-selected={isSelected}
                 tabIndex={0}
                 className={`hola-select-option ${isSelected ? 'is-selected' : ''}`}
-                onClick={() => {
+                onClick={(e) => {
+                  // Inside a <label>, stop the click from re-activating the trigger button.
+                  e.preventDefault();
                   onChange(opt.value);
                   setOpen(false);
                 }}

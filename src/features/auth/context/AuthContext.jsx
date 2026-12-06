@@ -94,7 +94,9 @@ export const AuthProvider = ({ children }) => {
       return null;
     }
     try {
-      setLoading(true);
+      // `loading` (initially true) only covers the first auth check. Later profile refreshes run
+      // in the background: toggling it again made RequireAuth unmount the page, which then
+      // re-ran its effects and refreshed the profile again (endless flicker on /onboarding/completed).
       const data = await authApi.getProfile();
       if (data && data.code === 1000) {
         const profile = data.result;

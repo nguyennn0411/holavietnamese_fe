@@ -22,6 +22,7 @@ import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { AlertCircle, Archive, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, Clock, Eye, Info, Layers, Pencil, Plus, Search, X } from 'lucide-react';
 import '../styles/lesson-builder.css';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const CONTENT_STATUS_DOTS = {
   DRAFT: '#F59E0B',
@@ -628,7 +629,7 @@ function LessonBuilder({ lesson, reload }) {
           {canEdit && <div className="lesson-builder-info-actions">
             <div className="lesson-builder-status-field">
               <span className="lesson-builder-status-label"><BilingualText>{"Trạng thái"}</BilingualText></span>
-              <select
+              <HolaNativeSelect fullWidth={false}
                 className="lesson-builder-status-select"
                 value={lesson.publicationStatus || 'DRAFT'}
                 disabled={busy}
@@ -638,7 +639,7 @@ function LessonBuilder({ lesson, reload }) {
                 <option value="DRAFT">{bilingualLabel('DRAFT')}</option>
                 {lesson.publicationStatus === 'PUBLISHED' && <option value="PUBLISHED">{bilingualLabel('PUBLISHED')}</option>}
                 <option value="ARCHIVED">{bilingualLabel('ARCHIVED')}</option>
-              </select>
+              </HolaNativeSelect>
             </div>
             <button type="button" className="admin-btn admin-btn-secondary" disabled={busy} onClick={() => setEditing(true)}>
               <Pencil size={15} /> <BilingualText>{"Chỉnh sửa"}</BilingualText>

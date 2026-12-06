@@ -766,13 +766,20 @@ button.danger:active,
 [role="menuitem"]:active,
 [role="option"]:hover,
 [role="option"]:focus,
-[role="option"]:active,
-[role="option"][aria-selected="true"],
-select option:checked {
-  background-color: #FFFFFF !important;
-  background: #FFFFFF !important;
+[role="option"]:active {
+  background-color: #FFF7ED !important;
+  background: #FFF7ED !important;
   color: #EA580C !important;
   font-weight: 600 !important;
+}
+
+/* Selected item in any dropdown: a little deeper peach than hover */
+[role="option"][aria-selected="true"],
+select option:checked {
+  background-color: #FFEDD5 !important;
+  background: #FFEDD5 !important;
+  color: #C2410C !important;
+  font-weight: 700 !important;
 }
 
 /* 5. FORM INPUTS & FOCUS RINGS */
