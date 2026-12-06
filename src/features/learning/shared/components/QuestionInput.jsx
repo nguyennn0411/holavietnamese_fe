@@ -165,7 +165,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                     title={bilingualLabel("Bấm để loại bỏ", "Click to remove")}
                   >
                     <span>{text}</span>
-                    <X size={13} className="text-stone-400 group-hover:text-[#F28C45] transition-colors" />
+                    <X size={13} className="shrink-0" />
                   </button>
                 );
               })
