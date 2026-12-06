@@ -2059,3 +2059,6 @@
     display: none;
   }
 }
+
+/* Scroll target after applying a path: stop below the sticky header. */
+#learning-path-active-checklist { scroll-margin-top: 110px; }
