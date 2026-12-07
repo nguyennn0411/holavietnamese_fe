@@ -114,7 +114,7 @@ export function LessonVocabularyEditor({ lessonId, editable }) {
         editable={editable && !busy}
         idOf={item => item.id}
         labelOf={item => item.nameVi || item.nameEn || `#${item.id}`}
-        metaOf={item => [item.recommendedLevel, item.topic, item.status].filter(Boolean).join(' · ')}
+        metaOf={item => [item.region, item.status].filter(Boolean).join(' · ')}
       />
       <RelatedSelector
         icon={LibraryBig}
