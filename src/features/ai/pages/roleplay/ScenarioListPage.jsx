@@ -87,10 +87,9 @@ export function ScenarioListPage() {
               className="w-full pl-10 pr-10 py-3 bg-[#FFFCF7] border border-[#E8E5DF]/80 focus:border-[#FF7A00] focus:bg-white rounded-2xl text-xs sm:text-sm text-[#253044] placeholder-[#64748B]/60 transition-all outline-none"
             />
             {search && (
-              <button
+              <button className="absolute right-3.5 top-1/2 -translate-y-1/2 hola-close-btn hola-close-btn--sm"
                 type="button"
                 onClick={() => setSearch('')}
-                className="secondary absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#FF7A00] p-1 bg-transparent border-0 cursor-pointer"
                 aria-label={bLabel("Xóa tìm kiếm", "Clear search")}
               >
                 <X size={16} />

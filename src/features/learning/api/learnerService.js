@@ -83,6 +83,10 @@ export const learnerService = {
       dailyLearningGoalMinutes: Number(data.dailyLearningGoalMinutes ?? data.dailyGoalMinutes),
     });
   },
+  /** Only the daily study goal; the other settings stay as they are. */
+  updateDailyStudyMinutes(minutes) {
+    return axiosClient.put('/api/users/settings', { dailyLearningGoalMinutes: Number(minutes) });
+  },
   async getProgressData() {
     return resultOf(await axiosClient.get('/api/users/progress'));
   },

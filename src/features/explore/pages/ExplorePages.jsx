@@ -132,11 +132,7 @@ export function ExploreVietnamPage() {
             type="button"
             aria-pressed={!query.region}
             onClick={() => handleRegionClick('')}
-            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
-              !query.region
-                ? 'bg-[#EA580C] text-white shadow-xs'
-                : 'bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] hover:bg-[#F7F0E3]'
-            }`}
+            className={`secondary explore-chip ${!query.region ? 'is-active' : ''}`}
           >
             <BilingualText vi="Tất cả" en="All" />
           </button>
@@ -146,11 +142,7 @@ export function ExploreVietnamPage() {
               type="button"
               aria-pressed={query.region === reg.value}
               onClick={() => handleRegionClick(reg.value)}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
-                query.region === reg.value
-                  ? 'bg-[#EA580C] text-white shadow-xs'
-                  : 'bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] hover:bg-[#F7F0E3]'
-              }`}
+              className={`secondary explore-chip ${query.region === reg.value ? 'is-active' : ''}`}
             >
               <BilingualText vi={reg.vi} en={reg.en} />
             </button>
@@ -168,11 +160,10 @@ export function ExploreVietnamPage() {
                 className="w-full pl-10 pr-9 py-2.5 bg-[#FFF7E8] border border-[#E8E5DF] focus:border-[#EA580C] rounded-xl text-xs sm:text-sm text-[#253044] outline-hidden"
               />
               {keyword && (
-                <button
+                <button className="absolute right-3 top-1/2 -translate-y-1/2 hola-close-btn hola-close-btn--sm"
                   type="button"
                   aria-label={isVi ? "Xóa từ khóa" : "Clear keyword"}
                   onClick={() => setKeyword('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#253044]"
                 >
                   <X size={14} />
                 </button>
@@ -183,13 +174,13 @@ export function ExploreVietnamPage() {
           <div className="actions flex items-center gap-2 shrink-0">
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs shadow-md transition-all"
+              className="secondary explore-chip explore-chip--primary"
             >
               <BilingualText vi="Tìm kiếm" en="Search" />
             </button>
             <button
               type="button"
-              className="secondary px-4 py-2.5 rounded-xl bg-[#FFF7E8] hover:bg-[#F7F0E3] text-[#253044] border border-[#E8E5DF] font-semibold text-xs transition-all"
+              className="secondary explore-chip"
               onClick={() => { setKeyword(''); setQuery({ ...emptyFilters, level: personalizedLevel }); }}
             >
               <BilingualText vi="Đặt lại" en="Reset" />

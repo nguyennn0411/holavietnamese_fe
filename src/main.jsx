@@ -15,6 +15,7 @@ import './styles/heritage.css'
 import './styles/auth.css'
 import './styles/coach-ai-sidebar.css'
 import './features/onboarding/styles/onboarding.css'
+import './styles/close-button.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

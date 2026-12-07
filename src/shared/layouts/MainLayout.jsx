@@ -7,9 +7,11 @@ import { learnerService } from '@/features/learning/api/learnerService';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { PageTransition } from '@/shared/components/common/PageTransition';
 import { LearnerSidebar, LearnerTopbar } from '@/shared/components/learner/LearnerShell';
+import { AppTour } from '@/shared/components/learner/AppTour';
 import { GuestMobileDrawer, GuestSidebar, GuestTopbar } from '@/features/home/components/guest/GuestShell';
 import { AiSidebarProvider, useAiSidebar } from '@/features/ai/context/AiSidebarContext';
 import { CourseraAiSidebar } from '@/features/ai/components/ai/CourseraAiSidebar';
+import { useStudyTimeTracker } from '@/shared/hooks/useStudyTimeTracker';
 import {
   clearActiveTest,
   forfeitRecordedTest,
@@ -41,6 +43,8 @@ function MainLayoutShell({
   useTextLanguage();
   const isGuestHome = (location.pathname === '/' || location.pathname === '') && !isAuthenticated;
   const { isOpen: isAiOpen, width: aiWidth, setWidth: setAiWidth, closeAiSidebar } = useAiSidebar();
+  // Real study time for the profile, dashboard and progress pages.
+  useStudyTimeTracker({ enabled: isAuthenticated, pathname: location.pathname, aiSidebarOpen: isAiOpen });
   const bodyRef = useRef(null);
   const [topbarHeight, setTopbarHeight] = useState(0);
 
@@ -57,7 +61,7 @@ function MainLayoutShell({
 
   return (
     <div
-      className={`layout-shell ${isAuthenticated ? 'learner-app' : 'guest-app'} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''} ${isAiOpen ? 'has-ai-sidebar' : ''}`}
+      className={`layout-shell ${isAuthenticated ? 'learner-app' : 'guest-app'} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''} ${isAiOpen && isAuthenticated ? 'has-ai-sidebar' : ''}`}
       style={{
         '--ai-sidebar-width': `${aiWidth}px`,
         '--layout-topbar-height': `${topbarHeight}px`,
@@ -99,7 +103,11 @@ function MainLayoutShell({
       </div>
 
       {/* Coursera Resizable Right AI Panel */}
-      {isAiOpen && (
+      {/* First-visit tour of the header and sidebar, started when onboarding is finished. */}
+      {isAuthenticated && <AppTour />}
+
+      {/* Hola AI is a learner feature: never show it (or a past conversation) to a guest. */}
+      {isAiOpen && isAuthenticated && (
         <CourseraAiSidebar
           width={aiWidth}
           onResize={setAiWidth}
@@ -197,6 +205,13 @@ export function MainLayout() {
     window.addEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
     return () => window.removeEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
   }, [isAuthenticated]);
+
+  // A login (see AuthContext) always opens the sidebar, also when this layout is already shown.
+  useEffect(() => {
+    const expand = () => setIsSidebarCollapsed(false);
+    window.addEventListener('hola:sidebar-expand', expand);
+    return () => window.removeEventListener('hola:sidebar-expand', expand);
+  }, []);
 
   const toggleSidebar = useCallback(() => {
     setIsSidebarCollapsed((previous) => {

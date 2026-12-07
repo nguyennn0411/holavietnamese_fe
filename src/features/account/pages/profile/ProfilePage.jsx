@@ -1,8 +1,10 @@
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
-import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { useEffect, useRef, useState } from 'react';
+import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { learnerService } from '@/features/learning/api/learnerService';
+import { getDailyGoalOptions } from '@/features/account/utils/dailyGoalOptions';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
+import { GOAL_OPTIONS, goalOption, normalizeGoals } from '@/features/learning/learning-path/constants/goalOptions';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { extractLearningPathLevel, normalizeCefrLevel } from '@/shared/utils/userLevel';
 import { ContentImage } from '@/shared/components/common/ContentImage';
@@ -23,6 +25,7 @@ import {
   GraduationCap,
   MapPin,
   Phone,
+  Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -36,6 +39,12 @@ export function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [progress, setProgress] = useState(null);
   const [resolvedLevel, setResolvedLevel] = useState(null);
+  // Learning goals live in the learning path preferences (same list as the Learning Path page).
+  const [goals, setGoals] = useState([]);
+  const [formGoals, setFormGoals] = useState([]);
+  // Daily study goal (minutes): same values as Settings, also shown on the Learning Path.
+  const [dailyMinutes, setDailyMinutes] = useState(null);
+  const [formMinutes, setFormMinutes] = useState(15);
   const [form, setForm] = useState({});
   const [editing, setEditing] = useState(false);
   const [state, setState] = useState({ loading: true, error: '', message: '' });
@@ -52,6 +61,9 @@ export function ProfilePage() {
       .then((p) => {
         setProfile(p);
         setForm(p);
+        // Until the learning path answers, fall back to the single goal kept on the user.
+        setGoals((current) => (current.length ? current : normalizeGoals(p?.learningGoal)));
+        setDailyMinutes((current) => current ?? (Number(p?.dailyLearningGoalMinutes) || null));
       })
       .catch((e) => setState((s) => ({ ...s, error: e.message })))
       .finally(() => setState((s) => ({ ...s, loading: false })));
@@ -63,7 +75,13 @@ export function ProfilePage() {
 
     learningPathService
       .me()
-      .then((pathData) => setResolvedLevel(extractLearningPathLevel(pathData)))
+      .then((pathData) => {
+        setResolvedLevel(extractLearningPathLevel(pathData));
+        const stored = normalizeGoals(pathData?.preferences?.learningGoals);
+        if (stored.length) setGoals(stored);
+        const minutes = Number(pathData?.preferences?.dailyStudyMinutes);
+        if (minutes) setDailyMinutes(minutes);
+      })
       .catch(() => {});
   }, []);
 
@@ -71,10 +89,23 @@ export function ProfilePage() {
     e.preventDefault();
     setState({ ...state, loading: true, error: '', message: '' });
     try {
-      const { fullName, phoneNumber, country, learningGoal } = form;
+      if (!formGoals.length) {
+        setState({ loading: false, error: bilingualLabel('Hãy chọn ít nhất một mục tiêu học tập.', 'Please choose at least one learning goal.'), message: '' });
+        return;
+      }
+      const { fullName, phoneNumber, country } = form;
+      // Keep the single user goal (used by the AI tutor) in step with the first learning path goal.
+      const learningGoal = formGoals[0];
       const r = await learnerService.updateProfile({ fullName, phoneNumber, country, learningGoal });
+      const minutes = Number(formMinutes);
+      const updatedPath = await learningPathService.updatePreferences({ learningGoals: formGoals, dailyStudyMinutes: minutes });
+      // The dashboard's daily goal reads the user setting: keep both in step.
+      await learnerService.updateDailyStudyMinutes(minutes);
+      setDailyMinutes(Number(updatedPath?.preferences?.dailyStudyMinutes) || minutes);
       const p = r.result ?? { ...profile, fullName, phoneNumber, country, learningGoal };
       setProfile(p);
+      const savedGoals = normalizeGoals(updatedPath?.preferences?.learningGoals);
+      setGoals(savedGoals.length ? savedGoals : formGoals);
       setEditing(false);
       setState({ loading: false, error: '', message: r.message || bilingualLabel('Đã cập nhật hồ sơ thành công!', 'Profile updated successfully!') });
       fetchProfile();
@@ -125,24 +156,7 @@ export function ProfilePage() {
     return <div className="account-empty" role="alert"><BilingualText>{state.error}</BilingualText></div>;
   }
 
-  const goalLabels = {
-    daily_communication: { vi: '🗣️ Giao tiếp hằng ngày', en: '🗣️ Daily Communication' },
-    connection: { vi: '💬 Giao tiếp gia đình & bạn bè', en: '💬 Family & Friends' },
-    travel: { vi: '✈️ Du lịch & Khám phá', en: '✈️ Travel & Exploration' },
-    work: { vi: '💼 Công việc & Định cư', en: '💼 Work & Career' },
-    exam_vsl: { vi: '🎓 Thi chứng chỉ VSL', en: '🎓 VSL Exam' },
-    challenge: { vi: '🎯 Kỹ năng toàn diện', en: '🎯 Comprehensive Mastery' },
-    culture: { vi: '🏮 Văn hóa & Đời sống', en: '🏮 Culture & Life' },
-    other: { vi: '🧭 Khám phá tự do', en: '🧭 General Exploration' },
-  };
-
-  const learningGoalOptions = [
-    { value: 'travel', label: bilingualLabel('✈️ Du lịch & Khám phá', '✈️ Travel & Exploration') },
-    { value: 'work', label: bilingualLabel('💼 Công việc & Định cư', '💼 Work & Relocation') },
-    { value: 'exam_vsl', label: bilingualLabel('🎓 Thi chứng chỉ VSL', '🎓 VSL Certification') },
-    { value: 'culture', label: bilingualLabel('🏮 Văn hóa & Đời sống', '🏮 Culture & Life') },
-    { value: 'daily_communication', label: bilingualLabel('🗣️ Giao tiếp hằng ngày', '🗣️ Daily Communication') },
-  ];
+  const dailyGoalOptions = getDailyGoalOptions();
 
   return (
     <div className="account-page profile-page !w-full !max-w-[1560px] 2xl:!max-w-[1680px] px-4 sm:px-6 lg:px-8 xl:px-10 py-8 space-y-8">
@@ -189,13 +203,6 @@ export function ProfilePage() {
           <small><BilingualText>{"JPEG, PNG hoặc WebP · tối đa 5MB"}</BilingualText></small>
           {avatarState.error && <span className="profile-avatar-error" role="alert"><BilingualText>{avatarState.error}</BilingualText></span>}
         </div>
-        <button
-          type="button"
-          className="account-outline-btn !bg-white hover:!bg-[#FFF7E8] !text-[#EA580C] border-2 border-[#EA580C] font-bold"
-          onClick={() => setEditing((v) => !v)}
-        >
-          <BilingualText>{editing ? 'Hủy bỏ' : '✏️ Chỉnh sửa'}</BilingualText>
-        </button>
       </section>
 
             {/* Learning Progress Section right inside Profile page */}
@@ -234,8 +241,8 @@ export function ProfilePage() {
               { labelVi: 'Chuỗi học', labelEn: 'Streak', valueVi: `${progress.streakCount ?? 1} ngày`, valueEn: `${progress.streakCount ?? 1} days`, icon: Flame },
               { labelVi: 'Tổng XP', labelEn: 'Total XP', valueVi: `${progress.totalXp ?? 0} XP`, valueEn: `${progress.totalXp ?? 0} XP`, icon: Zap },
               { labelVi: 'Bài đã học', labelEn: 'Lessons', valueVi: `${progress.completedLessonsCount ?? 0} bài`, valueEn: `${progress.completedLessonsCount ?? 0} lessons`, icon: BookOpen },
-              { labelVi: 'Từ đã thuộc', labelEn: 'Vocab', valueVi: `${progress.learnedVocabulariesCount ?? 0} từ`, valueEn: `${progress.learnedVocabulariesCount ?? 0} words`, icon: Languages },
-              { labelVi: 'Thời gian', labelEn: 'Time', valueVi: `${progress.totalTimeMinutes ?? 45} phút`, valueEn: `${progress.totalTimeMinutes ?? 45} mins`, icon: Clock },
+              { labelVi: 'Từ đã thuộc', labelEn: 'Vocab', valueVi: `${progress.masteredWords ?? 0} từ`, valueEn: `${progress.masteredWords ?? 0} words`, icon: Languages },
+              { labelVi: 'Thời gian', labelEn: 'Time', valueVi: `${progress.totalTimeMinutes ?? 0} phút`, valueEn: `${progress.totalTimeMinutes ?? 0} mins`, icon: Clock },
             ].map((kpi, idx) => {
               const Icon = kpi.icon;
               return (
@@ -308,26 +315,63 @@ export function ProfilePage() {
             />
           </label>
 
-          <label>
-            <span><BilingualText vi="Mục tiêu học tập" en="Learning Goal" /></span>
+          <div className="profile-goal-field profile-goal-field--goals" role="group" aria-label={bilingualLabel('Mục tiêu học tập', 'Learning goals')}>
+            <span><BilingualText vi="Mục tiêu học tập (chọn các mục phù hợp)" en="Learning goals (select matching items)" /></span>
+            <div className="profile-goal-chips">
+              {GOAL_OPTIONS.map((g) => {
+                const isSelected = formGoals.includes(g.id);
+                return (
+                  <button
+                    type="button"
+                    key={g.id}
+                    aria-pressed={isSelected}
+                    className={`profile-goal-chip secondary ${isSelected ? 'is-active' : ''}`}
+                    onClick={() => setFormGoals((current) => (
+                      current.includes(g.id) ? current.filter((id) => id !== g.id) : [...current, g.id]
+                    ))}
+                  >
+                    <span className="profile-goal-chip__icon">{g.icon}</span>
+                    <span className="profile-goal-chip__text"><BilingualText vi={g.labelVi} en={g.labelEn} /></span>
+                    {isSelected && <Check size={14} className="profile-goal-chip__check" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="profile-minutes-field">
+            <span><BilingualText vi="Thời gian học mỗi ngày" en="Daily study time" /></span>
             <HolaSelect
-              value={form.learningGoal || 'travel'}
-              onChange={(val) => setForm({ ...form, learningGoal: val })}
-              options={learningGoalOptions}
+              value={formMinutes}
+              onChange={(val) => setFormMinutes(Number(val))}
+              options={dailyGoalOptions}
               fullWidth
               align="left"
               className="account-form-select"
-              ariaLabel={bilingualLabel("Mục tiêu học tập", "Learning Goal")}
+              ariaLabel={bilingualLabel('Thời gian học mỗi ngày', 'Daily study time')}
             />
           </label>
 
-          <button
-            type="submit"
-            disabled={state.loading}
-            className="!bg-white hover:!bg-[#FFF7E8] !text-[#EA580C] border-2 border-[#EA580C] font-bold py-2.5 px-6 rounded-xl shadow-xs transition-all active:!bg-white"
-          >
-            <BilingualText>{state.loading ? 'Đang lưu…' : 'Lưu thay đổi hồ sơ'}</BilingualText>
-          </button>
+          <div className="profile-form-actions">
+            <button
+              type="button"
+              className="secondary profile-form-cancel"
+              disabled={state.loading}
+              onClick={() => {
+                setForm(profile);
+                setEditing(false);
+              }}
+            >
+              <BilingualText vi="Hủy" en="Cancel" />
+            </button>
+            <button
+              type="submit"
+              disabled={state.loading}
+              className="secondary profile-form-save"
+            >
+              <BilingualText>{state.loading ? 'Đang lưu…' : 'Lưu thay đổi hồ sơ'}</BilingualText>
+            </button>
+          </div>
         </form>
       ) : (
         <div className="profile-info-card">
@@ -346,7 +390,12 @@ export function ProfilePage() {
             <button
               type="button"
               className="account-btn account-btn-outline"
-              onClick={() => setEditing(true)}
+              onClick={() => {
+                setForm(profile);
+                setFormGoals(goals);
+                setFormMinutes(dailyMinutes || 15);
+                setEditing(true);
+              }}
             >
               <BilingualText vi="✏️ Chỉnh sửa" en="✏️ Edit Info" />
             </button>
@@ -368,11 +417,42 @@ export function ProfilePage() {
                   </small>
                 </div>
               </div>
+              <div className="profile-info-value profile-goal-badges">
+                {goals.length ? goals.map((id) => {
+                  const g = goalOption(id);
+                  return (
+                    <span key={id} className="profile-pill-badge profile-pill-badge--orange">
+                      <BilingualText vi={`${g.icon} ${g.labelVi}`} en={`${g.icon} ${g.labelEn}`} />
+                    </span>
+                  );
+                }) : (
+                  <span className="profile-pill-badge profile-pill-badge--neutral">
+                    <BilingualText vi="Chưa cập nhật" en="Not set" />
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Thời gian học mỗi ngày */}
+            <div className="profile-info-row">
+              <div className="profile-info-label-group">
+                <div className="profile-info-icon-box profile-info-icon--orange">
+                  <Clock size={18} />
+                </div>
+                <div className="profile-info-label-texts">
+                  <span className="profile-info-label">
+                    <BilingualText vi="Thời gian học mỗi ngày" en="Daily study time" />
+                  </span>
+                  <small className="profile-info-hint">
+                    <BilingualText vi="Mục tiêu phút học hằng ngày" en="Your daily study goal" />
+                  </small>
+                </div>
+              </div>
               <div className="profile-info-value">
-                <span className="profile-pill-badge profile-pill-badge--orange">
+                <span className={`profile-pill-badge ${dailyMinutes ? 'profile-pill-badge--orange' : 'profile-pill-badge--neutral'}`}>
                   <BilingualText
-                    vi={goalLabels[profile.learningGoal]?.vi || profile.learningGoal || 'Du lịch & Khám phá'}
-                    en={goalLabels[profile.learningGoal]?.en || profile.learningGoal || 'Travel & Exploration'}
+                    vi={dailyMinutes ? `${dailyMinutes} phút/ngày` : 'Chưa cập nhật'}
+                    en={dailyMinutes ? `${dailyMinutes} min/day` : 'Not set'}
                   />
                 </span>
               </div>

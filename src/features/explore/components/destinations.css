@@ -170,3 +170,61 @@
   .explore-page .explore-toolbar > .actions { width: 100%; }
   .explore-page .explore-toolbar > .actions button { flex: 1; }
 }
+
+/* Region / Search / Reset: same chip look as the topic buttons on Vietnamese Culture. */
+.explore-page button.explore-chip.secondary {
+  height: 40px !important;
+  min-height: 0 !important;
+  padding: 0 16px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.explore-page button.explore-chip.secondary:hover {
+  border-color: #FDBA74 !important;
+  background: #FFFBF7 !important;
+  color: #C2410C !important;
+}
+
+/* Selected region, and the Search button. */
+.explore-page button.explore-chip.secondary.is-active,
+.explore-page button.explore-chip.explore-chip--primary.secondary {
+  border-color: #EA580C !important;
+  background: #FFF7ED !important;
+  color: #EA580C !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.14) !important;
+}
+
+.explore-page button.explore-chip.explore-chip--primary.secondary:hover {
+  background: #FFEDD5 !important;
+}
+
+.explore-page button.explore-chip.secondary:focus-visible {
+  outline: 2px solid #FDBA74 !important;
+  outline-offset: 2px;
+}
+
+/* Keyword box at the same height and look as the chips. */
+.explore-page .explore-keyword-filter input {
+  height: 40px !important;
+  min-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-color: #E2E8F0 !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+}

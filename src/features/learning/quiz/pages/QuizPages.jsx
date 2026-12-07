@@ -1,4 +1,5 @@
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { QuizProgressPanel } from '@/features/learning/quiz/components/QuizProgressPanel';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
@@ -498,49 +499,13 @@ function Attempt({ attempt, courseId, lessonId }) {
       </header>
 
       {/* Progress Bar & Question Jump Palette */}
-      <div className="bg-white rounded-2xl border border-[#E8E5DF] p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between text-xs font-bold text-[#64748B]">
-          <span><BilingualText vi="Tiến độ làm bài" en="Quiz progress" /></span>
-          <span className="text-[#F97316]">{Math.round((answeredCount / questions.length) * 100)}%</span>
-        </div>
-
-        <div className="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-[#F97316] transition-all duration-300"
-            style={{ width: `${(answeredCount / questions.length) * 100}%` }}
-          />
-        </div>
-
-        {/* Question Quick Jump Pills */}
-        <div className="pt-2 flex flex-wrap gap-2 items-center">
-          <span className="text-[11px] font-bold text-[#64748B] mr-1 hidden sm:inline">
-            <BilingualText vi="Chọn câu:" en="Jump to:" />
-          </span>
-          {questions.map((q, qIdx) => {
-            const isCurrent = qIdx === index;
-            const isAnswered = answerPresent(answers[q.questionId]);
-
-            return (
-              <button
-                key={q.questionId || qIdx}
-                type="button"
-                disabled={busy}
-                onClick={() => changeQuestion(qIdx)}
-                className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${
-                  isCurrent
-                    ? 'bg-[#F97316] text-white shadow-xs scale-105 ring-2 ring-[#F97316]/20'
-                    : isAnswered
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                    : 'bg-[#FFFCF7] text-[#253044] border border-[#E8E5DF]/70 hover:bg-[#FFF0DC]'
-                }`}
-                title={bilingualLabel(`Chuyển đến câu ${qIdx + 1}${isAnswered ? ' (Đã trả lời)' : ''}`, `Go to question ${qIdx + 1}${isAnswered ? ' (Answered)' : ''}`)}
-              >
-                {qIdx + 1}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <QuizProgressPanel
+        questions={questions}
+        index={index}
+        isAnswered={(q) => answerPresent(answers[q.questionId])}
+        onJump={changeQuestion}
+        disabled={busy}
+      />
 
       {error && (
         <Notice kind="error">

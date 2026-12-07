@@ -1043,10 +1043,9 @@ function ActivityContent({
                 <BookOpen size={14} className="text-[#FF7A00]" />
                 <span><BilingualText vi="Hình ảnh minh họa bài học" en="Lesson illustration" /></span>
               </span>
-              <button
+              <button className="hola-close-btn"
                 type="button"
                 onClick={() => setZoomedImage(null)}
-                className="p-1.5 rounded-xl text-stone-500 hover:text-stone-800 hover:bg-stone-100 transition-colors cursor-pointer"
                 title={bilingualLabel("Đóng xem ảnh", "Close image viewer")}
               >
                 <X size={18} />

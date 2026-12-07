@@ -138,38 +138,14 @@ export default function HolaNotificationToast({
       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF8008] via-[#FF6A00] to-[#EA580C]" />
 
       {/* Close button with robust inline styles to guarantee isolation from global button CSS */}
-      <button
+      <button className="hola-notification-close hola-close-btn hola-close-btn--sm"
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           if (onClose) onClose();
         }}
         aria-label={isVi ? 'Đóng thông báo' : 'Close notification'}
-        className="hola-notification-close"
-        style={{
-          position: 'absolute',
-          top: '10px',
-          right: '10px',
-          width: '24px',
-          height: '24px',
-          minWidth: '24px',
-          minHeight: '24px',
-          maxWidth: '24px',
-          maxHeight: '24px',
-          padding: 0,
-          margin: 0,
-          borderRadius: '50%',
-          border: '1px solid #E2E8F0',
-          background: '#FFFFFF',
-          color: '#64748B',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-          zIndex: 10,
-          outline: 'none',
-        }}
+        style={{ position: 'absolute', top: '10px', right: '10px', zIndex: 10 }}
       >
         <X size={13} strokeWidth={2.4} />
       </button>

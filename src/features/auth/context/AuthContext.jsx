@@ -46,6 +46,18 @@ const loadPersistedUser = () => {
   }
 };
 
+/** Every login starts with the full (expanded) sidebar, whatever was saved before. */
+const expandSidebarAfterLogin = () => {
+  try {
+    localStorage.setItem('hola:sidebar-collapsed', 'false');
+    localStorage.setItem('hola:learner-sidebar', 'expanded');
+    localStorage.setItem('hola:guest-sidebar', 'expanded');
+  } catch {
+    // Ignore storage errors (private mode).
+  }
+  window.dispatchEvent(new CustomEvent('hola:sidebar-expand'));
+};
+
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const [accessToken, setAccessToken] = useState(() => localStorage.getItem('token'));
@@ -170,6 +182,7 @@ export const AuthProvider = ({ children }) => {
         const profile = await fetchProfile();
         setAccessToken(token);
         setIsAuthenticated(true);
+        expandSidebarAfterLogin();
         // Announce the new token only once the profile (with onboardingCompleted) is loaded.
         // Announcing it earlier flipped isAuthenticated while the user still looked like a
         // fresh account, so the login page sent learners to /onboarding for a moment.
@@ -253,6 +266,7 @@ export const AuthProvider = ({ children }) => {
         const profile = await fetchProfile();
         setAccessToken(token);
         setIsAuthenticated(true);
+        expandSidebarAfterLogin();
         // Announce the new token only once the profile (with onboardingCompleted) is loaded.
         // Announcing it earlier flipped isAuthenticated while the user still looked like a
         // fresh account, so the login page sent learners to /onboarding for a moment.

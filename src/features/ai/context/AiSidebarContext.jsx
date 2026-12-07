@@ -149,6 +149,19 @@ export function AiSidebarProvider({ children, isSidebarCollapsed, setIsSidebarCo
     }
   }, []);
 
+  // Logging out closes the chat and forgets the lesson it was about: the next visitor (a guest or
+  // another account) must not see the previous learner's conversation.
+  useEffect(() => {
+    const handleTokenChange = (event) => {
+      if (event?.detail?.token) return;
+      closeAiSidebar();
+      setLearningContext(null);
+      setPendingPrompt(null);
+    };
+    window.addEventListener('hola:auth-token-changed', handleTokenChange);
+    return () => window.removeEventListener('hola:auth-token-changed', handleTokenChange);
+  }, [closeAiSidebar]);
+
   const toggleAiSidebar = useCallback(() => {
     if (isOpen) {
       closeAiSidebar();

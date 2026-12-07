@@ -710,8 +710,8 @@ body .vocabulary-ui .vocabulary-review-completion strong { color:var(--color-for
 }
 
 /* Ensure all buttons across the entire app show warm skin tone on click/active, never solid orange */
-button:not(:disabled):not(.auth-show-btn):not(.sidebar-toggle-btn):not(.lesson-roadmap-toggle-btn):not([class*="rp-"]):not([class*="roleplay-"]):not([class*="admin-"]):not([class*="wb-"]):not([class*="studio-"]):not([class*="settings-"]):not([class*="account-"]):not([class*="achieve-"]):not([class*="hola-select-"]):not([class*="course-module-"]):not([class*="course-action-"]):active,
-.button:not([aria-disabled="true"]):not(.auth-show-btn):not(.sidebar-toggle-btn):not(.lesson-roadmap-toggle-btn):not([class*="rp-"]):not([class*="roleplay-"]):not([class*="admin-"]):not([class*="wb-"]):not([class*="studio-"]):not([class*="settings-"]):not([class*="account-"]):not([class*="achieve-"]):not([class*="hola-select-"]):not([class*="course-module-"]):not([class*="course-action-"]):active {
+button:not(:disabled):not(.auth-show-btn):not(.sidebar-toggle-btn):not(.lesson-roadmap-toggle-btn):not([class*="rp-"]):not([class*="roleplay-"]):not([class*="admin-"]):not([class*="wb-"]):not([class*="studio-"]):not([class*="settings-"]):not([class*="account-"]):not([class*="achieve-"]):not([class*="hola-select-"]):not([class*="course-module-"]):not([class*="course-action-"]):not(.nghe-guide-replay):not(.hola-close-btn):active,
+.button:not([aria-disabled="true"]):not(.auth-show-btn):not(.sidebar-toggle-btn):not(.lesson-roadmap-toggle-btn):not([class*="rp-"]):not([class*="roleplay-"]):not([class*="admin-"]):not([class*="wb-"]):not([class*="studio-"]):not([class*="settings-"]):not([class*="account-"]):not([class*="achieve-"]):not([class*="hola-select-"]):not([class*="course-module-"]):not([class*="course-action-"]):not(.nghe-guide-replay):not(.hola-close-btn):active {
   background: #FFF7E8 !important;
   background-color: #FFF7E8 !important;
   color: #EA580C !important;

@@ -43,9 +43,8 @@ export function AdminSearchBar({
         autoFocus={autoFocus}
       />
       {value && (
-        <button
+        <button className="admin-search-bar__clear hola-close-btn hola-close-btn--sm"
           type="button"
-          className="admin-search-bar__clear"
           onClick={handleClear}
           aria-label={label('Xóa tìm kiếm', 'Clear search')}
         >
