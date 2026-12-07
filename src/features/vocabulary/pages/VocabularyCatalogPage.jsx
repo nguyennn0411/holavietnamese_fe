@@ -14,7 +14,7 @@ import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
 import { courseService } from '@/features/learning/course/api/courseService';
 import { learningService } from '@/features/learning/api/learningService';
 import { learnerService } from '@/features/learning/api/learnerService';
-import { dictionaryQuery, definitionOf, matchingMeaning, partOfSpeechLabel } from '@/features/vocabulary/models/Dictionary';
+import { dictionaryQuery, definitionOf, matchingMeaning, PART_OF_SPEECH_CODES, partOfSpeechLabel } from '@/features/vocabulary/models/Dictionary';
 import '@/features/vocabulary/components/vocabulary.css';
 import '@/features/vocabulary/components/dictionary.css';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
@@ -43,13 +43,17 @@ export function VocabularyCatalogPage() {
 
   useEffect(() => setKeyword(query.keyword), [query.keyword]);
 
+  const hasSearchCriteria = Boolean(
+    query.keyword.trim() || query.level || query.topic || query.partOfSpeech
+  );
+
   // 2. Gọi API tìm kiếm từ vựng
   const resource = useAsyncResource(
     useCallback(
-      signal => (query.keyword.trim() || query.level || query.topic)
+      signal => hasSearchCriteria
         ? vocabularyCatalogService.search(query, { signal })
         : Promise.resolve({ content: [], totalElements: 0, number: 0, totalPages: 0 }),
-      [query.keyword, query.level, query.topic, query.page]
+      [hasSearchCriteria, query.keyword, query.level, query.topic, query.partOfSpeech, query.page]
     )
   );
 
@@ -89,14 +93,18 @@ export function VocabularyCatalogPage() {
   }, []));
 
   useEffect(() => {
+    if (query.level || query.topic || query.partOfSpeech || query.keyword.trim()) {
+      appliedDefaultLevel.current = true;
+      return;
+    }
     const level = learningHub.data?.learnerLevel;
-    if (appliedDefaultLevel.current || query.level || !LEVELS.includes(level)) return;
+    if (appliedDefaultLevel.current || !LEVELS.includes(level)) return;
     appliedDefaultLevel.current = true;
     const next = new URLSearchParams(params);
     next.set('level', level);
     next.delete('page');
     setParams(next, { replace: true });
-  }, [learningHub.data?.learnerLevel, params, query.level, setParams]);
+  }, [learningHub.data?.learnerLevel, params, query.keyword, query.level, query.topic, query.partOfSpeech, setParams]);
 
   // 3. Cập nhật từ khóa và phân trang trên URL
   function filter(key, value) {
@@ -174,16 +182,39 @@ export function VocabularyCatalogPage() {
           <div className="dictionary-learning-filters">
             <label>
               <span><BilingualText vi="Trình độ" en="Level" /></span>
-              <HolaNativeSelect value={query.level} onChange={event => filter('level', event.target.value)}>
+              <HolaNativeSelect
+                value={query.level}
+                aria-label={isVi ? 'Trình độ' : 'Level'}
+                onChange={event => filter('level', event.target.value)}
+              >
                 <option value="">{isVi ? 'Tất cả trình độ' : 'All levels'}</option>
                 {LEVELS.map(level => <option key={level} value={level}>{level}</option>)}
               </HolaNativeSelect>
             </label>
             <label>
               <span><BilingualText vi="Chủ đề" en="Topic" /></span>
-              <HolaNativeSelect value={query.topic} onChange={event => filter('topic', event.target.value)}>
+              <HolaNativeSelect
+                value={query.topic}
+                aria-label={isVi ? 'Chủ đề' : 'Topic'}
+                onChange={event => filter('topic', event.target.value)}
+              >
                 <option value="">{isVi ? 'Tất cả chủ đề' : 'All topics'}</option>
                 {TOPICS.map(([value, vi, en]) => <option key={value} value={value}>{isVi ? vi : en}</option>)}
+              </HolaNativeSelect>
+            </label>
+            <label>
+              <span><BilingualText vi="Từ loại" en="Part of speech" /></span>
+              <HolaNativeSelect
+                value={query.partOfSpeech}
+                aria-label={isVi ? 'Từ loại' : 'Part of speech'}
+                onChange={event => filter('partOfSpeech', event.target.value)}
+              >
+                <option value="">{isVi ? 'Tất cả từ loại' : 'All parts of speech'}</option>
+                {PART_OF_SPEECH_CODES.map(code => (
+                  <option key={code} value={code}>
+                    {partOfSpeechLabel(code, isVi ? 'vi' : 'en')}
+                  </option>
+                ))}
               </HolaNativeSelect>
             </label>
           </div>
@@ -281,7 +312,7 @@ export function VocabularyCatalogPage() {
       </ResourceState>
 
       {/* 6. Hiển thị kết quả tìm kiếm */}
-      {(query.keyword.trim() || query.level || query.topic) && (
+      {hasSearchCriteria && (
         <ResourceState resource={resource}>
           {data => data.content.length ? (
             <>

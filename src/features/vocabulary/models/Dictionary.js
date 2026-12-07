@@ -23,7 +23,7 @@ export function matchingMeaning(entry, keyword) {
     .sort((left, right) => left.score - right.score || left.index - right.index)[0]?.meaning;
 }
 
-const PARTS_OF_SPEECH = {
+export const PARTS_OF_SPEECH = {
   noun: { vi: 'Danh từ', en: 'Noun' }, verb: { vi: 'Động từ', en: 'Verb' }, adj: { vi: 'Tính từ', en: 'Adjective' },
   adv: { vi: 'Phó từ', en: 'Adverb' }, pron: { vi: 'Đại từ', en: 'Pronoun' }, num: { vi: 'Số từ', en: 'Numeral' },
   particle: { vi: 'Trợ từ', en: 'Particle' }, conj: { vi: 'Liên từ', en: 'Conjunction' }, prep: { vi: 'Giới từ', en: 'Preposition' },
@@ -31,6 +31,8 @@ const PARTS_OF_SPEECH = {
   name: { vi: 'Tên riêng', en: 'Proper noun' }, abbrev: { vi: 'Viết tắt', en: 'Abbreviation' }, det: { vi: 'Định từ', en: 'Determiner' },
   prefix: { vi: 'Tiền tố', en: 'Prefix' }, suffix: { vi: 'Hậu tố', en: 'Suffix' }, classifier: { vi: 'Loại từ', en: 'Classifier' },
 };
+
+export const PART_OF_SPEECH_CODES = Object.keys(PARTS_OF_SPEECH);
 
 export const partOfSpeechLabel = (value, language = 'vi') => {
   const labels = PARTS_OF_SPEECH[String(value).toLowerCase()];
@@ -40,10 +42,12 @@ export const partOfSpeechLabel = (value, language = 'vi') => {
 
 export function dictionaryQuery(params) {
   const rawPage = Number(params.get('page') || 0);
+  const rawPartOfSpeech = (params.get('partOfSpeech') || '').trim();
   return {
     keyword: params.get('keyword') || '',
     level: params.get('level') || '',
     topic: params.get('topic') || '',
+    partOfSpeech: rawPartOfSpeech ? rawPartOfSpeech.toLowerCase() : '',
     page: Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0,
     size: 20,
   };
