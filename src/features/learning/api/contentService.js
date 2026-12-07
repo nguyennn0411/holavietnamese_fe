@@ -39,6 +39,14 @@ export const contentService = {
     const response = await axiosClient.put(managementApiPath(`/learning-content-links/lessons/${lessonId}`), body);
     return response?.result ?? response;
   },
+  async courseContentLinks(courseId, signal) {
+    const response = await axiosClient.get(managementApiPath(`/learning-content-links/courses/${courseId}`), { signal });
+    return response?.result ?? response;
+  },
+  async saveCourseContentLinks(courseId, body) {
+    const response = await axiosClient.put(managementApiPath(`/learning-content-links/courses/${courseId}`), body);
+    return response?.result ?? response;
+  },
   async relatedDestinations(filters = {}, signal) {
     const response = await axiosClient.get(managementApiPath('/destinations'), { params: { page: 0, size: 100, ...filters }, signal });
     return response?.result ?? response;

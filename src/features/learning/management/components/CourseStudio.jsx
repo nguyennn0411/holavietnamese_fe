@@ -8,6 +8,7 @@ import { ResourceState } from '@/shared/components/common/ResourceState';
 import { Notice } from '@/shared/components/common/Ui';
 import { Modal } from '@/shared/components/common/Modal';
 import { ContentForm } from '@/features/learning/management/components/ContentForm';
+import { CourseRelatedContentPanel } from '@/features/learning/management/components/CourseRelatedContentPanel';
 import { CourseThumbnail, getCourseCover } from '@/features/learning/course/components/CourseInfo';
 import { LessonActivities } from '@/features/learning/lesson/components/LessonActivities';
 import { moveItem } from '@/features/learning/shared/utils/answerUtils';
@@ -277,6 +278,7 @@ export function CourseStudio({ course, reload = () => {} }) {
               reload(); readiness.reload(); setMessage(label('Đã lưu thông tin khóa học.'));
             }} />
           </Modal>}
+          <CourseRelatedContentPanel key={`links-${course.id}`} courseId={course.id} canEdit={canEdit} isAdmin={isAdmin} />
         </>}
         {step === 'curriculum' && <>
           <div className="studio-section-heading">

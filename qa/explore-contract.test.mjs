@@ -43,10 +43,10 @@ test('Explore content uses a read-only endpoint with JWT and cancellation; no st
   assert.equal(calls.at(-1).params.page,0); assert.equal(calls.at(-1).params.size,undefined);
   assert.equal(calls.at(-1).data,undefined);
 });
-test('Saving Explore links sends source IDs without lesson, progress, reward or user fields',async () => {
-  await destinationExploreService.save(42,{vocabularyIds:[3],cultureIds:['hue-culture'],scenarioIds:['goi-mon-pho-ha-noi'],lessonIds:[9],progressPercent:100,userId:999});
+test('Saving Explore links sends source IDs and courseIds without lesson, progress, reward or user fields',async () => {
+  await destinationExploreService.save(42,{vocabularyIds:[3],cultureIds:['hue-culture'],scenarioIds:['goi-mon-pho-ha-noi'],courseIds:[15],progressPercent:100,userId:999});
   assert.equal(calls.at(-1).url,'/api/admin/destinations/42/explore-content');
-  assert.deepEqual(JSON.parse(calls.at(-1).data),{vocabularyIds:[3],cultureIds:['hue-culture'],scenarioIds:['goi-mon-pho-ha-noi']});
+  assert.deepEqual(JSON.parse(calls.at(-1).data),{vocabularyIds:[3],cultureIds:['hue-culture'],scenarioIds:['goi-mon-pho-ha-noi'],courseIds:[15]});
   await destinationExploreService.management(42); assert.equal(calls.at(-1).method,'get');
   await destinationExploreService.scenarios(); assert.equal(calls.at(-1).url,'/api/ai/scenarios');
 });
