@@ -53,7 +53,7 @@ client.defaults.adapter = async config => {
 
 const draft = { ...destinationDraft(), nameVi: ' Hà Nội ', nameEn: ' Hanoi ', slug: ' hanoi ', region: 'NORTH' };
 
-test('DestinationRequest trims optional text and excludes every readonly property', () => {
+test('DestinationRequest trims optional text, omits CEFR/topic when unset, and excludes every readonly property', () => {
   const payload = destinationPayload({ ...draft, id: 123, createdAt: 'old', updatedAt: 'old', publishedAt: 'old', archivedAt: 'old' });
   assert.deepEqual(payload, { nameVi: 'Hà Nội', nameEn: 'Hanoi', slug: 'hanoi', region: 'NORTH', shortDescriptionVi: null, shortDescriptionEn: null, descriptionVi: null, descriptionEn: null, imageUrl: null, status: 'DRAFT' });
   for (const key of ['nameVi', 'nameEn', 'slug']) assert.throws(() => destinationPayload({ ...draft, [key]: '   ' }));

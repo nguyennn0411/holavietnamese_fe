@@ -1,7 +1,7 @@
 import axiosClient from '@/shared/api/axiosClient';
 
 const resultOf = (response) => response?.result ?? response;
-const paramsOf = filters => Object.fromEntries(['keyword', 'level', 'topic', 'page', 'size', 'exact']
+const paramsOf = filters => Object.fromEntries(['keyword', 'level', 'topic', 'partOfSpeech', 'page', 'size', 'exact']
   .filter(key => filters[key] !== '' && filters[key] != null).map(key => [key, filters[key]]));
 
 export const vocabularyCatalogService = {

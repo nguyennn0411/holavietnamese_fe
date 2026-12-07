@@ -15,6 +15,7 @@ import { useAuth } from '@/features/auth/context/AuthContext';
 import { notifyUserLevelChanged } from '@/shared/utils/userLevel';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
+import { requestAppTour } from '@/shared/components/learner/AppTour';
 
 const speak = (text) => {
   if (!('speechSynthesis' in window)) return false;
@@ -691,6 +692,8 @@ export function CompletionPage() {
         });
       }
       notifyUserLevelChanged(recommendation.targetLevel);
+      // Show the header/sidebar tour once the learner lands on their learning path.
+      requestAppTour();
       navigate(learningPathPath);
     } catch {
       // Keep the result visible so the learner can retry saving without losing answers.

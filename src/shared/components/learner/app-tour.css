@@ -1,0 +1,184 @@
+/* First-visit guided tour (AppTour.jsx) */
+.app-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  pointer-events: auto;
+}
+
+.app-tour__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  animation: appTourFade 0.2s ease-out;
+}
+
+/* The huge shadow dims everything except the highlighted control. */
+.app-tour__spotlight {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55), 0 0 0 3px #f97316;
+  transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease;
+  pointer-events: none;
+}
+
+.app-tour__card {
+  position: fixed;
+  z-index: 1;
+  width: min(400px, calc(100vw - 24px));
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28), 0 2px 8px rgba(15, 23, 42, 0.08);
+  animation: appTourPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-tour__card--center {
+  left: 50%;
+  top: 50%;
+  width: min(440px, calc(100vw - 24px));
+  transform: translate(-50%, -50%);
+  animation: appTourFade 0.22s ease-out;
+}
+
+/* A rotated square half hidden under the card, pointing at the highlighted control. */
+.app-tour__arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #ffffff;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+
+.app-tour__card-body {
+  position: relative;
+  padding: 20px 20px 16px;
+}
+
+/* Look comes from the shared .hola-close-btn (styles/close-button.css). */
+.app-tour__close {
+  position: absolute !important;
+  top: 12px;
+  right: 12px;
+}
+
+.app-tour__count {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.app-tour__title {
+  margin: 0 28px 6px 0;
+  color: #1e293b;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.app-tour__text {
+  margin: 0;
+  color: #475569;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.app-tour__actions {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.app-tour__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Button labels stay on one line ("Bắt đầu học", "Quay lại", "Bỏ qua"). */
+.app-tour__actions button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.app-tour__skip.secondary {
+  min-height: 0 !important;
+  padding: 6px 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #64748b !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+}
+
+.app-tour__skip.secondary:hover {
+  color: #c2410c !important;
+  background: transparent !important;
+}
+
+.app-tour__btn {
+  height: 36px !important;
+  min-height: 0 !important;
+  padding: 0 14px !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  border-radius: 11px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+}
+
+.app-tour__btn--primary {
+  border: 1px solid #f97316 !important;
+  background: #f97316 !important;
+  color: #ffffff !important;
+}
+
+.app-tour__btn--primary:hover {
+  border-color: #ea580c !important;
+  background: #ea580c !important;
+}
+
+.app-tour__btn--ghost.secondary {
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+}
+
+.app-tour__btn--ghost.secondary:hover {
+  background: #f8fafc !important;
+}
+
+/* Icons follow the button text colour (white on the orange button). */
+.app-tour__btn svg {
+  color: currentColor;
+}
+
+@keyframes appTourFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes appTourPop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-tour__spotlight,
+  .app-tour__card,
+  .app-tour__backdrop {
+    animation: none;
+    transition: none;
+  }
+}

@@ -4,9 +4,9 @@ import fs from 'node:fs/promises';
 import { dictionaryMeaning, definitionOf, dictionaryQuery, highlightedParts, matchingMeaning, partOfSpeechLabel } from '../src/features/vocabulary/models/Dictionary.js';
 import { vocabularyDraft, vocabularyPayload } from '../src/features/vocabulary/models/VocabularyManagement.js';
 
-test('Dictionary search URL keeps only bilingual keyword and pagination', () => {
-  assert.deepEqual(dictionaryQuery(new URLSearchParams('keyword=bàn&partOfSpeech=noun&topicId=4&page=2')), {
-    keyword: 'bàn', page: 2, size: 20,
+test('Dictionary search URL keeps keyword, level, topic, partOfSpeech and pagination', () => {
+  assert.deepEqual(dictionaryQuery(new URLSearchParams('keyword=bàn&level=A1&topic=FOOD&partOfSpeech=NOUN&topicId=4&page=2')), {
+    keyword: 'bàn', level: 'A1', topic: 'FOOD', partOfSpeech: 'noun', page: 2, size: 20,
   });
   for (const value of ['-1', 'NaN', 'Infinity', '2.5']) assert.equal(dictionaryQuery(new URLSearchParams(`page=${value}`)).page, 0);
 });
@@ -67,9 +67,9 @@ test('Dictionary uses keyword and pagination; content import accepts Excel only'
   };
   const { vocabularyCatalogService }=await load('vocabularyCatalogService');
   const signal=new AbortController().signal;
-  await vocabularyCatalogService.search({ keyword: 'ban', page: 3, size: 20, exact: false,
+  await vocabularyCatalogService.search({ keyword: 'ban', level: 'A1', topic: 'FOOD', page: 3, size: 20, exact: false,
     cefrLevel: 'A1', topicId: 4, partOfSpeech: 'noun', status: 'DRAFT' }, { signal });
-  assert.deepEqual(calls[0], ['/api/vocabulary/search', { signal, params: { keyword: 'ban', page: 3, size: 20, exact: false } }]);
+  assert.deepEqual(calls[0], ['/api/vocabulary/search', { signal, params: { keyword: 'ban', level: 'A1', topic: 'FOOD', partOfSpeech: 'noun', page: 3, size: 20, exact: false } }]);
   await vocabularyCatalogService.links(7); assert.equal(calls[1][0], '/api/vocabulary/7/links');
   const { vocabularyManagementService }=await load('vocabularyManagementService');
   await vocabularyManagementService.search({ keyword: 'coffee', status: 'PUBLISHED', partOfSpeech: 'noun', page: 0, size: 20,

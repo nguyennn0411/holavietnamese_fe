@@ -16,7 +16,7 @@ import { DictionaryAttribution, DictionaryAudio, DictionaryExample, DictionaryWo
 import { RegionalComparison } from '@/features/explore/regional/components/RegionalComparison';
 import { partOfSpeechLabel, dictionaryMeaning, definitionOf } from '@/features/vocabulary/models/Dictionary';
 import { VocabularyCatalogPage } from '@/features/vocabulary/pages/VocabularyCatalogPage';
-import { RelatedLessons } from '@/features/explore/components/RelatedLessons';
+import { RelatedCourses } from '@/features/explore/components/RelatedCourses';
 import '@/features/vocabulary/components/dictionary.css';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
@@ -251,7 +251,7 @@ export function DictionaryEntry({ entry, links, regional, onNotebookChanged = ()
         </section>
       )}
 
-      <RelatedLessons type="vocabulary" id={entry.id} />
+      <RelatedCourses type="vocabulary" id={entry.id} />
 
       {/* Hien thi thong tin nguon goc cua muc tu */}
       {entry.lexical?.etymologies?.length > 0 && (

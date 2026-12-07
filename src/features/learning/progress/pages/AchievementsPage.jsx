@@ -576,10 +576,9 @@ export function AchievementsPage() {
                 exit={{ opacity: 0, scale: 0.95 }}
                 className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#E8E5DF] bg-white p-6 shadow-2xl text-left"
               >
-                <button
+                <button className="absolute right-4 top-4 hola-close-btn"
                   type="button"
                   onClick={closeModal}
-                  className="absolute right-4 top-4 rounded-xl p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 !min-h-0 !border-0 !bg-transparent"
                   aria-label={bilingualLabel("Đóng", "Close")}
                 >
                   <X size={20} />

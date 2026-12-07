@@ -1,5 +1,15 @@
 import { VocabularyEntry } from '@/features/vocabulary/models/VocabularyEntry'
 import axiosClient from '@/shared/api/axiosClient'
+
+export const VOCABULARY_NOTEBOOK_CHANGED_EVENT = 'hola:vocabulary-notebook-changed'
+
+// Phat su kien dong bo khi so tay thay doi de cac man hinh dang mo cap nhat kip thoi.
+function notifyNotebookChanged(detail) {
+  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(VOCABULARY_NOTEBOOK_CHANGED_EVENT, { detail }))
+  }
+}
+
 export const vocabularyService = {
   async summary(options = {}) {
     const response = await axiosClient.get('/api/me/vocabulary/summary', options)
@@ -27,9 +37,21 @@ export const vocabularyService = {
     }
   },
   async get(id, options = {}) { return new VocabularyEntry(await axiosClient.get(`/api/me/vocabulary/${id}`, options)) },
-  async add(entry) { return new VocabularyEntry(await axiosClient.post('/api/me/vocabulary', validate(entry))) },
-  async update(id, entry) { return new VocabularyEntry(await axiosClient.put(`/api/me/vocabulary/${id}`, validate(entry))) },
-  async delete(id) { await axiosClient.delete(`/api/me/vocabulary/${id}`); return null },
+  async add(entry) {
+    const saved = new VocabularyEntry(await axiosClient.post('/api/me/vocabulary', validate(entry)))
+    notifyNotebookChanged({ action: 'add', entry: saved })
+    return saved
+  },
+  async update(id, entry) {
+    const updated = new VocabularyEntry(await axiosClient.put(`/api/me/vocabulary/${id}`, validate(entry)))
+    notifyNotebookChanged({ action: 'update', entry: updated })
+    return updated
+  },
+  async delete(id) {
+    await axiosClient.delete(`/api/me/vocabulary/${id}`)
+    notifyNotebookChanged({ action: 'delete', id })
+    return null
+  },
   async enrichWord({ word, context = '', lessonTitle = '' }) {
     const response = await axiosClient.post('/api/ai/vocabulary/enrich', { word, context, lessonTitle })
     return response?.result ?? response

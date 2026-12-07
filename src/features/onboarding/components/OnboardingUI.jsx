@@ -198,7 +198,7 @@ export function LessonHeader({ current, total, onExit, sound, onSound }) {
   return (
     <header className="ob-lesson-header">
       <div className="flex items-center gap-2.5 shrink-0">
-        <button type="button" onClick={onExit} aria-label={bilingualLabel("Thoát bài học", "Exit lesson")}>
+        <button className="hola-close-btn" type="button" onClick={onExit} aria-label={bilingualLabel("Thoát bài học", "Exit lesson")}>
           <X size={20} />
         </button>
         <Brand compact className="ob-lesson-brand" />

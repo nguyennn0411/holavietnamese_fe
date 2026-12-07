@@ -1883,3 +1883,140 @@ label > .hola-native-select { margin-top: 6px; }
   background: #FFEDD5;
   color: #C2410C;
 }
+
+/* Profile: learning goals, same list and look as the Learning Path preferences. */
+.profile-goal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.profile-goal-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+button.profile-goal-chip.secondary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1.5px solid #E8E5DF !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+  color: #253044 !important;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(67, 25, 20, 0.03) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.profile-goal-chip.secondary:hover {
+  background: #FFFBF7 !important;
+  border-color: #F97316 !important;
+}
+
+button.profile-goal-chip.secondary.is-active {
+  background: #FFF7ED !important;
+  border: 2px solid #F97316 !important;
+  color: #EA580C !important;
+  font-weight: 800;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16) !important;
+}
+
+.profile-goal-chip__icon {
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.profile-goal-chip__text {
+  flex: 1;
+}
+
+.profile-goal-chip__check {
+  color: #EA580C;
+  flex-shrink: 0;
+}
+
+.profile-info-value.profile-goal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 65%;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+@media (max-width: 1024px) {
+  .profile-goal-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .profile-goal-chips {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Goals sit in the right column beside Country and the daily time (left column, under Country). */
+.account-form .profile-goal-field--goals {
+  grid-row: span 2;
+}
+
+/* .account-form button spans the whole row (submit button); the chips must stay in their grid cell. */
+.account-form button.profile-goal-chip.secondary {
+  grid-column: auto;
+  height: auto;
+  min-height: 46px;
+}
+
+/* Profile edit form: Cancel + Save on one row (the header "Edit" button was removed). */
+.account-form .profile-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Same size and border width for both buttons. */
+.account-form .profile-form-actions button.secondary {
+  grid-column: auto;
+  height: 40px !important;
+  min-height: 0 !important;
+  padding: 0 20px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid #E2E8F0 !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.account-form .profile-form-actions button.secondary:hover:not(:disabled) {
+  background: #F8FAFC !important;
+}
+
+.account-form .profile-form-actions button.profile-form-save.secondary {
+  border-color: #EA580C !important;
+  color: #EA580C !important;
+}
+
+.account-form .profile-form-actions button.profile-form-save.secondary:hover:not(:disabled) {
+  background: #FFF7E8 !important;
+}
+
+.account-form .profile-form-actions button.secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

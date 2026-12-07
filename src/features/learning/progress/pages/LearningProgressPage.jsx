@@ -73,10 +73,10 @@ export function LearningProgressPage() {
         {data => {
           const streak = data?.streakCount ?? data?.currentStreak ?? 0;
           const completed = data?.completedLessonsCount ?? data?.completedLessons ?? 0;
-          const vocab = data?.learnedVocabulariesCount ?? data?.masteredWords ?? 0;
+          const vocab = data?.masteredWords ?? 0;
           const xp = data?.totalXp ?? 0;
           const goal = data?.dailyGoalMinutes || 15;
-          const today = data?.todayMinutes || 10;
+          const today = data?.todayMinutes ?? 0;
           const transactions = data?.recentXpTransactions || data?.recentActivities || [];
           const weekly = data?.weeklyActivity || [];
           const max = Math.max(...weekly.map(day => Number(day.minutes ?? day.value ?? 0)), goal);

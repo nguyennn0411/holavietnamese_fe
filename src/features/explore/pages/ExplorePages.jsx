@@ -1,26 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { generatePath, Link, useLocation, useParams } from 'react-router-dom';
 import { Breadcrumb, EmptyState, Artwork } from '@/shared/components/common/Ui';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { DestinationRegion } from '@/features/explore/components/DestinationMetadata';
 import { DestinationExploreContent } from '@/features/explore/components/DestinationExploreContent';
-import { RelatedLessons } from '@/features/explore/components/RelatedLessons';
+import { RelatedCourses } from '@/features/explore/components/RelatedCourses';
 import { VietnamDiscoveryMap } from '@/features/explore/components/VietnamDiscoveryMap';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { DESTINATION_REGIONS } from '@/features/explore/models/Destination';
 import { destinationService } from '@/features/explore/api/destinationService';
-import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { ROUTES } from '@/constants/routes';
 import '@/features/explore/components/destinations.css';
 import { Search, X, ArrowLeft } from 'lucide-react';
-import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
-const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const emptyFilters = { keyword: '', region: '', level: '', topic: '' };
+const emptyFilters = { keyword: '', region: '' };
 
 export function ExploreVietnamPage() {
   const { i18n } = useTranslation();
@@ -30,42 +27,17 @@ export function ExploreVietnamPage() {
   const [query, setQuery] = useState(emptyFilters);
   const [keyword, setKeyword] = useState('');
   const [activeDestinationId, setActiveDestinationId] = useState(null);
-  const [personalizedLevel, setPersonalizedLevel] = useState('');
-  const [levelFallback, setLevelFallback] = useState(false);
   const location = useLocation();
   const detailRoute = location.pathname === ROUTES.EXPLORE ? ROUTES.DESTINATION_DETAIL : ROUTES.LEARNER_DESTINATION_DETAIL;
 
-  useEffect(() => {
-    if (!isAuthenticated) return undefined;
-    const controller = new AbortController();
-    learningPathService.me({ signal: controller.signal })
-      .then(data => {
-        const level = String(data?.preferences?.level || '').toUpperCase();
-        if (CEFR_LEVELS.includes(level)) {
-          setPersonalizedLevel(level);
-          setQuery(current => current.level ? current : { ...current, level });
-        }
-      })
-      .catch(reason => {
-        if (reason?.code !== 'ERR_CANCELED' && reason?.name !== 'AbortError') {
-          console.warn('Unable to load learner level for Explore personalization:', reason);
-        }
-      });
-    return () => controller.abort();
-  }, [isAuthenticated, viewerId]);
+  // Luon tai tat ca diem den da xuat ban va loc doc lap theo vung mien / tu khoa, khong loc theo CEFR.
   const resource = useAsyncResource(useCallback(async signal => {
     if (!isAuthenticated) throw Object.assign(new Error(isVi ? 'Đăng nhập để khám phá điểm đến.' : 'Sign in to explore destinations.'), { status: 401 });
-    const matching = await destinationService.list(query, { signal });
-    if (query.level && matching.length === 0) {
-      const alternatives = await destinationService.list({ ...query, level: '' }, { signal });
-      setLevelFallback(alternatives.length > 0);
-      return alternatives;
-    }
-    setLevelFallback(false);
-    return matching;
+    return destinationService.list(query, { signal });
   }, [query, viewerId, isAuthenticated, isVi]));
 
   const handleRegionClick = (val) => {
+    setActiveDestinationId(null);
     setQuery(current => ({ ...current, region: val }));
   };
 
@@ -92,51 +64,22 @@ export function ExploreVietnamPage() {
         </div>
       </div>
 
-      {/* Modern Filter Toolbar */}
+      {/* Modern Filter Toolbar: Vung mien -> O tim kiem -> Nut Tim kiem -> Nut Dat lai */}
       <form
         className="explore-toolbar bg-white rounded-2xl border border-[#E8E5DF] p-4 sm:p-5 shadow-xs"
         onSubmit={event => {
           event.preventDefault();
+          setActiveDestinationId(null);
           setQuery(current => ({ ...current, keyword: keyword.trim() }));
         }}
       >
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          <label className="text-xs font-bold text-[#64748B]" htmlFor="explore-level">
-            <BilingualText vi="Trình độ phù hợp:" en="Suitable level:" />
-          </label>
-          <HolaNativeSelect fullWidth={false}
-            id="explore-level"
-            value={query.level}
-            onChange={event => setQuery(current => ({ ...current, level: event.target.value }))}
-            aria-label={isVi ? 'Trình độ phù hợp' : 'Suitable level'}
-          >
-            <option value="">{isVi ? 'Tất cả trình độ' : 'All levels'}</option>
-            {CEFR_LEVELS.map(level => (
-              <option key={level} value={level}>{level}{level === personalizedLevel ? (isVi ? ' · của bạn' : ' · yours') : ''}</option>
-            ))}
-          </HolaNativeSelect>
-          {personalizedLevel && query.level === personalizedLevel && (
-            <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
-              <BilingualText vi={`Đang ưu tiên nội dung ${personalizedLevel}`} en={`Prioritizing ${personalizedLevel} content`} />
-            </span>
-          )}
-          {levelFallback && (
-            <span className="rounded-full bg-[#FFF7E8] px-3 py-1 text-xs font-semibold text-[#9A3412]">
-              <BilingualText vi={`Chưa có nội dung ${query.level}; đang hiển thị lựa chọn gần nhất.`} en={`No ${query.level} content yet; showing the nearest available choices.`} />
-            </span>
-          )}
-        </div>
-        <div className="explore-region-buttons">
-          <span className="text-xs font-bold text-[#64748B] mr-1"><BilingualText vi="Vùng miền:" en="Region:" /></span>
+        <div className="explore-region-buttons" role="group" aria-label={isVi ? 'Lọc theo vùng miền' : 'Filter by region'}>
+          <span className="explore-region-label"><BilingualText vi="Vùng miền:" en="Region:" /></span>
           <button
             type="button"
             aria-pressed={!query.region}
             onClick={() => handleRegionClick('')}
-            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
-              !query.region
-                ? 'bg-[#EA580C] text-white shadow-xs'
-                : 'bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] hover:bg-[#F7F0E3]'
-            }`}
+            className={`explore-region-btn ${!query.region ? 'is-active' : 'secondary'}`}
           >
             <BilingualText vi="Tất cả" en="All" />
           </button>
@@ -146,61 +89,59 @@ export function ExploreVietnamPage() {
               type="button"
               aria-pressed={query.region === reg.value}
               onClick={() => handleRegionClick(reg.value)}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
-                query.region === reg.value
-                  ? 'bg-[#EA580C] text-white shadow-xs'
-                  : 'bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] hover:bg-[#F7F0E3]'
-              }`}
+              className={`explore-region-btn ${query.region === reg.value ? 'is-active' : 'secondary'}`}
             >
               <BilingualText vi={reg.vi} en={reg.en} />
             </button>
           ))}
         </div>
 
-          <label className="explore-keyword-filter w-full">
-            <span className="sr-only"><BilingualText vi="Tìm kiếm" en="Search" /></span>
-            <div className="relative w-full">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
-              <input
-                value={keyword}
-                onChange={event => setKeyword(event.target.value)}
-                placeholder={isVi ? 'Tên tiếng Việt hoặc tiếng Anh…' : 'Vietnamese or English name…'}
-                className="w-full pl-10 pr-9 py-2.5 bg-[#FFF7E8] border border-[#E8E5DF] focus:border-[#EA580C] rounded-xl text-xs sm:text-sm text-[#253044] outline-hidden"
-              />
-              {keyword && (
-                <button
-                  type="button"
-                  aria-label={isVi ? "Xóa từ khóa" : "Clear keyword"}
-                  onClick={() => setKeyword('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#253044]"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          </label>
-
-          <div className="actions flex items-center gap-2 shrink-0">
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs shadow-md transition-all"
-            >
-              <BilingualText vi="Tìm kiếm" en="Search" />
-            </button>
-            <button
-              type="button"
-              className="secondary px-4 py-2.5 rounded-xl bg-[#FFF7E8] hover:bg-[#F7F0E3] text-[#253044] border border-[#E8E5DF] font-semibold text-xs transition-all"
-              onClick={() => { setKeyword(''); setQuery({ ...emptyFilters, level: personalizedLevel }); }}
-            >
-              <BilingualText vi="Đặt lại" en="Reset" />
-            </button>
+        <label className="explore-keyword-filter">
+          <span className="sr-only"><BilingualText vi="Tìm kiếm điểm đến" en="Search destinations" /></span>
+          <div className="explore-keyword-box">
+            <Search size={16} className="explore-keyword-icon" aria-hidden="true" />
+            <input
+              value={keyword}
+              onChange={event => setKeyword(event.target.value)}
+              placeholder={isVi ? 'Tìm theo tên tiếng Việt hoặc tiếng Anh…' : 'Search Vietnamese or English name…'}
+              className="explore-keyword-input"
+            />
+            {keyword && (
+              <button
+                type="button"
+                aria-label={isVi ? 'Xóa từ khóa' : 'Clear keyword'}
+                onClick={() => setKeyword('')}
+                className="explore-keyword-clear hola-close-btn hola-close-btn--sm"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
+        </label>
+
+        <div className="actions explore-toolbar-actions">
+          <button type="submit" className="explore-search-btn">
+            <BilingualText vi="Tìm kiếm" en="Search" />
+          </button>
+          <button
+            type="button"
+            className="secondary explore-reset-btn"
+            onClick={() => {
+              setKeyword('');
+              setActiveDestinationId(null);
+              setQuery(emptyFilters);
+            }}
+          >
+            <BilingualText vi="Đặt lại" en="Reset" />
+          </button>
+        </div>
       </form>
 
       {/* Destinations Board */}
       {!isAuthenticated ? <EmptyState title={<BilingualText vi="Đăng nhập để khám phá" en="Sign in to explore" />}><Link className="button" to={ROUTES.LOGIN}><BilingualText vi="Đăng nhập" en="Sign in" /></Link></EmptyState> : <ResourceState resource={resource}>
         {items => {
           const destinations = items.filter(item => item.status === 'PUBLISHED');
+          const syncedActiveId = destinations.some(item => item.id === activeDestinationId) ? activeDestinationId : null;
           return destinations.length === 0
             ? (
               <EmptyState
@@ -214,14 +155,14 @@ export function ExploreVietnamPage() {
                   <p className="eyebrow text-xs font-bold text-[#EA580C] tracking-widest uppercase mb-2">
                     <BilingualText vi={`VIỆT NAM · ${destinations.length} điểm đến`} en={`VIETNAM · ${destinations.length} destinations`} />
                   </p>
-                  <VietnamDiscoveryMap destinations={destinations} activeId={activeDestinationId}
+                  <VietnamDiscoveryMap destinations={destinations} activeId={syncedActiveId}
                     onActivate={setActiveDestinationId} detailRoute={detailRoute} />
                 </aside>
 
                 <div className="journey-stops space-y-4">
                   {destinations.map(destination => {
                     return <Link
-                      className={`journey-stop group relative block p-4 sm:p-5 rounded-2xl bg-[#FFFDF9] hover:bg-white border border-[#E8E5DF] hover:border-[#EA580C] shadow-xs hover:shadow-md transition-all text-decoration-none${activeDestinationId === destination.id ? ' is-map-active' : ''}`}
+                      className={`journey-stop group relative block p-4 sm:p-5 rounded-2xl bg-[#FFFDF9] hover:bg-white border border-[#E8E5DF] hover:border-[#EA580C] shadow-xs hover:shadow-md transition-all text-decoration-none${syncedActiveId === destination.id ? ' is-map-active' : ''}`}
                       key={destination.id}
                       to={generatePath(detailRoute, { id: String(destination.id) })}
                       onPointerEnter={event => { if (event.pointerType !== 'touch') setActiveDestinationId(destination.id); }}
@@ -325,7 +266,7 @@ export function DestinationDetailPage() {
             </section>}
 
             <DestinationExploreContent key={destination.id} destinationId={destination.id} />
-            <RelatedLessons type="destinations" id={destination.id} />
+            <RelatedCourses type="destinations" id={destination.id} />
             <div className="actions pt-4">
               <Link
                 className="button secondary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] font-semibold text-xs shadow-xs transition-all"

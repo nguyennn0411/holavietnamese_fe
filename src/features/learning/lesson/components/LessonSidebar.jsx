@@ -146,10 +146,9 @@ export function LessonSidebar({
               className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-[#E8E5DF]/80 rounded-xl focus:outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00] placeholder:text-stone-400 text-[#253044]"
             />
             {searchQuery && (
-              <button
+              <button className="absolute right-2.5 top-1/2 -translate-y-1/2 hola-close-btn hola-close-btn--sm"
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
                 aria-label={bilingualLabel("Xóa tìm kiếm", "Clear search")}
               >
                 <X size={12} />

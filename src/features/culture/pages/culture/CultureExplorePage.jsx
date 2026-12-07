@@ -304,11 +304,9 @@ export function CultureExplorePage() {
               className="w-full pl-10 pr-9 py-2 bg-white border border-[#E2E8F0] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl text-xs sm:text-sm text-[#1E293B] placeholder-[#94A3B8] outline-hidden transition-all shadow-xs h-[38px]"
             />
             {search && (
-              <button
+              <button className="absolute right-3 top-1/2 -translate-y-1/2 hola-close-btn hola-close-btn--sm"
                 type="button"
-                className="secondary"
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#253044]"
                 aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
               >
                 <X size={14} />

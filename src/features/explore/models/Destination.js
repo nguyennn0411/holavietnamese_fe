@@ -1,7 +1,6 @@
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 export const DESTINATION_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED'];
-export const CONTENT_TOPICS = ['FOOD', 'TRAVEL', 'DAILY_LIFE', 'WORK', 'FAMILY', 'CULTURE', 'HISTORY', 'EDUCATION', 'TRANSPORTATION', 'SHOPPING'];
 export const DESTINATION_REGIONS = [
   { value: 'NORTH', vi: 'Miền Bắc', en: 'North' },
   { value: 'CENTRAL', vi: 'Miền Trung', en: 'Central' },
@@ -19,8 +18,6 @@ export function destinationDraft(entry) {
     descriptionVi: entry?.descriptionVi ?? '',
     descriptionEn: entry?.descriptionEn ?? '',
     imageUrl: entry?.imageUrl ?? '',
-    recommendedLevel: entry?.recommendedLevel ?? '',
-    topic: entry?.topic ?? '',
     status: entry?.status ?? 'DRAFT',
   };
 }
@@ -35,7 +32,7 @@ export function destinationPayload(draft) {
   if (!DESTINATION_REGIONS.some(item => item.value === draft.region)) throw new Error(bilingualLabel('Vui lòng chọn vùng miền.', 'Please select a region.'));
   if (!DESTINATION_STATUSES.includes(draft.status)) throw new Error(bilingualLabel('Trạng thái không hợp lệ.', 'Invalid status.'));
   // Only DestinationRequest fields; timestamps and slug normalization belong to the backend.
-  return {
+  const payload = {
     nameVi: text(draft.nameVi, 'Tên tiếng Việt', 150, true),
     nameEn: text(draft.nameEn, 'Tên tiếng Anh', 150, true),
     slug: text(draft.slug, 'Slug', 180, true),
@@ -45,10 +42,15 @@ export function destinationPayload(draft) {
     descriptionVi: text(draft.descriptionVi),
     descriptionEn: text(draft.descriptionEn),
     imageUrl: text(draft.imageUrl, 'Đường dẫn ảnh', 2048),
-    recommendedLevel: text(draft.recommendedLevel, 'Trình độ đề xuất', 10),
-    topic: text(draft.topic, 'Chủ đề học', 100),
     status: draft.status,
   };
+  if (draft.recommendedLevel !== undefined) {
+    payload.recommendedLevel = draft.recommendedLevel === '' ? '' : text(draft.recommendedLevel, 'Trình độ đề xuất', 10);
+  }
+  if (draft.topic !== undefined) {
+    payload.topic = draft.topic === '' ? '' : text(draft.topic, 'Chủ đề', 100);
+  }
+  return payload;
 }
 
 export const destinationDate = value => value ? new Date(value).toLocaleString(bilingualLabel('vi', 'en') === 'en' ? 'en-US' : 'vi-VN') : '—';

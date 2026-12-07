@@ -19,6 +19,8 @@ import {
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { learnerService } from '@/features/learning/api/learnerService';
+import { getDailyGoalOptions } from '@/features/account/utils/dailyGoalOptions';
+import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import {
   DEFAULT_USER_SETTINGS,
   getStoredSettings,
@@ -112,6 +114,8 @@ export function SettingsPage() {
   });
 
   const autoSaveTimerRef = useRef(null);
+  // Last daily goal sent to the learning path, so other settings do not re-send it.
+  const syncedMinutesRef = useRef(null);
 
   // Load remote settings and merge with local storage
   const load = useCallback(async () => {
@@ -121,6 +125,7 @@ export function SettingsPage() {
       const merged = { ...DEFAULT_USER_SETTINGS, ...local, ...remote };
       setForm(merged);
       saveStoredSettings(merged);
+      syncedMinutesRef.current = Number(remote?.dailyLearningGoalMinutes) || null;
     } catch {
       // Fallback to local settings
       setForm({ ...DEFAULT_USER_SETTINGS, ...local });
@@ -147,6 +152,14 @@ export function SettingsPage() {
 
     try {
       await learnerService.updateSettings(nextForm);
+      // The Learning Path and Profile read the daily goal from the learning path preferences.
+      const minutes = Number(nextForm.dailyLearningGoalMinutes);
+      if (minutes && minutes !== syncedMinutesRef.current) {
+        syncedMinutesRef.current = minutes;
+        learningPathService.updatePreferences({ dailyStudyMinutes: minutes }).catch(() => {
+          syncedMinutesRef.current = null;
+        });
+      }
       const now = new Date();
       const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       setAutoSavedTime(timeStr);
@@ -278,32 +291,7 @@ export function SettingsPage() {
     },
   ];
 
-  const dailyGoalOptions = [
-    {
-      value: 10,
-      label: bilingualLabel("10 phút / ngày (Thư giãn)", "10 min / day (Casual)"),
-      sublabel: bilingualLabel("~1.2 giờ / tuần · Phù hợp người bận rộn", "~1.2 hrs / week · Busy schedule"),
-      badge: bilingualLabel("Thư giãn", "Casual"),
-    },
-    {
-      value: 15,
-      label: bilingualLabel("15 phút / ngày (Tiêu chuẩn)", "15 min / day (Standard)"),
-      sublabel: bilingualLabel("~1.8 giờ / tuần · Cân bằng & ổn định", "~1.8 hrs / week · Steady & balanced"),
-      badge: bilingualLabel("Tiêu chuẩn", "Standard"),
-    },
-    {
-      value: 30,
-      label: bilingualLabel("30 phút / ngày (Nghiêm túc)", "30 min / day (Dedicated)"),
-      sublabel: bilingualLabel("~3.5 giờ / tuần · Tiến bộ nhanh chóng", "~3.5 hrs / week · Fast progression"),
-      badge: bilingualLabel("Nghiêm túc", "Dedicated"),
-    },
-    {
-      value: 45,
-      label: bilingualLabel("45 phút / ngày (Cấp tốc)", "45 min / day (Intensive)"),
-      sublabel: bilingualLabel("~5.3 giờ / tuần · Lộ trình bứt phá", "~5.3 hrs / week · Intensive mastery"),
-      badge: bilingualLabel("Cấp tốc", "Intensive"),
-    },
-  ];
+  const dailyGoalOptions = getDailyGoalOptions();
 
   return (
     <div className="account-page settings-page !w-full !max-w-none !px-0 !py-2 space-y-8">

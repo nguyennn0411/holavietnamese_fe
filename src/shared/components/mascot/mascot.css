@@ -385,10 +385,16 @@
   background: #fff0df;
 }
 
-.nghe-guide-replay:focus-visible,
-.nghe-guide-replay__dismiss:focus-visible {
-  outline: 3px solid rgba(239, 108, 37, 0.35);
-  outline-offset: 2px;
+/* No ring inside the pill: the whole widget is the button. Keyboard focus shows on the pill
+   border instead. */
+.nghe-guide-replay:focus,
+.nghe-guide-replay:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.nghe-guide-replay-container:has(.nghe-guide-replay:focus-visible) {
+  border-color: #f97316 !important;
 }
 
 .nghe-guide-replay__avatar {

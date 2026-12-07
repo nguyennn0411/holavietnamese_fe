@@ -1,0 +1,88 @@
+/*
+ * One look for every "close" (X) button: dialogs, popups, toasts, drawers and the clear (X)
+ * button inside search fields.
+ *
+ *   .hola-close-btn            32px, for dialogs, popups, drawers
+ *   .hola-close-btn--sm        26px, for search fields, toasts and small cards
+ *   .hola-close-btn--on-dark   on dark backgrounds
+ *
+ * The class is repeated (5x) to outrank the global orange button rules (heritage.css) and older
+ * per-component styles. Positioning (absolute, right, top…) is left to each component.
+ */
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #94a3b8 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn:hover,
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn:focus-visible {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+}
+
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn:active {
+  background: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn:focus-visible {
+  outline: 2px solid #fdba74 !important;
+  outline-offset: 1px;
+}
+
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: transparent !important;
+}
+
+/* The icon always follows the button colour and keeps one size. */
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+  color: currentColor !important;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+
+/* Small: inside search fields, toasts, small cards. */
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn--sm {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 8px !important;
+}
+
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn--sm svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+/* On dark backgrounds (dark toasts). */
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn--on-dark {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn--on-dark:hover,
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn--on-dark:focus-visible {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+button.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn.hola-close-btn--on-dark:active {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}

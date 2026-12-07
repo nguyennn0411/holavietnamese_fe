@@ -12,7 +12,12 @@ export const destinationExploreService = {
     return resultOf(await axiosClient.get(`/api/destinations/${encodeURIComponent(String(id))}/content`, { ...requestOptions, params: { ...(requestOptions.params || {}), page } }));
   },
   async management(id, options = {}) { return resultOf(await axiosClient.get(path(id), options)); },
-  async save(id, { vocabularyIds, cultureIds, scenarioIds, lessonIds = [] }) { return resultOf(await axiosClient.put(path(id), { vocabularyIds, cultureIds, scenarioIds, lessonIds })); },
+  async save(id, { vocabularyIds, cultureIds, scenarioIds, courseIds, lessonIds }) {
+    const payload = { vocabularyIds, cultureIds, scenarioIds };
+    if (courseIds !== undefined) payload.courseIds = courseIds;
+    if (lessonIds !== undefined) payload.lessonIds = lessonIds;
+    return resultOf(await axiosClient.put(path(id), payload));
+  },
   async vocabulary(keyword, options = {}) { return resultOf(await axiosClient.get('/api/vocabulary', { ...options, params: keyword ? { keyword } : {} })); },
   async scenarios(options = {}) { return resultOf(await axiosClient.get('/api/ai/scenarios', options)); },
 };

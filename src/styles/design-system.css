@@ -463,7 +463,7 @@ textarea:focus {
 }
 
 /* Global Lucian Button Spring Feedback */
-button:not(:disabled):not(.auth-show-btn):active,
+button:not(:disabled):not(.auth-show-btn):not(.nghe-guide-replay):not(.hola-close-btn):active,
 .button:not([aria-disabled="true"]):not(.auth-show-btn):active {
   transform: scale(0.98) !important;
 }
@@ -633,7 +633,7 @@ label.question-option.selected,
    ========================================================================== */
 
 /* 1. BUTTONS ON CLICK / PRESS / ACTIVE */
-button:not(:disabled):not(.auth-show-btn):active,
+button:not(:disabled):not(.auth-show-btn):not(.nghe-guide-replay):not(.hola-close-btn):active,
 .button:not([aria-disabled="true"]):not(.auth-show-btn):active,
 .btn-primary:not(:disabled):active,
 .auth-btn-primary:not(:disabled):active,
@@ -646,7 +646,7 @@ button:not(:disabled):not(.auth-show-btn):active,
   box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.25) !important;
 }
 
-button:not(:disabled):not(.auth-show-btn):active svg,
+button:not(:disabled):not(.auth-show-btn):not(.nghe-guide-replay):not(.hola-close-btn):active svg,
 .button:not([aria-disabled="true"]):not(.auth-show-btn):active svg {
   color: #EA580C !important;
   stroke: #EA580C !important;

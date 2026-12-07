@@ -251,10 +251,9 @@ export function CourseListPage() {
                       className="w-full pl-9 pr-9 py-2 bg-white border border-[#E2E8F0] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/15 rounded-xl text-xs sm:text-sm text-[#1E293B] placeholder:text-[#94A3B8] transition-all outline-hidden shadow-2xs"
                     />
                     {search && (
-                      <button
+                      <button className="absolute right-2.5 top-1/2 -translate-y-1/2 hola-close-btn hola-close-btn--sm"
                         type="button"
                         onClick={() => setSearch('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#1E293B] p-1 cursor-pointer transition-colors"
                         aria-label={bilingualLabel("Xóa tìm kiếm", "Clear search")}
                       >
                         <X size={14} />

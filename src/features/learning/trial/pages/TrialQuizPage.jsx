@@ -29,6 +29,7 @@ import {
   saveTrialQuizResult,
 } from '@/features/learning/trial/data/trialProgressStorage';
 import './trial-course.css';
+import { QuizProgressPanel } from '@/features/learning/quiz/components/QuizProgressPanel';
 
 export function TrialQuizPage() {
   useTextLanguage();
@@ -291,43 +292,12 @@ export function TrialQuizPage() {
         </header>
 
         {/* Progress Bar & Question Jump Palette */}
-        <div className="bg-white rounded-2xl border border-[#E8E5DF] p-4 shadow-xs space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold text-[#64748B]">
-            <span><BilingualText vi="Tiến độ làm bài" en="Quiz progress" /></span>
-            <span className="text-[#F97316]">{Math.round((answeredCount / Math.max(questions.length, 1)) * 100)}%</span>
-          </div>
-          <div className="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#F97316] transition-all duration-300"
-              style={{ width: `${(answeredCount / Math.max(questions.length, 1)) * 100}%` }}
-            />
-          </div>
-          <div className="pt-1 flex flex-wrap gap-2 items-center">
-            <span className="text-[11px] font-bold text-[#64748B] mr-1 hidden sm:inline">
-              <BilingualText vi="Chọn câu:" en="Jump to:" />
-            </span>
-            {questions.map((q, qIdx) => {
-              const isCurrent = qIdx === index;
-              const isAnswered = answerPresent(answers[q.questionId]);
-              return (
-                <button
-                  key={q.questionId}
-                  type="button"
-                  onClick={() => setIndex(qIdx)}
-                  className={`!min-h-0 !p-0 w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${
-                    isCurrent
-                      ? '!bg-[#F97316] !text-white !border-[#F97316] shadow-xs scale-105 ring-2 ring-[#F97316]/20'
-                      : isAnswered
-                      ? 'secondary !bg-emerald-100 !text-emerald-800 !border !border-emerald-300'
-                      : 'secondary !bg-[#FFFCF7] !text-[#253044] !border !border-[#E8E5DF] hover:!bg-[#FFF0DC]'
-                  }`}
-                >
-                  {qIdx + 1}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <QuizProgressPanel
+          questions={questions}
+          index={index}
+          isAnswered={(q) => answerPresent(answers[q.questionId])}
+          onJump={setIndex}
+        />
 
         {expired && (
           <Notice kind="error">

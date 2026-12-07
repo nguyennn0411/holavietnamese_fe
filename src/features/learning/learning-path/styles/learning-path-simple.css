@@ -2062,3 +2062,183 @@
 
 /* Scroll target after applying a path: stop below the sticky header. */
 #learning-path-active-checklist { scroll-margin-top: 110px; }
+
+/* Apply-path picker (ApplyPathDialog.jsx): tick the recommended courses to keep. */
+.apply-path-dialog__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: #64748B;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.apply-path-dialog__toolbar button.apply-path-dialog__toggle-all.secondary {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 4px 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #EA580C !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  transform: none !important;
+}
+
+.apply-path-dialog__toolbar button.apply-path-dialog__toggle-all.secondary:hover {
+  text-decoration: underline;
+}
+
+.apply-path-dialog__list li {
+  display: block;
+  padding: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.apply-path-dialog__list li.is-selected {
+  border-color: #FDBA74;
+  background: #FFFBF7 !important;
+}
+
+.apply-path-dialog__list li.is-off {
+  opacity: 0.7;
+}
+
+.apply-path-dialog__list li:hover {
+  border-color: #F97316;
+}
+
+.apply-path-dialog__list label {
+  margin: 0 !important;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+
+/* The real checkbox stays for keyboard and screen readers; the box beside it is the visible one. */
+.apply-path-dialog__list input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.learning-path-confirm-list.apply-path-dialog__list .apply-path-dialog__check {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid #CBD5E1;
+  border-radius: 7px;
+  background: #FFFFFF;
+  color: #FFFFFF;
+}
+
+.apply-path-dialog__list li.is-selected .apply-path-dialog__check {
+  border-color: #F97316;
+  background: #F97316;
+}
+
+.apply-path-dialog__list input[type="checkbox"]:focus-visible + .apply-path-dialog__check {
+  outline: 2px solid #FDBA74;
+  outline-offset: 2px;
+}
+
+/* Position in the path (1, 2, 3…) on the left; unticked courses show a dash. */
+.learning-path-confirm-list.apply-path-dialog__list .apply-path-dialog__order {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: #F1F5F9;
+  color: #94A3B8;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.apply-path-dialog__list li.is-selected .apply-path-dialog__order {
+  background: linear-gradient(135deg, #FF8008 0%, #FF6A00 100%);
+  color: #FFFFFF;
+}
+
+/* Cancel and Apply: same height, padding and border. */
+.apply-path-dialog .confirm-dialog__actions button {
+  height: 42px !important;
+  min-height: 0 !important;
+  padding: 0 20px !important;
+  border: 1.5px solid transparent !important;
+  border-radius: 11px !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.apply-path-dialog .confirm-dialog__actions button.confirm-dialog__cancel {
+  border-color: #E2E8F0 !important;
+  background: #FFFFFF !important;
+  color: #334155 !important;
+}
+
+.apply-path-dialog .confirm-dialog__actions button.confirm-dialog__confirm {
+  border-color: #F97316 !important;
+  background: #F97316 !important;
+  color: #FFFFFF !important;
+}
+
+.apply-path-dialog .confirm-dialog__actions button.confirm-dialog__confirm:hover:not(:disabled) {
+  border-color: #EA580C !important;
+  background: #EA580C !important;
+}
+
+.apply-path-dialog .confirm-dialog__actions button.confirm-dialog__confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Path courses open one by one: later courses wait for the previous one. */
+.roadmap-course-tab.is-locked {
+  color: #94A3B8 !important;
+}
+
+.roadmap-course-tab.is-locked > span {
+  background: #F1F5F9;
+  color: #94A3B8;
+}
+
+.roadmap-course-tab.is-locked.is-selected {
+  border-color: #CBD5E1 !important;
+  background: #F8FAFC !important;
+  color: #64748B !important;
+}
+
+.learning-path-locked-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  background: #F8FAFC;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.learning-path-locked-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #94A3B8;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -10,7 +10,6 @@ import {
   Compass,
   Lock,
   RefreshCw,
-  Settings2,
   Sparkles,
   Trophy,
 } from 'lucide-react';
@@ -22,18 +21,18 @@ import { useLearningPath } from '@/features/learning/learning-path/hooks/useLear
 import { extractLearningPathLevel } from '@/shared/utils/userLevel';
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
+import { ApplyPathDialog } from '../components/ApplyPathDialog';
+import { goalOption } from '@/features/learning/learning-path/constants/goalOptions';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
 
-const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+/** Goal ids (travel, culture…) shown with their names. */
+const goalNames = (ids, lang) => (ids || [])
+  .map(id => goalOption(id))
+  .filter(Boolean)
+  .map(g => (lang === 'en' ? g.labelEn : g.labelVi))
+  .join(', ');
 
-const GOAL_OPTIONS = [
-  { id: 'connection', labelVi: 'Giao tiếp gia đình & bạn bè', labelEn: 'Family & Friends', icon: '💬' },
-  { id: 'travel', labelVi: 'Du lịch & đời sống', labelEn: 'Travel & Daily Life', icon: '✈️' },
-  { id: 'work', labelVi: 'Công việc & học tập', labelEn: 'Work & Study', icon: '💼' },
-  { id: 'culture', labelVi: 'Văn hóa Việt Nam', labelEn: 'Vietnamese Culture', icon: '🏛️' },
-  { id: 'challenge', labelVi: 'Kỹ năng toàn diện & luyện thi', labelEn: 'Comprehensive Mastery', icon: '🎯' },
-  { id: 'other', labelVi: 'Khám phá tự do', labelEn: 'General Exploration', icon: '🧭' },
-];
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const SOURCE_LABELS = {
   USER_CONFIRMED: ['Người học xác nhận', 'Confirmed by learner'],
@@ -55,6 +54,19 @@ const descriptionOf = (item, language = 'vi') => language === 'vi'
   ? (item?.descriptionVi || item?.description || item?.descriptionEn || '')
   : (item?.descriptionEn || item?.description || item?.descriptionVi || '');
 const courseIdOf = item => item?.courseId ?? item?.id;
+
+const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const levelIndexOf = course => {
+  const index = LEVEL_ORDER.indexOf(String(course?.levelMin || course?.level || '').toUpperCase());
+  return index < 0 ? LEVEL_ORDER.length : index;
+};
+/** Lower level first, then the number in the title ("A2.1 …" before "A2.2 …", "A2.10" after "A2.9"). */
+const inCourseOrder = courses => [...courses].sort((a, b) => (
+  levelIndexOf(a) - levelIndexOf(b)
+  || String(a?.title || '').localeCompare(String(b?.title || ''), 'en', { numeric: true, sensitivity: 'base' })
+  || String(a?.code || '').localeCompare(String(b?.code || ''), 'en', { numeric: true, sensitivity: 'base' })
+  || Number(courseIdOf(a)) - Number(courseIdOf(b))
+));
 
 function pathStatusLabel(path) {
   if (path?.pathStatus === 'COMPLETED') return ['Đã hoàn thành', 'Completed'];
@@ -226,22 +238,14 @@ export function LearningPathPage() {
   const { fetchProfile, updateCurrentUser } = useAuth();
   const path = useLearningPath();
   const { confirm, confirmationDialog } = useConfirmDialog();
-  const [editing, setEditing] = useState(false);
-  const [level, setLevel] = useState('');
-  const [selectedGoals, setSelectedGoals] = useState([]);
-  const [minutes, setMinutes] = useState(15);
-
-  useEffect(() => {
-    const pref = path.data?.preferences;
-    if (!pref) return;
-    setLevel(pref.level || '');
-    setSelectedGoals(pref.learningGoals || []);
-    setMinutes(pref.dailyStudyMinutes || 15);
-  }, [path.data]);
-
   const preferences = path.data?.preferences || {};
   const recommendation = path.data?.recommendation || {};
-  const recommendedPath = recommendation.recommendedPath || [];
+  // Shown and applied in course order, also while an older backend still returns goal order.
+  const recommendedPath = useMemo(
+    () => inCourseOrder(recommendation.recommendedPath || []),
+    [recommendation.recommendedPath],
+  );
+  const [pickingPath, setPickingPath] = useState(false);
   const exactCourses = recommendation.courses || [];
   const nearestCourses = recommendation.nearestCourses || [];
   const activePath = path.data?.activePath || [];
@@ -251,7 +255,9 @@ export function LearningPathPage() {
   const progression = path.data?.progression;
   const [statusVi, statusEn] = pathStatusLabel(path.data);
   const trialResult = path.data?.trialResult;
-  const continueLearning = path.data?.continueLearning || [];
+  // Path courses are learned one by one; courses waiting for an earlier one are not "in progress".
+  const lockedPathIds = new Set(activePath.filter(course => course.pathLocked).map(course => course.id));
+  const continueLearning = (path.data?.continueLearning || []).filter(item => !lockedPathIds.has(item.id));
   const nextMilestone = path.data?.roadmap?.find(module => module.milestone?.state !== 'COMPLETED');
   const source = SOURCE_LABELS[preferences?.levelSource] || ['Chưa xác định', 'Not determined'];
 
@@ -294,15 +300,6 @@ export function LearningPathPage() {
     );
   }
 
-  const toggleGoal = (goalId) => {
-    setSelectedGoals(prev => {
-      if (prev.includes(goalId)) {
-        return prev.filter(g => g !== goalId);
-      }
-      return [...prev, goalId];
-    });
-  };
-
   // After applying, bring the learner to the course checklist so the change is visible.
   // The checklist renders once the refreshed path arrives, so wait for it briefly.
   const revealActiveChecklist = () => {
@@ -334,32 +331,15 @@ export function LearningPathPage() {
     revealActiveChecklist();
   };
 
-  const applyRecommendedPath = async () => {
-    if (!recommendedPath.length) return;
-    if (!await confirm({
-      title: bilingualLabel(`Áp dụng lộ trình ${recommendedPath.length} khóa học?`, `Apply a ${recommendedPath.length}-course path?`),
-      description: bilingualLabel(
-        'Các khóa học sẽ được thêm theo đúng thứ tự đề xuất. Tiến độ hiện tại của bạn vẫn được giữ nguyên.',
-        'Courses will be added in the recommended order. Your existing progress will be preserved.'
-      ),
-      details: (
-        <ol className="learning-path-confirm-list">
-          {recommendedPath.map((course, index) => (
-            <li key={courseIdOf(course)}>
-              <span>{index + 1}</span>
-              <div>
-                <small>{course.levelMin === course.levelMax ? course.level : `${course.levelMin}–${course.levelMax}`}</small>
-                <strong>{titleOf(course, language)}</strong>
-              </div>
-            </li>
-          ))}
-        </ol>
-      ),
-      confirmLabel: bilingualLabel('Áp dụng lộ trình', 'Apply path'),
-      cancelLabel: bilingualLabel('Hủy', 'Cancel'),
-      tone: 'warning',
-    })) return;
-    await path.applyPath(recommendedPath.map(courseIdOf));
+  // Opens the picker: the learner keeps all recommended courses or only some of them.
+  const applyRecommendedPath = () => {
+    if (recommendedPath.length) setPickingPath(true);
+  };
+
+  const applyChosenCourses = async (courses) => {
+    if (!courses.length) return;
+    setPickingPath(false);
+    await path.applyPath(courses.map(courseIdOf));
     revealActiveChecklist();
   };
 
@@ -403,31 +383,6 @@ export function LearningPathPage() {
     document.getElementById('path-final-heading')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const savePreferences = async event => {
-    event.preventDefault();
-    if (!await confirm({
-      title: bilingualLabel('Lưu tùy chỉnh lộ trình?', 'Save learning preferences?'),
-      description: bilingualLabel(
-        'Hệ thống sẽ cập nhật trình độ, mục tiêu và đề xuất lộ trình phù hợp với lựa chọn mới.',
-        'Your level, goals, and recommendations will be updated using these preferences.'
-      ),
-      confirmLabel: bilingualLabel('Lưu thay đổi', 'Save changes'),
-      cancelLabel: bilingualLabel('Hủy', 'Cancel'),
-      tone: 'warning',
-    })) return;
-
-    const updated = await path.updatePreferences({
-      level,
-      levelSource: 'USER_CONFIRMED',
-      learningGoals: selectedGoals,
-      dailyStudyMinutes: Number(minutes),
-    });
-    const resolvedLevel = extractLearningPathLevel(updated) || level;
-    updateCurrentUser?.({ targetLevel: resolvedLevel });
-    fetchProfile?.().catch(() => {});
-    setEditing(false);
-  };
-
   return (
     <>
       <main className="learning-path-simple-page">
@@ -441,14 +396,6 @@ export function LearningPathPage() {
               </strong>
               <span><BilingualText vi="Học tập cá nhân hóa" en="Personalized Learning" /></span>
             </div>
-            <button
-              className="learning-path-preference-trigger"
-              onClick={() => setEditing(value => !value)}
-              aria-expanded={editing}
-            >
-              <Settings2 size={15} />
-              <BilingualText vi="Tùy chỉnh" en="Preferences" />
-            </button>
           </header>
 
           {path.error && <div className="learning-path-inline-error" role="alert">{path.error}</div>}
@@ -489,8 +436,8 @@ export function LearningPathPage() {
 
               <p className="learning-path-hero-meta">
                 <BilingualText
-                  vi={`Mục tiêu: ${(preferences.learningGoals || []).join(', ') || 'Chưa cập nhật'} · ${preferences.dailyStudyMinutes || '—'} phút/ngày`}
-                  en={`Goals: ${(preferences.learningGoals || []).join(', ') || 'Not set'} · ${preferences.dailyStudyMinutes || '—'} min/day`}
+                  vi={`Mục tiêu: ${goalNames(preferences.learningGoals, 'vi') || 'Chưa cập nhật'} · ${preferences.dailyStudyMinutes || '—'} phút/ngày`}
+                  en={`Goals: ${goalNames(preferences.learningGoals, 'en') || 'Not set'} · ${preferences.dailyStudyMinutes || '—'} min/day`}
                 />
               </p>
 
@@ -546,91 +493,6 @@ export function LearningPathPage() {
               </div>
             </dl>
           </section>
-
-          {/* Enhanced Preferences Form with Visual Chips */}
-          {editing && (
-            <form className="learning-path-preferences" onSubmit={savePreferences}>
-              <h2><BilingualText vi="Tùy chỉnh lộ trình" en="Learning preferences" /></h2>
-
-              {/* CEFR Level Selection */}
-              <div className="learning-path-pref-field">
-                <label><BilingualText vi="Trình độ hiện tại" en="Current level" /></label>
-                <div className="learning-path-pref-levels">
-                  {LEVELS.map(item => (
-                    <button
-                      type="button"
-                      key={item}
-                      className={`pref-level-btn ${level === item ? 'is-selected' : ''}`}
-                      onClick={() => setLevel(item)}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Goal Selection Chips */}
-              <div className="learning-path-pref-field">
-                <label>
-                  <BilingualText vi="Mục tiêu học tập (chọn các mục phù hợp)" en="Learning goals (select matching items)" />
-                </label>
-                <div className="learning-path-pref-goals">
-                  {GOAL_OPTIONS.map(g => {
-                    const isSelected = selectedGoals.includes(g.id);
-                    return (
-                      <button
-                        type="button"
-                        key={g.id}
-                        className={`pref-goal-chip ${isSelected ? 'is-active' : ''}`}
-                        onClick={() => toggleGoal(g.id)}
-                      >
-                        <span className="goal-chip-icon">{g.icon}</span>
-                        <span className="goal-chip-text">
-                          <BilingualText vi={g.labelVi} en={g.labelEn} />
-                        </span>
-                        {isSelected && <Check size={14} className="goal-chip-check" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Daily Study Minutes */}
-              <div className="learning-path-pref-field">
-                <label><BilingualText vi="Phút học mỗi ngày" en="Daily study minutes" /></label>
-                <div className="learning-path-pref-minutes">
-                  {[10, 15, 20, 30, 45, 60].map(m => (
-                    <button
-                      type="button"
-                      key={m}
-                      className={`pref-min-btn ${Number(minutes) === m ? 'is-selected' : ''}`}
-                      onClick={() => setMinutes(m)}
-                    >
-                      {m} <BilingualText vi="phút" en="min" />
-                    </button>
-                  ))}
-                  <input
-                    type="number"
-                    min="5"
-                    max="240"
-                    value={minutes}
-                    onChange={event => setMinutes(event.target.value)}
-                    className="pref-min-input"
-                    aria-label={bilingualLabel('Số phút tự nhập', 'Custom minutes')}
-                  />
-                </div>
-              </div>
-
-              <div className="learning-path-pref-actions">
-                <button type="button" className="secondary" onClick={() => setEditing(false)}>
-                  <BilingualText vi="Hủy" en="Cancel" />
-                </button>
-                <button disabled={path.saving} type="submit" className="primary">
-                  <BilingualText vi="Lưu thay đổi" en="Save changes" />
-                </button>
-              </div>
-            </form>
-          )}
 
           {/* Progress Card */}
           <section className="learning-path-progress-card">
@@ -744,7 +606,7 @@ export function LearningPathPage() {
                     />
                   </p>
                   <button disabled={path.saving} onClick={applyRecommendedPath}>
-                    <BilingualText vi="Áp dụng toàn bộ lộ trình" en="Apply full path" />
+                    <BilingualText vi="Chọn khóa học & áp dụng lộ trình" en="Choose courses & apply path" />
                   </button>
                 </div>
               )}
@@ -815,15 +677,25 @@ export function LearningPathPage() {
                       type="button"
                       role="tab"
                       aria-selected={selected}
-                      className={`roadmap-course-tab ${selected ? 'is-selected' : ''} ${course.courseCompleted ? 'is-done' : ''}`}
+                      className={`roadmap-course-tab ${selected ? 'is-selected' : ''} ${course.courseCompleted ? 'is-done' : ''} ${course.pathLocked ? 'is-locked' : ''}`}
                       disabled={path.saving || selected}
                       onClick={() => path.selectCourse(course.id)}
+                      title={course.pathLocked ? bilingualLabel('Mở khi hoàn thành khóa học trước', 'Opens after the previous course') : undefined}
                     >
-                      <span>{course.courseCompleted ? <Check size={12} /> : index + 1}</span>
+                      <span>{course.courseCompleted ? <Check size={12} /> : course.pathLocked ? <Lock size={11} /> : index + 1}</span>
                       <strong>{titleOf(course, language)}</strong>
                     </button>
                   );
                 })}
+              </div>
+            )}
+            {roadmapCourse?.pathLocked && (
+              <div className="learning-path-locked-note" role="status">
+                <Lock size={15} />
+                <BilingualText
+                  vi={`Khóa học này sẽ mở khi bạn hoàn thành “${roadmapCourse.unlockAfterTitleVi || roadmapCourse.unlockAfterTitle || 'khóa học trước'}” (học hết bài và qua bài kiểm tra cuối khóa).`}
+                  en={`This course opens once you complete “${roadmapCourse.unlockAfterTitle || 'the previous course'}” (all lessons and its final assessment).`}
+                />
               </div>
             )}
             <Roadmap stages={path.data?.roadmap} courseId={roadmapCourse?.id} language={language} />
@@ -889,6 +761,16 @@ export function LearningPathPage() {
         </section>
       </main>
       {confirmationDialog}
+      {pickingPath && (
+        <ApplyPathDialog
+          courses={recommendedPath}
+          courseIdOf={courseIdOf}
+          titleOf={titleOf}
+          saving={path.saving}
+          onConfirm={applyChosenCourses}
+          onClose={() => setPickingPath(false)}
+        />
+      )}
     </>
   );
 }

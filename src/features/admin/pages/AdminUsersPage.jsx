@@ -333,31 +333,14 @@ export function AdminUsersPage() {
             }}
           />
           {input && (
-            <button
+            <button className="hola-close-btn hola-close-btn--sm"
               type="button"
               onClick={() => {
                 setInput('');
                 setQuery((q) => ({ ...q, search: '', page: 0 }));
               }}
               aria-label={bilingualLabel("Xóa tìm kiếm", "Clear search")}
-              style={{
-                position: 'absolute',
-                right: '8px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                border: 'none',
-                background: 'transparent',
-                padding: '4px',
-                cursor: 'pointer',
-                color: '#94A3B8',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '50%',
-                width: '24px',
-                height: '24px',
-                minHeight: '24px',
-              }}
+              style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)' }}
             >
               <X size={14} />
             </button>

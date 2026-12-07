@@ -21,9 +21,12 @@ test('Learning Path reads and mutates real backend resources', async () => {
 
 test('Learning Path renders all required data-backed sections and states', async () => {
   const page = await read('../src/features/learning/learning-path/pages/LearningPathPage.jsx');
-  for (const label of ['Personalized Learning', 'Learning Path Progress', 'Continue Learning', 'Interactive Roadmap', 'Recommended Courses', 'Learning preferences']) {
+  for (const label of ['Personalized Learning', 'Learning Path Progress', 'Continue Learning', 'Interactive Roadmap', 'Recommended Courses']) {
     assert.match(page, new RegExp(label));
   }
+  // The "Preferences" form was removed: changing the level there skipped the path's final assessment.
+  // Goals are edited in the Profile; the level changes through placement or the final assessment.
+  assert.doesNotMatch(page, /Learning preferences|learning-path-preference-trigger|savePreferences/);
   for (const state of ['COMPLETED', 'IN_PROGRESS', 'AVAILABLE', 'LOCKED']) {
     assert.match(page, new RegExp(state));
   }
@@ -34,15 +37,21 @@ test('Learning Path renders all required data-backed sections and states', async
 });
 
 test('applying a recommendation asks for confirmation and preserves existing progress messaging', async () => {
-  const [page, service] = await Promise.all([
+  const [page, service, picker] = await Promise.all([
     read('../src/features/learning/learning-path/pages/LearningPathPage.jsx'),
     read('../src/features/learning/learning-path/api/learningPathService.js'),
+    read('../src/features/learning/learning-path/components/ApplyPathDialog.jsx'),
   ]);
   assert.match(page, /await confirm\(/);
-  assert.match(page, /learning-path-confirm-list/);
   assert.doesNotMatch(page, /window\.confirm/);
   assert.match(page, /path\.apply\(courseIdOf\(course\)\)/);
-  assert.match(page, /path\.applyPath\(recommendedPath\.map\(courseIdOf\)\)/);
+  // The recommended path opens a picker: all courses ticked by default, the learner may untick some.
+  assert.match(page, /<ApplyPathDialog/);
+  assert.match(page, /path\.applyPath\(courses\.map\(courseIdOf\)\)/);
+  assert.match(page, /inCourseOrder\(recommendation\.recommendedPath/);
+  assert.match(picker, /learning-path-confirm-list/);
+  assert.match(picker, /type="checkbox"/);
+  assert.match(picker, /disabled=\{!chosen\.length/);
   assert.match(page, /Recommended course path/);
   assert.match(service, /courseIds/);
   assert.match(page, /Existing course progress will be preserved/);

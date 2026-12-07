@@ -61,7 +61,7 @@ export function LearnerSidebar({ collapsed, onToggle }) {
         {learnerItems.map(({ id, code, to, label, icon: Icon, status, end, mobile, available }) => {
           if (!to || available === false) {
             return (
-              <div key={id ?? code} className="learner-sidebar__link is-disabled" title={status ? `${label} — ${status}` : label} aria-disabled="true">
+              <div key={id ?? code} data-tour={code} className="learner-sidebar__link is-disabled" title={status ? `${label} — ${status}` : label} aria-disabled="true">
                 <span className="sidebar-link__icon"><Icon /></span>
                 <b className="sidebar-link__label">{label}</b>
                 {status && <small className="learner-sidebar__status">{status}</small>}
@@ -85,6 +85,7 @@ export function LearnerSidebar({ collapsed, onToggle }) {
           return (
             <NavLink
               key={id ?? code}
+              data-tour={code}
               to={to}
               end={end}
               aria-current={isAriaPage}

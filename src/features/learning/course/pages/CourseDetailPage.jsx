@@ -525,11 +525,10 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
               </Link>
             )}
 
-            <button
+            <button className="hola-close-btn hola-close-btn--sm hola-close-btn--on-dark"
               type="button"
               onClick={closeToast}
               aria-label={bilingualLabel("Đóng thông báo", "Close notification")}
-              className="p-1 rounded-lg text-[#FFF7E8]/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             >
               <X size={15} />
             </button>

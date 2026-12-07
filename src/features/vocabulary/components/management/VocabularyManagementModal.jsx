@@ -4,13 +4,16 @@ import { Plus, Trash2, Pencil } from 'lucide-react';
 import { Modal } from '@/shared/components/common/Modal';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { vocabularyManagementService } from '@/features/vocabulary/api/vocabularyManagementService';
+import { courseLinkService } from '@/features/learning/api/courseLinkService';
+import { RelatedCoursesManager } from '@/features/learning/management/components/RelatedCoursesManager';
 import { newExample, newMeaning, vocabularyDraft, vocabularyPayload, VOCABULARY_TOPICS } from '@/features/vocabulary/models/VocabularyManagement';
 import { DictionaryAttribution } from '@/features/vocabulary/components/DictionaryElements';
 import '@/features/vocabulary/components/dictionary.css';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
-function VocabularyDetail({ entry, onEdit, canEdit }) {
+function VocabularyDetail({ entry, courseLinks, onEdit, canEdit }) {
   const lang = useTextLanguage();
+  const label = useBilingualLabel();
   const dateText = (value) => value ? new Date(value).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN') : '—';
   return (
     <div className="vocabulary-management-detail">
@@ -67,6 +70,21 @@ function VocabularyDetail({ entry, onEdit, canEdit }) {
             ))}
           </section>
         ))}
+        <RelatedCoursesManager
+          compact
+          selectedCourses={courseLinks?.directCourses || []}
+          inferredCourses={courseLinks?.inferredCourses || []}
+          editable={false}
+          titleVi="Khóa học liên quan"
+          titleEn="Related courses"
+          subtitleVi="Các khóa học được liên kết trực tiếp hoặc có bài học sử dụng từ vựng này."
+          subtitleEn="Courses directly linked to or teaching this word in lessons."
+          readOnlyNote={
+            canEdit && entry.status === 'DRAFT'
+              ? label('Nhấn "Sửa từ vựng" bên dưới để thêm hoặc gỡ khóa học liên kết.', 'Click "Edit vocabulary" below to update course links.')
+              : label('Chỉ từ vựng ở trạng thái Bản nháp (DRAFT) mới được cập nhật liên kết khóa học.', 'Course links can only be edited when vocabulary is in DRAFT status.')
+          }
+        />
         <DictionaryAttribution source={entry.source} />
       </div>
       {canEdit && entry.status === 'DRAFT' && (
@@ -86,6 +104,8 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
   const submitting = useRef(false);
   const [entry, setEntry] = useState(null);
   const [draft, setDraft] = useState(() => vocabularyDraft());
+  const [linkedCourses, setLinkedCourses] = useState([]);
+  const [inferredCourses, setInferredCourses] = useState([]);
   const [loading, setLoading] = useState(mode !== 'create');
   const [loadError, setLoadError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -93,11 +113,24 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (mode === 'create') return;
+    if (mode === 'create') {
+      setLinkedCourses([]);
+      setInferredCourses([]);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true); setLoadError('');
-    vocabularyManagementService.get(id, { signal: controller.signal }).then((value) => {
-      if (!controller.signal.aborted) { setEntry(value); setDraft(vocabularyDraft(value)); setLoading(false); }
+    Promise.all([
+      vocabularyManagementService.get(id, { signal: controller.signal }),
+      courseLinkService.getVocabularyCourses(id, { signal: controller.signal }).catch(() => ({ directCourses: [], inferredCourses: [] })),
+    ]).then(([value, linksData]) => {
+      if (!controller.signal.aborted) {
+        setEntry(value);
+        setDraft(vocabularyDraft(value));
+        setLinkedCourses(linksData?.directCourses || []);
+        setInferredCourses(linksData?.inferredCourses || []);
+        setLoading(false);
+      }
     }).catch((failure) => {
       if (!controller.signal.aborted) { setLoadError(failure.message); setLoading(false); }
     });
@@ -116,6 +149,14 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
       const payload = vocabularyPayload(draft);
       setPending(true);
       const response = mode === 'edit' ? await vocabularyManagementService.update(id, payload) : await vocabularyManagementService.create(payload);
+      const savedId = response?.id ?? id;
+      const canEditCourses = canEdit && (mode === 'create' || entry?.status === 'DRAFT');
+      if (savedId && canEditCourses) {
+        await courseLinkService.saveVocabularyCourses(
+          savedId,
+          linkedCourses.map((c) => Number(c.courseId ?? c.id)).filter((cid) => Number.isInteger(cid) && cid > 0),
+        );
+      }
       onSaved(response);
     } catch (failure) { setError(failure.message); } finally { submitting.current = false; setPending(false); }
   }
@@ -133,7 +174,12 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
           </button>
         </div>
       ) : mode === 'view' ? (
-        <VocabularyDetail entry={entry} onEdit={onEdit} canEdit={canEdit} />
+        <VocabularyDetail
+          entry={entry}
+          courseLinks={{ directCourses: linkedCourses, inferredCourses }}
+          onEdit={onEdit}
+          canEdit={canEdit}
+        />
       ) : (
         <form className="vocabulary-management-form" onSubmit={submit}>
           <div className="vocabulary-management-modal-body">
@@ -285,6 +331,19 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
                 <Plus size={16} />
                 <BilingualText vi="Thêm nghĩa" en="Add meaning" />
               </button>
+
+              <RelatedCoursesManager
+                compact
+                selectedCourses={linkedCourses}
+                inferredCourses={inferredCourses}
+                onChange={setLinkedCourses}
+                editable={canEdit && (mode === 'create' || entry?.status === 'DRAFT')}
+                disabled={pending}
+                titleVi="Khóa học liên quan (cấp Course)"
+                titleEn="Related courses (Course level)"
+                subtitleVi="Gắn từ vựng với các khóa học phù hợp để hiển thị cho học viên khi tra từ."
+                subtitleEn="Link courses to recommend on the dictionary detail page."
+              />
             </fieldset>
           </div>
 

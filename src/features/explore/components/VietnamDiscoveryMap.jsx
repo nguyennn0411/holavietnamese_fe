@@ -25,7 +25,7 @@ export function VietnamDiscoveryMap({ destinations, activeId, onActivate, detail
         <ArrowUpRight size={14} aria-hidden="true" />
       </Link>
     </div>
-    <button type="button" className="discovery-map__close secondary" onClick={() => onActivate(null)}
+    <button className="discovery-map__close hola-close-btn hola-close-btn--sm" type="button" onClick={() => onActivate(null)}
       aria-label={isVietnamese ? 'Đóng thông tin điểm đến' : 'Close destination preview'}>
       <X size={14} aria-hidden="true" />
     </button>

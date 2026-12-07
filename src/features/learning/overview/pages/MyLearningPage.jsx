@@ -363,7 +363,7 @@ export function MyLearningPage({ initialTab = 'courses' }) {
                       <BilingualText vi="Thời gian học" en="Learning time" />
                     </span>
                     <strong className="text-lg sm:text-xl font-black text-[#253044]">
-                      {data.totalTimeMinutes ?? 45} <BilingualText vi="phút" en="min" />
+                      {data.totalTimeMinutes ?? 0} <BilingualText vi="phút" en="min" />
                     </strong>
                   </div>
                 </div>
