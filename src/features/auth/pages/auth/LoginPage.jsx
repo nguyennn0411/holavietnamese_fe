@@ -11,6 +11,18 @@ import { Eye, EyeOff } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+const MIN_GOOGLE_BTN_WIDTH = 200;
+const MAX_GOOGLE_BTN_WIDTH = 400;
+const GOOGLE_IFRAME_GUTTER = 20;
+
+// Tinh chieu rong nut Google hop le dua theo chieu rong thuc te cua vung chua cha.
+export const computeGoogleButtonWidth = (containerWidth) => {
+  if (!Number.isFinite(containerWidth) || containerWidth <= 0) return 0;
+  return Math.max(
+    MIN_GOOGLE_BTN_WIDTH,
+    Math.min(MAX_GOOGLE_BTN_WIDTH, Math.floor(containerWidth - GOOGLE_IFRAME_GUTTER)),
+  );
+};
 
 // Learners never return to back-office pages remembered from a previous account.
 const isBackOfficePath = (path) => /^\/(admin|content)(\/|$)/.test(path);
@@ -33,6 +45,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const { i18n } = useTranslation();
   const { login, loginWithGoogle, isAuthenticated, user } = useAuth();
+  const googleSectionRef = useRef(null);
   const googleBtnRef = useRef(null);
 
   const [email, setEmail] = useState('');
@@ -89,42 +102,76 @@ export function LoginPage() {
   }, [loginWithGoogle, navigate]);
 
   const gsiInitializedRef = useRef(false);
+  const googleCallbackRef = useRef(handleGoogleCallback);
+  googleCallbackRef.current = handleGoogleCallback;
+  const renderedConfigRef = useRef({ width: 0, locale: '' });
+  const googleLocale = (i18n?.resolvedLanguage || i18n?.language || 'en').startsWith('vi') ? 'vi' : 'en';
 
-  // Initialize Google Identity Services safely (only once)
+  // Render hoac cap nhat nut Google theo chieu rong thuc te cua vung chua cha va ngon ngu hien tai.
+  const renderGoogleButton = useCallback(() => {
+    const buttonHost = googleBtnRef.current;
+    const sectionHost = googleSectionRef.current;
+    if (!buttonHost || !sectionHost || !window.google?.accounts?.id || !gsiInitializedRef.current) {
+      return;
+    }
+
+    const measuredWidth = sectionHost.getBoundingClientRect().width;
+    const targetWidth = computeGoogleButtonWidth(measuredWidth);
+    if (!targetWidth) return;
+
+    const prev = renderedConfigRef.current;
+    if (
+      prev.width === targetWidth
+      && prev.locale === googleLocale
+      && buttonHost.childElementCount > 0
+    ) {
+      return;
+    }
+
+    buttonHost.replaceChildren();
+    window.google.accounts.id.renderButton(buttonHost, {
+      type: 'standard',
+      theme: 'outline',
+      size: 'large',
+      text: 'signin_with',
+      shape: 'pill',
+      locale: googleLocale,
+      width: targetWidth,
+    });
+    renderedConfigRef.current = { width: targetWidth, locale: googleLocale };
+    requestAnimationFrame(() => {
+      setGoogleButtonReady(Boolean(googleBtnRef.current?.childElementCount));
+    });
+  }, [googleLocale]);
+
+  const renderGoogleButtonRef = useRef(renderGoogleButton);
+  renderGoogleButtonRef.current = renderGoogleButton;
+
+  // Khoi tao Google Identity Services duy nhat mot lan khi SDK san sang.
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID || isAuthenticated || gsiInitializedRef.current) return;
+    if (!GOOGLE_CLIENT_ID || isAuthenticated) return undefined;
 
     let intervalId = null;
     let timeoutId = null;
 
     const initGoogle = () => {
-      if (window.google?.accounts?.id && !gsiInitializedRef.current) {
+      if (!window.google?.accounts?.id) return;
+      if (!gsiInitializedRef.current) {
         gsiInitializedRef.current = true;
         try {
           window.google.accounts.id.initialize({
             client_id: GOOGLE_CLIENT_ID,
-            callback: handleGoogleCallback,
+            callback: (res) => googleCallbackRef.current?.(res),
             auto_select: false,
             ux_mode: 'popup',
           });
-          if (googleBtnRef.current) {
-            googleBtnRef.current.replaceChildren();
-            window.google.accounts.id.renderButton(googleBtnRef.current, {
-              type: 'standard',
-              theme: 'outline',
-              size: 'large',
-              text: 'signin_with',
-              shape: 'pill',
-              locale: (i18n?.resolvedLanguage || i18n?.language || 'en').startsWith('vi') ? 'vi' : 'en',
-              width: 380,
-            });
-            requestAnimationFrame(() => setGoogleButtonReady(Boolean(googleBtnRef.current?.childElementCount)));
-          }
         } catch (err) {
           console.warn('GSI Initialization warning:', err);
           setGoogleUnavailable(true);
+          return;
         }
       }
+      renderGoogleButtonRef.current?.();
     };
 
     if (window.google?.accounts?.id) {
@@ -148,7 +195,32 @@ export function LoginPage() {
       if (intervalId) clearInterval(intervalId);
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [GOOGLE_CLIENT_ID, isAuthenticated, handleGoogleCallback]);
+  }, [isAuthenticated]);
+
+  // Theo doi thay doi kich thuoc vung chua va ngon ngu de ve lai nut Google khong bi cat vien.
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || isAuthenticated) return undefined;
+    const sectionEl = googleSectionRef.current;
+    if (!sectionEl) return undefined;
+
+    renderGoogleButton();
+
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    let frameId = null;
+    const observer = new ResizeObserver(() => {
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(() => {
+        frameId = null;
+        renderGoogleButton();
+      });
+    });
+    observer.observe(sectionEl);
+
+    return () => {
+      observer.disconnect();
+      if (frameId !== null) cancelAnimationFrame(frameId);
+    };
+  }, [isAuthenticated, renderGoogleButton]);
 
   // If already authenticated, redirect by role
   if (isAuthenticated) {
@@ -335,7 +407,7 @@ export function LoginPage() {
           </div>
 
           {/* Google Sign-In Button */}
-          <div className="auth-google-section">
+          <div ref={googleSectionRef} className="auth-google-section">
             {GOOGLE_CLIENT_ID ? (
               <>
                 <div ref={googleBtnRef} className={`auth-google-btn-container ${googleButtonReady ? 'is-ready' : ''}`} />

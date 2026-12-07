@@ -665,21 +665,28 @@ button.auth-show-btn svg {
 }
 
 .auth-google-section {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   width: 100%;
+  max-width: 100%;
+  overflow: visible;
 }
 .auth-google-btn-container {
   display: flex;
   justify-content: center;
+  align-items: center;
   width: 100%;
+  max-width: 100%;
   min-height: 44px;
+  overflow: visible;
 }
 .auth-google-btn-container:not(.is-ready) {
   position: absolute;
   width: 1px;
+  height: 1px;
   min-height: 1px;
   overflow: hidden;
   opacity: 0;
@@ -689,9 +696,19 @@ button.auth-show-btn svg {
   width: 100%;
   opacity: 1 !important;
 }
-.auth-google-btn-container > div,
+.auth-google-btn-container > div {
+  display: flex;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  flex-shrink: 0;
+  overflow: visible;
+}
 .auth-google-btn-container iframe {
-  max-width: 100% !important;
+  display: block;
+  flex-shrink: 0 !important;
+  max-width: none !important;
+  border: 0;
 }
 
 .auth-btn-google {
