@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { TUTOR_MODES } from '@/features/ai/api/aiTutorService';
 import { toast } from 'sonner';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 export function AdminAiSettingsPage() {
   useTextLanguage();
@@ -240,7 +241,7 @@ export function AdminAiSettingsPage() {
 
               <label>
                 <BilingualText vi="Mô hình đang hoạt động chính:" en="Primary active model:" />
-                <select
+                <HolaNativeSelect
                   value={settings.activeModel || ''}
                   onChange={e => setSettings({ ...settings, activeModel: e.target.value })}
                 >
@@ -249,7 +250,7 @@ export function AdminAiSettingsPage() {
                       {m.name} ({m.provider})
                     </option>
                   ))}
-                </select>
+                </HolaNativeSelect>
               </label>
 
               <label style={{ marginTop: '12px' }}>

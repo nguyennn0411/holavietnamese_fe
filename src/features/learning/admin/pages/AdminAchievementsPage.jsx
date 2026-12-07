@@ -8,6 +8,7 @@ import { AdminActionButton, AdminActionGroup } from '@/shared/components/common/
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { AdminSearchBar } from '@/shared/components/common/AdminSearchBar';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const PAGE_SIZE = 10;
 
@@ -309,10 +310,9 @@ export function AdminAchievementsPage() {
         />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginLeft: 'auto' }}>
-          <select
+          <HolaNativeSelect fullWidth={false}
             value={categoryFilter}
             onChange={(e) => { setCategoryFilter(e.target.value); setPage(0); }}
-            style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#1E293B', fontSize: 13, fontWeight: 600 }}
           >
             <option value="ALL">Tất cả danh mục (All)</option>
             {CATEGORIES.map((cat) => (
@@ -320,7 +320,7 @@ export function AdminAchievementsPage() {
                 {cat.label} ({cat.labelEn})
               </option>
             ))}
-          </select>
+          </HolaNativeSelect>
 
           <button
             type="button"
@@ -468,7 +468,6 @@ export function AdminAchievementsPage() {
                   placeholder="VD: STREAK_30_DAYS"
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/\s+/g, '_') })}
-                  style={{ width: '100%', height: 38, padding: '0 12px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13 }}
                   required
                 />
               </div>
@@ -481,7 +480,6 @@ export function AdminAchievementsPage() {
                   placeholder="VD: Chiến Binh Kiên Trì"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  style={{ width: '100%', height: 38, padding: '0 12px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13 }}
                   required
                 />
               </div>
@@ -505,31 +503,29 @@ export function AdminAchievementsPage() {
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1E293B', marginBottom: 5 }}>
                   <BilingualText vi="Danh mục" en="Category" />
                 </label>
-                <select
+                <HolaNativeSelect
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13, background: '#FFF' }}
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat.value} value={cat.value}>
                       {cat.label} ({cat.labelEn})
                     </option>
                   ))}
-                </select>
+                </HolaNativeSelect>
               </div>
 
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1E293B', marginBottom: 5 }}>
                   <BilingualText vi="Trạng thái" en="Status" />
                 </label>
-                <select
+                <HolaNativeSelect
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value })}
-                  style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13, background: '#FFF' }}
                 >
                   <option value="ACTIVE">Hoạt động (Active)</option>
                   <option value="INACTIVE">Tạm ẩn (Inactive)</option>
-                </select>
+                </HolaNativeSelect>
               </div>
             </div>
 
@@ -538,17 +534,16 @@ export function AdminAchievementsPage() {
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1E293B', marginBottom: 5 }}>
                   <BilingualText vi="Loại điều kiện mở khóa *" en="Unlock Condition *" />
                 </label>
-                <select
+                <HolaNativeSelect
                   value={form.conditionType}
                   onChange={(e) => setForm({ ...form, conditionType: e.target.value })}
-                  style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13, background: '#FFF' }}
                 >
                   {CONDITION_TYPES.map((cond) => (
                     <option key={cond.value} value={cond.value}>
                       {cond.label} ({cond.labelEn})
                     </option>
                   ))}
-                </select>
+                </HolaNativeSelect>
               </div>
 
               <div>
@@ -560,7 +555,6 @@ export function AdminAchievementsPage() {
                   min="1"
                   value={form.conditionValue}
                   onChange={(e) => setForm({ ...form, conditionValue: Math.max(1, parseInt(e.target.value, 10) || 1) })}
-                  style={{ width: '100%', height: 38, padding: '0 12px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13 }}
                   required
                 />
               </div>
@@ -577,7 +571,6 @@ export function AdminAchievementsPage() {
                   step="5"
                   value={form.xpReward}
                   onChange={(e) => setForm({ ...form, xpReward: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-                  style={{ width: '100%', height: 38, padding: '0 12px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13 }}
                   required
                 />
               </div>
@@ -591,7 +584,6 @@ export function AdminAchievementsPage() {
                   placeholder="https://... hoặc /badges/icon.png"
                   value={form.iconUrl}
                   onChange={(e) => setForm({ ...form, iconUrl: e.target.value })}
-                  style={{ width: '100%', height: 38, padding: '0 12px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13 }}
                 />
               </div>
             </div>

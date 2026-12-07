@@ -9,6 +9,7 @@ import { contentImportService } from '@/features/content-import/api/contentImpor
 import { getBackOfficeRoutes } from '@/constants/routes';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import '@/features/content-import/components/content-import.css';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 export function ContentImportPage() {
   const location = useLocation();
@@ -94,7 +95,7 @@ function ImportUpload({ types, managementRoutes }) {
 
   return <>
     <form className="admin-card import-upload" onSubmit={preview}><fieldset disabled={pending}>
-      <label><BilingualText>{"Loại dữ liệu"}</BilingualText><select value={module} onChange={event => { setModule(event.target.value); setFile(null); setJob(null); setDraftRows([]); setDirty(false); setError(null); }}>{types.map(item => <option key={item.id} value={item.id}>{label(item.label)}</option>)}</select></label>
+      <label><BilingualText>{"Loại dữ liệu"}</BilingualText><HolaNativeSelect value={module} onChange={event => { setModule(event.target.value); setFile(null); setJob(null); setDraftRows([]); setDirty(false); setError(null); }}>{types.map(item => <option key={item.id} value={item.id}>{label(item.label)}</option>)}</HolaNativeSelect></label>
       <div className="import-template-info">
         <p>{label(type.description)}</p>
         <p><BilingualText>{"Sheet:"}</BilingualText> <strong>{type.sheet}</strong>. <BilingualText>{"Cột bắt buộc:"}</BilingualText> {type.requiredColumns.join(', ')}.</p>

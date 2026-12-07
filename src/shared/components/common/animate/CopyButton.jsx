@@ -37,9 +37,9 @@ export function CopyButton({
       {...props}
     >
       {copied ? (
-        <Check size={size} className="text-green-600" />
+        <Check size={size} className="shrink-0" />
       ) : (
-        <Copy size={size} className="text-surface-muted" />
+        <Copy size={size} className="shrink-0" />
       )}
       {label && <span>{copied ? (copiedLabel || label) : label}</span>}
     </button>

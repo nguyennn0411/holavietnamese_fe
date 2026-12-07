@@ -12,7 +12,8 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { formatRelativeTime } from '@/constants/notifications';
-import { bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { useTextLanguage } from '@/shared/components/common/BilingualText';
+import { notificationMessage, notificationTitle } from '@/features/account/utils/notificationText';
 
 const NOTIFICATION_CONFIG = {
   LESSON: {
@@ -118,8 +119,8 @@ export default function HolaNotificationToast({
   }, [type, isStreakRelated]);
 
   const Icon = config.icon;
-  const titleText = bilingualLabel(item?.title || '');
-  const messageText = bilingualLabel(item?.message || '');
+  const titleText = notificationTitle(item, isVi ? 'vi' : 'en');
+  const messageText = notificationMessage(item, isVi ? 'vi' : 'en');
 
   const hasAction = Boolean(item?.linkUrl || item?.targetType === 'BADGE' || onAction);
   const actionLabel = isVi ? config.actionVi : config.actionEn;

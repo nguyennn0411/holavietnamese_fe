@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 import { useNotifications } from '@/features/account/hooks/useNotifications';
 import { formatRelativeTime } from '@/constants/notifications';
-import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { notificationMessage, notificationTitle } from '@/features/account/utils/notificationText';
 
 const PAGE_SIZE = 10;
 
@@ -228,8 +229,8 @@ export function NotificationsPage() {
               {pageData.content.map((item) => {
                 const styleMeta = resolveNotificationStyle(item.type);
                 const Icon = styleMeta.icon;
-                const titleText = bilingualLabel(item.title);
-                const messageText = bilingualLabel(item.message);
+                const titleText = notificationTitle(item, lang);
+                const messageText = notificationMessage(item, lang);
 
                 return (
                   <motion.article

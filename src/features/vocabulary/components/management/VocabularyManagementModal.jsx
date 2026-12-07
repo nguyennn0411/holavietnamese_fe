@@ -7,6 +7,7 @@ import { vocabularyManagementService } from '@/features/vocabulary/api/vocabular
 import { newExample, newMeaning, vocabularyDraft, vocabularyPayload, VOCABULARY_TOPICS } from '@/features/vocabulary/models/VocabularyManagement';
 import { DictionaryAttribution } from '@/features/vocabulary/components/DictionaryElements';
 import '@/features/vocabulary/components/dictionary.css';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 function VocabularyDetail({ entry, onEdit, canEdit }) {
   const lang = useTextLanguage();
@@ -152,17 +153,17 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
                 </label>
                 <label>
                   <span><BilingualText vi="Trình độ CEFR" en="CEFR level" /></span>
-                  <select value={draft.cefrLevel} onChange={(event) => change('cefrLevel', event.target.value)}>
+                  <HolaNativeSelect value={draft.cefrLevel} onChange={(event) => change('cefrLevel', event.target.value)}>
                     <option value="">{label('Chưa phân loại', 'Not classified')}</option>
                     {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(level => <option key={level} value={level}>{level}</option>)}
-                  </select>
+                  </HolaNativeSelect>
                 </label>
                 <label>
                   <span><BilingualText vi="Chủ đề học" en="Learning topic" /></span>
-                  <select value={draft.topic} onChange={(event) => change('topic', event.target.value)}>
+                  <HolaNativeSelect value={draft.topic} onChange={(event) => change('topic', event.target.value)}>
                     <option value="">{label('Chưa phân loại', 'Not classified')}</option>
                     {VOCABULARY_TOPICS.map(topic => <option key={topic} value={topic}>{topic}</option>)}
-                  </select>
+                  </HolaNativeSelect>
                 </label>
                 <label>
                   <span><BilingualText>{"Audio URL"}</BilingualText></span>

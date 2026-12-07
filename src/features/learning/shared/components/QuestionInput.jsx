@@ -3,6 +3,7 @@ import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { Check, ArrowUp, ArrowDown, X } from 'lucide-react';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 export function QuestionInput({ question, answer = {}, onChange, disabled = false }) {
   useTextLanguage();
@@ -164,7 +165,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                     title={bilingualLabel("Bấm để loại bỏ", "Click to remove")}
                   >
                     <span>{text}</span>
-                    <X size={13} className="text-stone-400 group-hover:text-[#F28C45] transition-colors" />
+                    <X size={13} className="shrink-0" />
                   </button>
                 );
               })
@@ -279,8 +280,8 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                 <OptionMedia option={option} index={index} />
               </div>
 
-              <div className="shrink-0 w-full sm:w-auto">
-                <select
+              <div className="shrink-0 w-full sm:w-60">
+                <HolaNativeSelect
                   disabled={disabled}
                   value={answer?.pairs?.[option.id] || ''}
                   onChange={(event) =>
@@ -288,7 +289,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                       pairs: { ...(answer?.pairs || {}), [option.id]: event.target.value },
                     })
                   }
-                  className="w-full sm:w-60 py-2.5 px-3.5 rounded-xl bg-white border border-[#E5E7EB] focus:border-[#F28C45] text-xs font-semibold text-[#1F2937] outline-none transition-all cursor-pointer"
+                  minWidth="240px"
                 >
                   <option value="">{bilingualLabel("— Chọn cặp tương ứng —")}</option>
                   {targets
@@ -298,7 +299,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                         {item.textVi || item.text || item.textEn || bilingualLabel(`Lựa chọn ${i + 1}`)}
                       </option>
                     ))}
-                </select>
+                </HolaNativeSelect>
               </div>
             </div>
           ))}

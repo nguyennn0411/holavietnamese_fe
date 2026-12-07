@@ -4,6 +4,8 @@
  * for learning audio speed, daily goals, pronunciation hints, translations, and streak notifications.
  */
 
+import { bilingualLabel } from '@/shared/components/common/BilingualText';
+
 export const DEFAULT_USER_SETTINGS = {
   audioSpeed: 1.0,
   dailyLearningGoalMinutes: 15,
@@ -145,14 +147,14 @@ export function stopSpeechSample() {
  */
 export async function sendTestNotification() {
   if (typeof window === 'undefined') {
-    return { success: false, status: 'unsupported', message: 'Môi trường không hỗ trợ Web Notification.' };
+    return { success: false, status: 'unsupported', message: bilingualLabel('Môi trường không hỗ trợ Web Notification.', 'This environment does not support web notifications.') };
   }
 
   if (!('Notification' in window)) {
     return {
       success: false,
       status: 'unsupported',
-      message: 'Trình duyệt này không hỗ trợ hiển thị thông báo ngoài màn hình (Web Notification).',
+      message: bilingualLabel('Trình duyệt này không hỗ trợ hiển thị thông báo ngoài màn hình (Web Notification).', 'This browser does not support desktop notifications.'),
     };
   }
 
@@ -167,8 +169,8 @@ export async function sendTestNotification() {
 
   if (permission === 'granted') {
     try {
-      const notification = new Notification('🔥 HolaVietnamese: Giữ chuỗi Streak hôm nay!', {
-        body: 'Bạn ơi, hãy dành 10-15 phút hoàn thành bài học trước 21h để duy trì chuỗi học tập nhé!',
+      const notification = new Notification(bilingualLabel('🔥 HolaVietnamese: Giữ chuỗi Streak hôm nay!', '🔥 HolaVietnamese: Keep your streak today!'), {
+        body: bilingualLabel('Bạn ơi, hãy dành 10-15 phút hoàn thành bài học trước 21h để duy trì chuỗi học tập nhé!', 'Spend 10-15 minutes on a lesson before 9:00 PM to keep your learning streak going!'),
         icon: '/favicon.ico',
         tag: 'hola-streak-reminder-test',
       });
@@ -179,13 +181,13 @@ export async function sendTestNotification() {
       return {
         success: true,
         status: 'granted',
-        message: 'Đã gửi thông báo hệ thống mẫu thành công!',
+        message: bilingualLabel('Đã gửi thông báo hệ thống mẫu thành công!', 'Test notification sent!'),
       };
     } catch (err) {
       return {
         success: false,
         status: 'error',
-        message: 'Lỗi khi gửi thông báo: ' + (err.message || 'Không thể tạo thông báo.'),
+        message: bilingualLabel('Lỗi khi gửi thông báo: ', 'Could not send the notification: ') + (err.message || bilingualLabel('Không thể tạo thông báo.', 'Notification could not be created.')),
       };
     }
   }
@@ -193,6 +195,6 @@ export async function sendTestNotification() {
   return {
     success: false,
     status: 'denied',
-    message: 'Bạn đang tắt quyền thông báo trên trình duyệt. Hãy bấm vào biểu tượng ổ khóa cạnh thanh địa chỉ để bật lại nhé!',
+    message: bilingualLabel('Bạn đang tắt quyền thông báo trên trình duyệt. Hãy bấm vào biểu tượng ổ khóa cạnh thanh địa chỉ để bật lại nhé!', 'Notifications are blocked in your browser. Click the lock icon next to the address bar to allow them.'),
   };
 }

@@ -252,8 +252,8 @@ export const getLocalDateKey = (value = new Date()) => {
   const target = Number.isNaN(d.getTime()) ? new Date() : d;
   return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`;
 };
-const AI_PROVIDER = import.meta?.env?.VITE_AI_PROVIDER || 'openai';
-const AI_MODEL = import.meta?.env?.VITE_AI_MODEL || 'openrouter/free';
+const AI_PROVIDER = import.meta?.env?.VITE_AI_PROVIDER || 'gemini';
+const AI_MODEL = import.meta?.env?.VITE_AI_MODEL || 'gemini-3.5-flash';
 const ALLOW_OFFLINE_AI_FALLBACK = import.meta?.env?.VITE_AI_ALLOW_OFFLINE_FALLBACK === 'true';
 const AI_REQUEST_TIMEOUT_MS = Math.max(
   5000,
@@ -920,12 +920,12 @@ export const aiTutorService = {
     }
   },
 
-  async configureApiKey(apiKey) {
-    const res = await axiosClient.post('/api/ai/configure-key', {
-      apiKey,
-      provider: AI_PROVIDER,
-      model: AI_MODEL,
-    }, { timeout: 6000 });
+  async configureApiKey(apiKey, explicitModel = null) {
+    const payload = { apiKey };
+    if (explicitModel) {
+      payload.model = explicitModel;
+    }
+    const res = await axiosClient.post('/api/ai/configure-key', payload, { timeout: 10000 });
     return res?.result ?? res;
   },
 
@@ -1130,6 +1130,10 @@ export const aiTutorService = {
           details: apiErr.details,
         });
 
+        // The backend already tries its fallback models within the time limit; sending the message
+        // again would only store it twice and double the wait.
+        if (apiErr?.code === 'ECONNABORTED' || String(apiErr?.message || '').includes('timeout')) break;
+
         if (attempt === 0 && isSessionLimitError(apiErr)) {
           session = this.createSession(currentMode);
           sessionId = session.id;
@@ -1151,6 +1155,10 @@ export const aiTutorService = {
               ? 'Tài khoản hiện không có quyền sử dụng Hola AI.'
               : `Backend AI trả về HTTP ${backendError.status}.`;
           throw new Error(`${statusLabel}${backendError.message ? ` ${backendError.message}` : ''}`);
+        }
+        if (backendError) {
+          // No HTTP status: the request never got an answer (server down or restarting).
+          throw new Error('Không kết nối được tới máy chủ AI (có thể máy chủ đang khởi động lại). Vui lòng thử lại sau vài giây.');
         }
         throw new Error('Backend AI không trả về câu trả lời hợp lệ. Hãy kiểm tra request /api/ai/sessions/{id}/messages trong DevTools.');
       }

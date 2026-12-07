@@ -399,14 +399,14 @@ function LessonScreen({ courseId, lessonId }) {
             {selectionAction && (
               <button
                 type="button"
-                className="fixed z-[70] -translate-x-1/2 -translate-y-full inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 shadow-xl hover:bg-amber-50"
+                className="fixed z-[70] -translate-x-1/2 -translate-y-full inline-flex items-center gap-1.5 !h-9 !min-h-0 !px-3.5 !py-0 !rounded-xl !border !border-[#F97316] !bg-[#F97316] hover:!bg-[#C2410C] !text-white !text-xs !font-bold shadow-xl"
                 style={{ left: selectionAction.left, top: selectionAction.top }}
                 onPointerDown={saveSelectionFromPointer}
                 onClick={saveSelectionFromKeyboard}
                 disabled={savingSelection}
                 aria-label={bilingualLabel(`Lưu “${selectionAction.word}” vào sổ tay`, `Save “${selectionAction.word}” to notebook`)}
               >
-                <Bookmark size={14} className="text-amber-600" />
+                <Bookmark size={14} className="text-white" />
                 <BilingualText
                   vi={savingSelection ? 'AI đang dịch và lưu…' : 'AI dịch & lưu vào sổ tay'}
                   en={savingSelection ? 'AI is translating and saving…' : 'AI translate & save'}

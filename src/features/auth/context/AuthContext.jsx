@@ -94,7 +94,9 @@ export const AuthProvider = ({ children }) => {
       return null;
     }
     try {
-      setLoading(true);
+      // `loading` (initially true) only covers the first auth check. Later profile refreshes run
+      // in the background: toggling it again made RequireAuth unmount the page, which then
+      // re-ran its effects and refreshed the profile again (endless flicker on /onboarding/completed).
       const data = await authApi.getProfile();
       if (data && data.code === 1000) {
         const profile = data.result;
@@ -143,7 +145,6 @@ export const AuthProvider = ({ children }) => {
         const { token, userId, username: uname, fullName, role, permissions, onboardingCompleted } = data.result;
 
         localStorage.setItem('token', token);
-        window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token } }));
         markHasAccount();
 
         // Clear guest/legacy onboarding cache so it never contaminates the logged-in user
@@ -169,6 +170,10 @@ export const AuthProvider = ({ children }) => {
         const profile = await fetchProfile();
         setAccessToken(token);
         setIsAuthenticated(true);
+        // Announce the new token only once the profile (with onboardingCompleted) is loaded.
+        // Announcing it earlier flipped isAuthenticated while the user still looked like a
+        // fresh account, so the login page sent learners to /onboarding for a moment.
+        window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token } }));
         return { success: true, user: { ...userInfo, ...profile } };
       }
       return { success: false, message: data?.message || 'Invalid credentials' };
@@ -223,7 +228,6 @@ export const AuthProvider = ({ children }) => {
         const { token, userId, username: uname, fullName, role, permissions, onboardingCompleted } = data.result;
 
         localStorage.setItem('token', token);
-        window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token } }));
         markHasAccount();
 
         // Clear guest/legacy onboarding cache so it never contaminates the logged-in user
@@ -249,6 +253,10 @@ export const AuthProvider = ({ children }) => {
         const profile = await fetchProfile();
         setAccessToken(token);
         setIsAuthenticated(true);
+        // Announce the new token only once the profile (with onboardingCompleted) is loaded.
+        // Announcing it earlier flipped isAuthenticated while the user still looked like a
+        // fresh account, so the login page sent learners to /onboarding for a moment.
+        window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token } }));
         return { success: true, user: { ...userInfo, ...profile } };
       }
       return { success: false, message: data?.message || 'Google login failed' };

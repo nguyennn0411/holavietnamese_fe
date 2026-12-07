@@ -4,6 +4,7 @@ import { BilingualText, bilingualLabel } from '@/shared/components/common/Biling
 import { Notice } from '@/shared/components/common/Ui';
 import { contentService } from '@/features/learning/api/contentService';
 import { vocabularyManagementService } from '@/features/vocabulary/api/vocabularyManagementService';
+import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const TOPICS = ['', 'FOOD', 'TRAVEL', 'DAILY_LIFE', 'WORK', 'FAMILY', 'CULTURE', 'HISTORY', 'EDUCATION', 'TRANSPORTATION', 'SHOPPING'];
@@ -82,8 +83,8 @@ export function LessonVocabularyEditor({ lessonId, editable }) {
     {error && <Notice kind="error"><BilingualText>{error}</BilingualText></Notice>}{message && <Notice kind="success"><BilingualText>{message}</BilingualText></Notice>}
     {editable && <form className="lesson-vocabulary-search" onSubmit={search}>
       <label><span><BilingualText vi="Tìm từ" en="Search" /></span><input value={filters.keyword} onChange={e => setFilters({ ...filters, keyword: e.target.value })} placeholder={bilingualLabel('Nhập từ...', 'Enter a word...')} /></label>
-      <label><span>CEFR</span><select value={filters.level} onChange={e => setFilters({ ...filters, level: e.target.value })}>{LEVELS.map(value => <option key={value} value={value}>{value || bilingualLabel('Tất cả', 'All')}</option>)}</select></label>
-      <label><span><BilingualText vi="Chủ đề" en="Topic" /></span><select value={filters.topic} onChange={e => setFilters({ ...filters, topic: e.target.value })}>{TOPICS.map(value => <option key={value} value={value}>{value || bilingualLabel('Tất cả', 'All')}</option>)}</select></label>
+      <label><span>CEFR</span><HolaNativeSelect value={filters.level} onChange={e => setFilters({ ...filters, level: e.target.value })}>{LEVELS.map(value => <option key={value} value={value}>{value || bilingualLabel('Tất cả', 'All')}</option>)}</HolaNativeSelect></label>
+      <label><span><BilingualText vi="Chủ đề" en="Topic" /></span><HolaNativeSelect value={filters.topic} onChange={e => setFilters({ ...filters, topic: e.target.value })}>{TOPICS.map(value => <option key={value} value={value}>{value || bilingualLabel('Tất cả', 'All')}</option>)}</HolaNativeSelect></label>
       <div className="lesson-vocabulary-search-action">
         <span aria-hidden="true">&nbsp;</span>
         <button className="admin-btn lesson-vocabulary-search-button" disabled={searching}><Search size={17}/><BilingualText vi="Tìm" en="Search" /></button>
@@ -94,7 +95,7 @@ export function LessonVocabularyEditor({ lessonId, editable }) {
       <div className="lesson-vocabulary-section-heading"><div><h3><BilingualText vi="Từ vựng đã liên kết" en="Linked vocabulary" /></h3><p><BilingualText vi="Đặt vai trò, mức bắt buộc và thứ tự xuất hiện trong bài." en="Set learning roles, requirements, and display order." /></p></div><span>{items.length}</span></div>
       <div className="lesson-vocabulary-selected">{items.map((item, index) => <article key={item.vocabularyId}>
       <div><strong>{item.word || `#${item.vocabularyId}`}</strong><small>{[item.cefrLevel, item.topic].filter(Boolean).join(' · ')}</small></div>
-      <select disabled={!editable || busy} value={item.learningRole} onChange={e => update(index, { learningRole: e.target.value })}>{ROLES.map(role => <option key={role}>{role}</option>)}</select>
+      <HolaNativeSelect minWidth="170px" disabled={!editable || busy} value={item.learningRole} onChange={e => update(index, { learningRole: e.target.value })}>{ROLES.map(role => <option key={role}>{role}</option>)}</HolaNativeSelect>
       <label><input type="checkbox" disabled={!editable || busy} checked={item.required} onChange={e => update(index, { required: e.target.checked })}/><BilingualText vi="Bắt buộc" en="Required" /></label>
       {editable && <div className="lesson-vocabulary-actions"><button type="button" disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUp size={14}/></button><button type="button" disabled={busy || index === items.length - 1} onClick={() => move(index, 1)}><ArrowDown size={14}/></button><button type="button" disabled={busy} onClick={() => setItems(current => current.filter((_, i) => i !== index))}><Trash2 size={14}/></button></div>}
       </article>)}{!busy && !items.length && <p className="muted lesson-vocabulary-empty"><BilingualText vi="Chưa có từ vựng được liên kết. Hãy tìm và thêm từ phù hợp ở phía trên." en="No vocabulary is linked yet. Search and add suitable words above." /></p>}</div>

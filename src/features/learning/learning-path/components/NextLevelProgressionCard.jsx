@@ -174,7 +174,7 @@ export function NextLevelProgressionCard({
 
       {/* Active Path Course & Quiz Checklist */}
       {activePath.length > 0 && (
-        <div className="learning-path-active-checklist">
+        <div className="learning-path-active-checklist" id="learning-path-active-checklist">
           <div className="learning-path-subhead">
             <h3>
               <BookOpen size={15} />

@@ -37,6 +37,7 @@ const VIETNAMESE_TONES_GUIDE = [
     sampleWord: 'ba',
     symbol: '—',
     pitch: 'Bình thường, cao độ đều',
+    pitchEn: 'Mid level, steady pitch',
     mouthGuideVi: 'Miệng mở tự nhiên, lưỡi thả lỏng bằng phẳng, hơi thở đều đặn và không đổi cao độ.',
     mouthGuideEn: 'Open mouth naturally, tongue relaxed flat, steady breath without pitch variation.',
   },
@@ -47,6 +48,7 @@ const VIETNAMESE_TONES_GUIDE = [
     sampleWord: 'bà',
     symbol: '\\',
     pitch: 'Trầm, hạ thấp dần',
+    pitchEn: 'Low, gently falling',
     mouthGuideVi: 'Hạ nhẹ cằm, thả lỏng vòm họng, phát âm trầm và buông hơi trôi xuống êm dịu.',
     mouthGuideEn: 'Slightly lower chin, relax throat, pronounce in a low gentle descending pitch.',
   },
@@ -57,6 +59,7 @@ const VIETNAMESE_TONES_GUIDE = [
     sampleWord: 'bá',
     symbol: '/',
     pitch: 'Vút cao, dứt khoát',
+    pitchEn: 'Rising sharply, crisp',
     mouthGuideVi: 'Hơi căng cơ họng, nâng cao giọng nhanh từ trung bình lên cao, âm vang và dứt khoát.',
     mouthGuideEn: 'Tighten throat muscles slightly, pitch rises swiftly from mid to high, clear and crisp.',
   },
@@ -67,6 +70,7 @@ const VIETNAMESE_TONES_GUIDE = [
     sampleWord: 'bả',
     symbol: '?',
     pitch: 'Hạ sâu rồi uốn nhẹ lên',
+    pitchEn: 'Dips low, then curves up',
     mouthGuideVi: 'Bắt đầu ở mức thấp, hạ giọng sâu xuống rồi uốn cong ngược nhẹ lên như dấu hỏi.',
     mouthGuideEn: 'Start low, dip deeper into the vocal range, then curve slightly upward.',
   },
@@ -77,6 +81,7 @@ const VIETNAMESE_TONES_GUIDE = [
     sampleWord: 'bã',
     symbol: '~',
     pitch: 'Cao, ngắt giữa chừng',
+    pitchEn: 'High, broken in the middle',
     mouthGuideVi: 'Lên giọng cao, khép nắp thanh quản ngắt hơi đột ngột ở giữa rồi bung hơi ngân tiếp.',
     mouthGuideEn: 'High pitch, glottal stop breaks the airflow briefly in the middle before continuing.',
   },
@@ -87,13 +92,15 @@ const VIETNAMESE_TONES_GUIDE = [
     sampleWord: 'bạ',
     symbol: '•',
     pitch: 'Rơi thẳng xuống đáy, cụt ngắn',
+    pitchEn: 'Drops straight down, cut short',
     mouthGuideVi: 'Giọng tụt xuống thấp nhất, siết chặt thanh môn ngắt âm lập tức, dứt khoát và ngắn gọn.',
     mouthGuideEn: 'Pitch plunges directly to the bottom, glottis closes tightly to cut off the sound abruptly.',
   },
 ];
 
 export function SettingsPage() {
-  useTextLanguage();
+  const lang = useTextLanguage();
+  const isVi = lang === 'vi';
   const [form, setForm] = useState(null);
   const [state, setState] = useState({ loading: true, saving: false, error: '', message: '' });
   const [isPlayingAudioSample, setIsPlayingAudioSample] = useState(false);
@@ -149,15 +156,15 @@ export function SettingsPage() {
           ...s,
           saving: false,
           error: '',
-          message: 'Đã lưu thiết lập thành công!',
+          message: bilingualLabel('Đã lưu thiết lập thành công!', 'Settings saved!'),
         }));
-        toast.success('Đã lưu thiết lập thành công!');
+        toast.success(bilingualLabel('Đã lưu thiết lập thành công!', 'Settings saved!'));
       }
     } catch (err) {
       console.warn('Backend settings update sync note:', err.message);
       if (isManual) {
-        setState((s) => ({ ...s, saving: false, error: err.message || 'Không thể đồng bộ với máy chủ.' }));
-        toast.error('Không thể lưu lên máy chủ: ' + (err.message || 'Lỗi mạng'));
+        setState((s) => ({ ...s, saving: false, error: err.message || bilingualLabel('Không thể đồng bộ với máy chủ.', 'Could not sync with the server.') }));
+        toast.error(bilingualLabel('Không thể lưu lên máy chủ: ', 'Could not save to the server: ') + (err.message || bilingualLabel('Lỗi mạng', 'Network error')));
       }
     }
   }, []);
@@ -219,11 +226,11 @@ export function SettingsPage() {
 
     if (result.success) {
       toast.success(result.message, {
-        description: 'Nhắc nhở học bài trước 21h hàng ngày để bảo vệ chuỗi Streak!',
+        description: bilingualLabel('Nhắc nhở học bài trước 21h hàng ngày để bảo vệ chuỗi Streak!', 'A daily reminder before 9:00 PM to protect your streak!'),
       });
     } else {
       toast.info(result.message, {
-        description: 'Bạn vẫn sẽ nhận được thông báo biểu tượng chuông trong ứng dụng.',
+        description: bilingualLabel('Bạn vẫn sẽ nhận được thông báo biểu tượng chuông trong ứng dụng.', 'You will still get notifications in the in-app bell.'),
       });
     }
   };
@@ -236,7 +243,7 @@ export function SettingsPage() {
   if (!form) {
     return (
       <div className="account-empty">
-        <BilingualText>{state.error || 'Đang tải cài đặt…'}</BilingualText>
+        {state.error || <BilingualText vi="Đang tải cài đặt…" en="Loading settings…" />}
       </div>
     );
   }
@@ -373,10 +380,10 @@ export function SettingsPage() {
               type="button"
               className={`settings-pill-btn ${isPlayingAudioSample ? 'active-pulse primary' : ''}`}
               onClick={handleTestAudioSpeed}
-              title="Bấm để nghe thử tốc độ này"
+              title={bilingualLabel("Bấm để nghe thử tốc độ này", "Play a sample at this speed")}
             >
               {isPlayingAudioSample ? <Square size={13} /> : <Volume2 size={13} />}
-              <span>{isPlayingAudioSample ? 'Dừng đọc' : `▶ Nghe thử (${form.audioSpeed || 1}×)`}</span>
+              <span>{isPlayingAudioSample ? (isVi ? 'Dừng đọc' : 'Stop') : `${isVi ? 'Nghe thử' : 'Play sample'} (${form.audioSpeed || 1}×)`}</span>
             </button>
           </div>
         </div>
@@ -416,7 +423,9 @@ export function SettingsPage() {
                 🎯 <BilingualText vi={`Kế hoạch tuần: ~${weeklyHours} giờ học (${dailyMinutes * 7} phút)`} en={`Weekly target: ~${weeklyHours} hrs (${dailyMinutes * 7} mins)`} />
               </span>
               <span className="text-xs bg-[#ffedd5] text-[#c2410c] px-2.5 py-0.5 rounded-full font-bold">
-                {dailyMinutes <= 15 ? 'Khuyên dùng cho người bận rộn' : 'Lộ trình bứt phá nhanh'}
+                {dailyMinutes <= 15
+                  ? (isVi ? 'Khuyên dùng cho người bận rộn' : 'Recommended for busy learners')
+                  : (isVi ? 'Lộ trình bứt phá nhanh' : 'Fast-track plan')}
               </span>
             </div>
             <p className="text-xs text-[#64748b] m-0">
@@ -446,7 +455,7 @@ export function SettingsPage() {
               </small>
             </div>
             <div className="settings-card-action">
-              <label className="hola-switch" aria-label="Bật gợi ý phát âm & khẩu hình">
+              <label className="hola-switch" aria-label={bilingualLabel("Bật gợi ý phát âm & khẩu hình", "Toggle pronunciation & mouth shape hints")}>
                 <input
                   type="checkbox"
                   checked={!!form.pronunciationHintsEnabled}
@@ -479,7 +488,9 @@ export function SettingsPage() {
               onClick={() => setShowToneGuide((v) => !v)}
             >
               <BookOpen size={13} />
-              <span>{showToneGuide ? 'Thu gọn cẩm nang' : '📖 Xem cẩm nang 6 thanh điệu'}</span>
+              <span>{showToneGuide
+                ? (isVi ? 'Thu gọn cẩm nang' : 'Hide tone guide')
+                : (isVi ? 'Xem cẩm nang 6 thanh điệu' : 'View the 6-tone guide')}</span>
               {showToneGuide ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
           </div>
@@ -504,7 +515,7 @@ export function SettingsPage() {
                       </span>
                       <span className="settings-tone-symbol">{tone.symbol}</span>
                     </div>
-                    <div className="text-[11px] font-semibold text-[#c2410c]">{tone.pitch}</div>
+                    <div className="text-[11px] font-semibold text-[#c2410c]">{isVi ? tone.pitch : tone.pitchEn}</div>
                     <p className="settings-tone-guide m-0">
                       <BilingualText vi={tone.mouthGuideVi} en={tone.mouthGuideEn} />
                     </p>
@@ -515,7 +526,9 @@ export function SettingsPage() {
                         onClick={() => handlePlayToneSample(tone)}
                       >
                         <Volume2 size={12} />
-                        <span>{activeTonePlaying === tone.id ? 'Đang phát...' : `Nghe mẫu: “${tone.sampleWord}”`}</span>
+                        <span>{activeTonePlaying === tone.id
+                          ? (isVi ? 'Đang phát...' : 'Playing...')
+                          : `${isVi ? 'Nghe mẫu' : 'Listen'}: “${tone.sampleWord}”`}</span>
                       </button>
                     </div>
                   </div>
@@ -543,7 +556,7 @@ export function SettingsPage() {
               </small>
             </div>
             <div className="settings-card-action">
-              <label className="hola-switch" aria-label="Bật tự động dịch nghĩa song ngữ">
+              <label className="hola-switch" aria-label={bilingualLabel("Bật tự động dịch nghĩa song ngữ", "Toggle bilingual auto-translate")}>
                 <input
                   type="checkbox"
                   checked={!!form.autoTranslateEnabled}
@@ -571,7 +584,7 @@ export function SettingsPage() {
                   </span>
                 )}
               </span>
-              <span className="text-[11px] text-[#64748b]">Minh họa trực tiếp</span>
+              <span className="text-[11px] text-[#64748b]"><BilingualText vi="Minh họa trực tiếp" en="Live preview" /></span>
             </div>
 
             <div className="p-3 bg-white rounded-lg border border-[#e2e8f0] text-xs space-y-1">
@@ -582,7 +595,10 @@ export function SettingsPage() {
                 </div>
               ) : (
                 <div className="text-[#94a3b8] italic text-[11px]">
-                  (Bản dịch tiếng Anh đang được ẩn để bạn luyện phản xạ hiểu tiếng Việt trực tiếp)
+                  <BilingualText
+                    vi="(Bản dịch tiếng Anh đang được ẩn để bạn luyện phản xạ hiểu tiếng Việt trực tiếp)"
+                    en="(The English translation is hidden so you practice understanding Vietnamese directly)"
+                  />
                 </div>
               )}
             </div>
@@ -607,7 +623,7 @@ export function SettingsPage() {
               </small>
             </div>
             <div className="settings-card-action">
-              <label className="hola-switch" aria-label="Bật thông báo nhắc nhở chuỗi Streak">
+              <label className="hola-switch" aria-label={bilingualLabel("Bật thông báo nhắc nhở chuỗi Streak", "Toggle streak reminder notifications")}>
                 <input
                   type="checkbox"
                   checked={!!form.notificationsEnabled}
@@ -639,10 +655,10 @@ export function SettingsPage() {
               type="button"
               className="settings-pill-btn"
               onClick={handleTestNotification}
-              title="Kiểm tra thông báo hệ thống và chuông ứng dụng"
+              title={bilingualLabel("Kiểm tra thông báo hệ thống và chuông ứng dụng", "Test system and in-app notifications")}
             >
               <Bell size={13} />
-              <span>Gửi thông báo thử</span>
+              <span><BilingualText vi="Gửi thông báo thử" en="Send test notification" /></span>
             </button>
           </div>
         </div>
