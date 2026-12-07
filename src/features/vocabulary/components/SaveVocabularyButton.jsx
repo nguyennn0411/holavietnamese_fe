@@ -1,14 +1,26 @@
-import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { ROUTES } from '@/constants/routes';
 import { Notice } from '@/shared/components/common/Ui';
 import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 
-export function SaveVocabularyButton({ entry, compact = false, initialSavedEntry = null, checking = false, checkError, onSaved, onDeleted }) {
+export function SaveVocabularyButton({
+  entry,
+  compact = false,
+  showLabel = false,
+  initialSavedEntry = null,
+  checking = false,
+  checkError,
+  onSaved,
+  onDeleted,
+  onError,
+}) {
   useTextLanguage();
+  const label = useBilingualLabel();
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -17,11 +29,20 @@ export function SaveVocabularyButton({ entry, compact = false, initialSavedEntry
   const [savedEntry, setSavedEntry] = useState(initialSavedEntry);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const isLabeledCompact = compact && showLabel;
+
   useEffect(() => {
     if (!checking) setSavedEntry(initialSavedEntry);
   }, [initialSavedEntry, checking, entry.id]);
 
-  async function save() {
+  useEffect(() => {
+    setMessage('');
+    setError('');
+  }, [entry.id]);
+
+  async function save(event) {
+    event?.preventDefault();
+    event?.stopPropagation();
     if (submitting.current) return;
     if (!isAuthenticated) {
       navigate(ROUTES.LOGIN, { state: { from: location.pathname + location.search } });
@@ -33,37 +54,118 @@ export function SaveVocabularyButton({ entry, compact = false, initialSavedEntry
     setMessage('');
     try {
       if (savedEntry) {
-        await vocabularyService.delete(savedEntry.id);
+        const removed = savedEntry;
+        try {
+          await vocabularyService.delete(removed.id);
+        } catch (deleteError) {
+          // Dong bo trang thai neu muc tu da bi xoa truoc do.
+          if (deleteError?.status !== 404) throw deleteError;
+        }
         setSavedEntry(null);
-        setMessage(`Đã xóa “${savedEntry.word}” khỏi sổ tay.`);
-        onDeleted?.(savedEntry);
+        const text = label(`Đã xóa “${removed.word}” khỏi sổ tay.`, `Removed “${removed.word}” from your notebook.`);
+        if (isLabeledCompact) toast.success(text);
+        else setMessage(text);
+        onDeleted?.(removed);
       } else {
-        const saved = await vocabularyService.saveWord(entry);
-        if (!saved?.id) throw new Error('Máy chủ chưa xác nhận từ vựng đã được lưu. Vui lòng thử lại.');
+        let saved;
+        try {
+          saved = await vocabularyService.saveWord(entry);
+        } catch (saveError) {
+          // Neu bi trung theo masterVocabularyId, nap lai ban ghi da luu de tranh lech trang thai.
+          const masterId = entry?.masterVocabularyId ?? entry?.id;
+          if (saveError?.status === 409 && masterId != null) {
+            const existing = await vocabularyService.findByMaster(masterId).catch(() => null);
+            if (existing) {
+              setSavedEntry(existing);
+              const info = label(`“${existing.word}” đã có trong sổ tay.`, `“${existing.word}” is already in your notebook.`);
+              if (isLabeledCompact) toast.info(info);
+              else setMessage(info);
+              onSaved?.(existing);
+              return;
+            }
+          }
+          throw saveError;
+        }
+        if (!saved?.id) {
+          throw new Error(label('Máy chủ chưa xác nhận từ vựng đã được lưu. Vui lòng thử lại.', 'Server did not confirm saving. Please try again.'));
+        }
         setSavedEntry(saved);
-        setMessage(`Đã lưu “${saved.word}” vào sổ tay.`);
+        const text = label(`Đã lưu “${saved.word}” vào sổ tay.`, `Saved “${saved.word}” to your notebook.`);
+        if (isLabeledCompact) toast.success(text);
+        else setMessage(text);
         onSaved?.(saved);
       }
     } catch (failure) {
-      setError(failure.message);
+      const failureMessage = failure?.message || label('Không thể cập nhật sổ tay.', 'Unable to update notebook.');
+      if (isLabeledCompact) toast.error(failureMessage);
+      else setError(failureMessage);
+      onError?.(failure);
     } finally {
       submitting.current = false;
       setPending(false);
     }
   }
 
-  return <>
-    <div className={compact ? 'vocabulary-card-save' : 'actions vocabulary-detail-save'}>
-      <button type="button" className={compact ? `vocabulary-save-icon${savedEntry ? ' is-saved' : ''}` : undefined}
-        aria-label={compact ? (pending ? (savedEntry ? bilingualLabel('Đang xóa…', 'Removing…') : bilingualLabel('Đang lưu…', 'Saving…')) : savedEntry ? bilingualLabel(`Xóa “${entry.word}” khỏi sổ tay`, `Remove “${entry.word}” from notebook`) : bilingualLabel(`Lưu “${entry.word}” vào sổ tay`, `Save “${entry.word}” to notebook`)) : undefined}
-        aria-pressed={!!savedEntry} aria-busy={pending}
-        title={savedEntry ? bilingualLabel('Xóa khỏi sổ tay', 'Remove from notebook') : bilingualLabel('Lưu vào sổ tay', 'Save to notebook')}
-        disabled={loading || pending || checking || Boolean(checkError)} onClick={save}>
-        {savedEntry ? <BookmarkCheck size={18} aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
-        <span className={compact ? 'sr-only' : undefined}><BilingualText>{pending ? (savedEntry ? 'Đang xóa…' : 'Đang lưu…') : savedEntry ? 'Đã lưu vào sổ tay' : 'Lưu vào sổ tay'}</BilingualText></span>
-      </button>
-    </div>
-    {message && <Notice kind="success"><BilingualText>{message}</BilingualText> {savedEntry && <Link to={ROUTES.VOCABULARY_NOTEBOOK}><BilingualText>{"Mở sổ tay"}</BilingualText></Link>}</Notice>}
-    {error && <Notice kind="error"><BilingualText>{error}</BilingualText></Notice>}
-  </>;
+  const buttonText = isLabeledCompact
+    ? (pending
+      ? (savedEntry ? label('Đang xóa…', 'Removing…') : label('Đang lưu…', 'Saving…'))
+      : (savedEntry ? label('Đã lưu', 'Saved') : label('Lưu từ', 'Save word')))
+    : (pending
+      ? (savedEntry ? label('Đang xóa…', 'Removing…') : label('Đang lưu…', 'Saving…'))
+      : (savedEntry ? label('Đã lưu vào sổ tay', 'Saved to notebook') : label('Lưu vào sổ tay', 'Save to notebook')));
+
+  const tooltip = savedEntry
+    ? label('Đã lưu vào sổ tay · Nhấn để bỏ lưu', 'Saved to notebook · Click to remove')
+    : label('Lưu từ vào sổ tay', 'Save word to notebook');
+
+  const ariaLabel = compact
+    ? (pending
+      ? (savedEntry ? label('Đang xóa…', 'Removing…') : label('Đang lưu…', 'Saving…'))
+      : savedEntry
+        ? label(`Bỏ lưu “${entry.word}” khỏi sổ tay`, `Remove “${entry.word}” from notebook`)
+        : label(`Lưu “${entry.word}” vào sổ tay`, `Save “${entry.word}” to notebook`))
+    : undefined;
+
+  const wrapperClass = compact
+    ? (isLabeledCompact ? 'vocabulary-card-save vocabulary-card-save--labeled' : 'vocabulary-card-save')
+    : 'actions vocabulary-detail-save';
+
+  const buttonClass = compact
+    ? `${isLabeledCompact ? 'vocabulary-save-pill' : 'vocabulary-save-icon'}${savedEntry ? ' is-saved' : ''}`
+    : undefined;
+
+  const iconSize = isLabeledCompact ? 15 : 18;
+
+  return (
+    <>
+      <div className={wrapperClass}>
+        <button
+          type="button"
+          className={buttonClass}
+          aria-label={ariaLabel}
+          aria-pressed={!!savedEntry}
+          aria-busy={pending}
+          title={tooltip}
+          disabled={loading || pending || checking || Boolean(checkError)}
+          onClick={save}
+        >
+          {savedEntry ? <BookmarkCheck size={iconSize} aria-hidden="true" /> : <Bookmark size={iconSize} aria-hidden="true" />}
+          {compact && !showLabel ? (
+            <span className="sr-only">{buttonText}</span>
+          ) : isLabeledCompact ? (
+            <span>{buttonText}</span>
+          ) : (
+            <span><BilingualText>{pending ? (savedEntry ? 'Đang xóa…' : 'Đang lưu…') : savedEntry ? 'Đã lưu vào sổ tay' : 'Lưu vào sổ tay'}</BilingualText></span>
+          )}
+        </button>
+      </div>
+      {!isLabeledCompact && message && (
+        <Notice kind="success">
+          <BilingualText>{message}</BilingualText>{' '}
+          {savedEntry && <Link to={ROUTES.VOCABULARY_NOTEBOOK}><BilingualText>{"Mở sổ tay"}</BilingualText></Link>}
+        </Notice>
+      )}
+      {!isLabeledCompact && error && <Notice kind="error"><BilingualText>{error}</BilingualText></Notice>}
+    </>
+  );
 }
