@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { generatePath, Link, useSearchParams } from 'react-router-dom';
 import { Search, ArrowUpRight, BookOpen, Brain, Clock3, Layers3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -7,12 +7,10 @@ import { BilingualText } from '@/shared/components/common/BilingualText';
 import { ROUTES } from '@/constants/routes';
 import { Pagination, EmptyState } from '@/shared/components/common/Ui';
 import { DictionaryAudio, DictionaryAttribution } from '@/features/vocabulary/components/DictionaryElements';
-import { SaveVocabularyButton } from '@/features/vocabulary/components/SaveVocabularyButton';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { useAuth } from '@/features/auth/context/AuthContext';
 import { vocabularyCatalogService } from '@/features/vocabulary/api/vocabularyCatalogService';
-import { vocabularyService, VOCABULARY_NOTEBOOK_CHANGED_EVENT } from '@/features/vocabulary/api/vocabularyService';
+import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
 import { courseService } from '@/features/learning/course/api/courseService';
 import { learningService } from '@/features/learning/api/learningService';
 import { learnerService } from '@/features/learning/api/learnerService';
@@ -38,8 +36,6 @@ export function VocabularyCatalogPage() {
   // 1. Quản lý ngôn ngữ và từ khóa tìm kiếm
   const { i18n } = useTranslation();
   const isVi = (i18n.resolvedLanguage || i18n.language).startsWith('vi');
-  const { isAuthenticated, user } = useAuth();
-  const authUserKey = isAuthenticated ? String(user?.userId ?? user?.id ?? user?.username ?? 'auth') : '';
   const [params, setParams] = useSearchParams();
   const query = dictionaryQuery(params);
   const [keyword, setKeyword] = useState(query.keyword);
@@ -61,124 +57,15 @@ export function VocabularyCatalogPage() {
     )
   );
 
-  // Tai thong ke tu vung rieng de cap nhat nhanh sau moi thao tac luu/bo luu.
-  const summaryResource = useAsyncResource(
-    useCallback(
-      signal => isAuthenticated ? vocabularyService.summary({ signal }) : Promise.resolve(null),
-      [isAuthenticated, authUserKey]
-    )
-  );
-
-  // Tai batch danh sach tu da luu theo tai khoan dang dang nhap, tranh N+1 request.
-  const [savedEntries, setSavedEntries] = useState([]);
-  const [savedLoading, setSavedLoading] = useState(false);
-  const [savedError, setSavedError] = useState(null);
-  const [savedReloadTick, setSavedReloadTick] = useState(0);
-  const savedEntriesRef = useRef([]);
-  const reloadSummaryRef = useRef(summaryResource.reload);
-  reloadSummaryRef.current = summaryResource.reload;
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      savedEntriesRef.current = [];
-      setSavedEntries([]);
-      setSavedLoading(false);
-      setSavedError(null);
-      return undefined;
-    }
-    const controller = new AbortController();
-    setSavedLoading(true);
-    setSavedError(null);
-    vocabularyService.list({}, { signal: controller.signal })
-      .then(entries => {
-        if (!controller.signal.aborted) {
-          const list = Array.isArray(entries) ? entries : [];
-          savedEntriesRef.current = list;
-          setSavedEntries(list);
-          setSavedLoading(false);
-        }
-      })
-      .catch(error => {
-        if (!controller.signal.aborted && error?.name !== 'CanceledError' && error?.code !== 'ERR_CANCELED') {
-          setSavedError(error);
-          setSavedLoading(false);
-        }
-      });
-    return () => controller.abort();
-  }, [isAuthenticated, authUserKey, savedReloadTick]);
-
-  const savedByMasterId = useMemo(() => {
-    const map = new Map();
-    for (const entry of savedEntries) {
-      if (entry?.masterVocabularyId != null) {
-        map.set(Number(entry.masterVocabularyId), entry);
-      }
-    }
-    return map;
-  }, [savedEntries]);
-
-  const syncSavedEntry = useCallback((entry) => {
-    if (!entry || entry.masterVocabularyId == null) return;
-    const masterId = Number(entry.masterVocabularyId);
-    const current = savedEntriesRef.current;
-    const alreadySynced = current.some(
-      item => item.id === entry.id && Number(item.masterVocabularyId) === masterId && item.meaning === entry.meaning
-    );
-    if (alreadySynced) return;
-    const next = [
-      entry,
-      ...current.filter(item => item.id !== entry.id && Number(item.masterVocabularyId) !== masterId),
-    ];
-    savedEntriesRef.current = next;
-    setSavedEntries(next);
-    reloadSummaryRef.current();
-  }, []);
-
-  const removeSavedEntry = useCallback((removed) => {
-    if (!removed) return;
-    const current = savedEntriesRef.current;
-    const next = current.filter(item => {
-      if (removed.id != null && item.id === removed.id) return false;
-      if (removed.masterVocabularyId != null && Number(item.masterVocabularyId) === Number(removed.masterVocabularyId)) return false;
-      return true;
-    });
-    if (next.length === current.length) return;
-    savedEntriesRef.current = next;
-    setSavedEntries(next);
-    reloadSummaryRef.current();
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const handleNotebookChanged = (event) => {
-      const detail = event?.detail;
-      if (!detail) return;
-      if ((detail.action === 'add' || detail.action === 'update') && detail.entry) {
-        syncSavedEntry(detail.entry);
-      } else if (detail.action === 'delete' && detail.id != null) {
-        removeSavedEntry({ id: detail.id });
-      }
-    };
-    window.addEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleNotebookChanged);
-    return () => window.removeEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleNotebookChanged);
-  }, [syncSavedEntry, removeSavedEntry]);
-
   // Dữ liệu cá nhân hóa chỉ dùng để tóm tắt việc học từ, không thay đổi CEFR.
   const learningHub = useAsyncResource(useCallback(async signal => {
-    if (!isAuthenticated) {
-      return {
-        activeCourse: null,
-        lessonVocabulary: [],
-        learnerLevel: '',
-        coursesUnavailable: false,
-      };
-    }
-    const [coursesResult, profileResult, progressResult] = await Promise.allSettled([
+    const [summaryResult, coursesResult, profileResult, progressResult] = await Promise.allSettled([
+      vocabularyService.summary({ signal }),
       courseService.myCourses(),
       learnerService.getProfile(),
       learnerService.getProgressData(),
     ]);
-    if (signal?.aborted) return null;
+    const summary = summaryResult.status === 'fulfilled' ? summaryResult.value : null;
     const courses = coursesResult.status === 'fulfilled' ? coursesResult.value : [];
     const profile = profileResult.status === 'fulfilled' ? profileResult.value : null;
     const progress = progressResult.status === 'fulfilled' ? progressResult.value : null;
@@ -196,12 +83,14 @@ export function VocabularyCatalogPage() {
     const learnerLevel = progress?.cefrLevel || progress?.assessedLevel
       || activeCourse?.level || profile?.cefrLevel || profile?.targetLevel || '';
     return {
+      summary,
       activeCourse,
       lessonVocabulary,
       learnerLevel,
+      summaryUnavailable: summaryResult.status === 'rejected',
       coursesUnavailable: coursesResult.status === 'rejected',
     };
-  }, [isAuthenticated, authUserKey]));
+  }, []));
 
   useEffect(() => {
     if (query.level || query.topic || query.partOfSpeech || query.keyword.trim()) {
@@ -225,9 +114,6 @@ export function VocabularyCatalogPage() {
     if (key !== 'page') next.delete('page');
     setParams(next);
   }
-
-  const summary = summaryResource.data;
-  const summaryUnavailable = !isAuthenticated || Boolean(summaryResource.error && !summaryResource.data);
 
   return (
     <section className="vocabulary-ui dictionary-page">
@@ -360,23 +246,23 @@ export function VocabularyCatalogPage() {
               </div>
             </div>
 
-            {summaryUnavailable ? (
+            {data.summaryUnavailable ? (
               <div className="dictionary-hub-warning" role="status">
                 <BilingualText vi="Chưa tải được tiến độ ôn từ. Bạn vẫn có thể tra cứu và học từ vựng." en="Review progress is temporarily unavailable. You can still search and learn vocabulary." />
               </div>
             ) : <div className="dictionary-mastery-grid">
               {[
-                [Layers3, summary?.newWords ?? 0, 'Từ mới', 'New'],
-                [BookOpen, (summary?.learningWords ?? 0) + (summary?.reviewingWords ?? 0), 'Đang học', 'Learning'],
-                [Clock3, summary?.dueWords ?? 0, 'Cần ôn', 'Due'],
-                [Brain, summary?.masteredWords ?? 0, 'Đã thuộc', 'Mastered'],
+                [Layers3, data.summary?.newWords ?? 0, 'Từ mới', 'New'],
+                [BookOpen, (data.summary?.learningWords ?? 0) + (data.summary?.reviewingWords ?? 0), 'Đang học', 'Learning'],
+                [Clock3, data.summary?.dueWords ?? 0, 'Cần ôn', 'Due'],
+                [Brain, data.summary?.masteredWords ?? 0, 'Đã thuộc', 'Mastered'],
               ].map(([Icon, value, vi, en]) => (
                 <article key={en}>
                   <Icon size={20} /><strong>{value}</strong><span><BilingualText vi={vi} en={en} /></span>
                 </article>
               ))}
               <article className="dictionary-mastery-rate">
-                <strong>{summary?.masteryRate ?? 0}%</strong>
+                <strong>{data.summary?.masteryRate ?? 0}%</strong>
                 <span><BilingualText vi="Tỷ lệ ghi nhớ" en="Mastery rate" /></span>
               </article>
             </div>}
@@ -415,10 +301,10 @@ export function VocabularyCatalogPage() {
               </div>
             )}
 
-            {summary?.weakTopics?.length > 0 && (
+            {data.summary?.weakTopics?.length > 0 && (
               <div className="dictionary-weak-topics">
                 <strong><BilingualText vi="Chủ đề nên ôn thêm:" en="Topics to review:" /></strong>
-                {summary.weakTopics.map(topic => <button key={topic} type="button" onClick={() => filter('topic', topic)}>{topicLabel(topic, isVi)}</button>)}
+                {data.summary.weakTopics.map(topic => <button key={topic} type="button" onClick={() => filter('topic', topic)}>{topicLabel(topic, isVi)}</button>)}
               </div>
             )}
           </section>
@@ -447,48 +333,20 @@ export function VocabularyCatalogPage() {
                 </div>
               </div>
 
-              {isAuthenticated && savedError && (
-                <div className="dictionary-hub-warning dictionary-saved-warning" role="alert">
-                  <span>
-                    <BilingualText
-                      vi="Chưa tải được trạng thái từ đã lưu. Vui lòng thử lại để lưu hoặc bỏ lưu từ."
-                      en="Could not load saved word status. Please try again to save or remove words."
-                    />
-                  </span>
-                  <button type="button" className="secondary" onClick={() => setSavedReloadTick(value => value + 1)}>
-                    <BilingualText vi="Thử lại" en="Try again" />
-                  </button>
-                </div>
-              )}
-
               {/* 7. Danh sách từ vựng */}
               <div className="dictionary-entry-grid">
                 {data.content.map(item => {
                   const meaning = matchingMeaning(item, query.keyword);
                   const href = generatePath(ROUTES.VOCABULARY_CATALOG_DETAIL, { id: String(item.id) });
-                  const selectedEntry = { ...item, meanings: meaning ? [meaning] : (item.meanings || []) };
-                  const savedEntry = savedByMasterId.get(Number(item.id)) ?? null;
 
                   return (
                     <article className="dictionary-entry" key={item.id}>
                       <div className="dictionary-entry-top">
-                        <div className="dictionary-entry-badges">
-                          <span className="dictionary-pos">
-                            {partOfSpeechLabel(item.partOfSpeech, isVi ? 'vi' : 'en')}
-                          </span>
-                          {item.cefrLevel && <span className="dictionary-level-badge">{item.cefrLevel}</span>}
-                          {item.topic && <span className="dictionary-topic-badge">{topicLabel(item.topic, isVi)}</span>}
-                        </div>
-                        <SaveVocabularyButton
-                          compact
-                          showLabel
-                          entry={selectedEntry}
-                          initialSavedEntry={savedEntry}
-                          checking={isAuthenticated && savedLoading}
-                          checkError={isAuthenticated ? savedError : null}
-                          onSaved={syncSavedEntry}
-                          onDeleted={removeSavedEntry}
-                        />
+                        <span className="dictionary-pos">
+                          {partOfSpeechLabel(item.partOfSpeech, isVi ? 'vi' : 'en')}
+                        </span>
+                        {item.cefrLevel && <span className="dictionary-level-badge">{item.cefrLevel}</span>}
+                        {item.topic && <span className="dictionary-topic-badge">{topicLabel(item.topic, isVi)}</span>}
                       </div>
 
                       <h3 lang="vi">

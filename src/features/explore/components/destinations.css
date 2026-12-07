@@ -155,38 +155,78 @@
   .destination-content-selector__search button { width: 100%; }
 }
 
-/* One shared toolbar for region chips, search box, Search & Reset actions. */
-.explore-page .explore-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; width: 100%; max-width: 100%; box-sizing: border-box; }
-.explore-page .explore-region-buttons { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap; }
-.explore-page .explore-region-label { color: #64748B; font-size: 12px; font-weight: 700; white-space: nowrap; margin-right: 2px; }
-.explore-page .explore-region-buttons button.explore-region-btn { min-height: 42px !important; height: 42px !important; min-width: 0 !important; padding: 0 14px !important; border-radius: 12px !important; font-size: 12.5px !important; font-weight: 700 !important; white-space: nowrap; background: #FFFDF9 !important; border: 1px solid #E2E8F0 !important; color: #253044 !important; box-shadow: none !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 5px; transition: background-color .16s ease, color .16s ease, border-color .16s ease; }
-.explore-page .explore-region-buttons button.explore-region-btn:hover { background: #FFF7ED !important; border-color: #FDBA74 !important; color: #C2410C !important; }
-.explore-page .explore-region-buttons button.explore-region-btn.is-active,
-.explore-page .explore-region-buttons button.explore-region-btn.is-active:hover { background: #EA580C !important; border-color: #EA580C !important; color: #FFFFFF !important; }
-.explore-page .explore-region-buttons button.explore-region-btn .bilingual-text { display: inline-flex; align-items: baseline; gap: 4px; color: inherit; }
-.explore-page .explore-region-buttons button.explore-region-btn .bilingual-text__en { color: inherit; opacity: .82; }
-.explore-page .explore-keyword-filter { flex: 1 1 220px; min-width: 180px; margin: 0; }
-.explore-page .explore-keyword-box { position: relative; display: flex; align-items: center; width: 100%; }
-.explore-page .explore-keyword-icon { position: absolute; left: 13px; color: #64748B; pointer-events: none; }
-.explore-page .explore-keyword-input { width: 100%; min-height: 42px !important; height: 42px !important; padding: 0 36px 0 38px !important; border-radius: 12px !important; border: 1px solid #E2E8F0 !important; background: #FFFDF9 !important; color: #253044 !important; font-size: 13px; box-sizing: border-box; }
-.explore-page .explore-keyword-input:focus { border-color: #EA580C !important; background: #FFFFFF !important; }
-.explore-page .explore-keyword-clear { position: absolute; right: 8px; width: 26px !important; height: 26px !important; min-height: 26px !important; min-width: 26px !important; padding: 0 !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: #64748B !important; box-shadow: none !important; display: grid !important; place-items: center; }
-.explore-page .explore-keyword-clear:hover { background: #F1F5F9 !important; color: #0F172A !important; }
-.explore-page .explore-toolbar > .explore-toolbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; margin: 0; flex-shrink: 0; }
-.explore-page button.explore-search-btn,
-.explore-page button.explore-reset-btn { min-height: 42px !important; height: 42px !important; min-width: 0 !important; padding: 0 18px !important; border-radius: 12px !important; font-size: 13px !important; font-weight: 700 !important; white-space: nowrap; display: inline-flex !important; align-items: center; justify-content: center; gap: 5px; box-shadow: none !important; }
-.explore-page button.explore-search-btn { background: #EA580C !important; border: 1px solid #EA580C !important; color: #FFFFFF !important; }
-.explore-page button.explore-search-btn:hover { background: #C2410C !important; border-color: #C2410C !important; }
-.explore-page button.explore-reset-btn { background: #FFFDF9 !important; border: 1px solid #E2E8F0 !important; color: #253044 !important; }
-.explore-page button.explore-reset-btn:hover { background: #F8FAFC !important; border-color: #CBD5E1 !important; color: #0F172A !important; }
-@media (max-width: 1120px) {
+/* One shared toolbar for region chips and destination search. */
+.explore-page .explore-toolbar { display: flex; align-items: center; gap: 12px; }
+.explore-page .explore-region-buttons { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.explore-page .explore-region-buttons button, .explore-page .explore-region-buttons > span { white-space: nowrap; }
+.explore-page .explore-keyword-filter { flex: 1 1 240px; min-width: 170px; margin: 0; }
+.explore-page .explore-toolbar > .actions { flex-wrap: nowrap; margin: 0; }
+@media (max-width: 1100px) {
   .explore-page .explore-toolbar { flex-wrap: wrap; }
-  .explore-page .explore-region-buttons { width: 100%; }
+  .explore-page .explore-region-buttons { width: 100%; overflow-x: auto; padding-bottom: 4px; }
 }
 @media (max-width: 639px) {
-  .explore-page .explore-keyword-filter { flex-basis: 100%; min-width: 0; }
-  .explore-page .explore-toolbar > .explore-toolbar-actions { width: 100%; }
-  .explore-page .explore-toolbar > .explore-toolbar-actions button { flex: 1; }
+  .explore-page .explore-keyword-filter { flex-basis: 100%; }
+  .explore-page .explore-toolbar > .actions { width: 100%; }
+  .explore-page .explore-toolbar > .actions button { flex: 1; }
+}
+
+/* Region / Search / Reset: same chip look as the topic buttons on Vietnamese Culture. */
+.explore-page button.explore-chip.secondary {
+  height: 40px !important;
+  min-height: 0 !important;
+  padding: 0 16px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.explore-page button.explore-chip.secondary:hover {
+  border-color: #FDBA74 !important;
+  background: #FFFBF7 !important;
+  color: #C2410C !important;
+}
+
+/* Selected region, and the Search button. */
+.explore-page button.explore-chip.secondary.is-active,
+.explore-page button.explore-chip.explore-chip--primary.secondary {
+  border-color: #EA580C !important;
+  background: #FFF7ED !important;
+  color: #EA580C !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.14) !important;
+}
+
+.explore-page button.explore-chip.explore-chip--primary.secondary:hover {
+  background: #FFEDD5 !important;
+}
+
+.explore-page button.explore-chip.secondary:focus-visible {
+  outline: 2px solid #FDBA74 !important;
+  outline-offset: 2px;
+}
+
+/* Keyword box at the same height and look as the chips. */
+.explore-page .explore-keyword-filter input {
+  height: 40px !important;
+  min-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-color: #E2E8F0 !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
 }
 
 /* ==========================================================================
