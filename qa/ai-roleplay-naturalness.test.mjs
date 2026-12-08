@@ -80,7 +80,7 @@ test('objectives only complete when matching keywords are mentioned and never ju
   // Mentioning QR / payment completes task-4 and shows numeric/masked account xxxxxxxxx1234 (never license plate)
   const res5 = await aiRoleplayService.sendRoleplayMessage(
     'bat-xe-om-cong-nghe',
-    'Tới nơi rồi, chú cho cháu quét mã QR thanh toán nhé',
+    'Tới nơi rồi, chú cho cháu quét mã QR thanh toán nhé, cảm ơn chú ạ',
   );
   assert.deepEqual(res5.session.completedTasks, ['task-1', 'task-2', 'task-3', 'task-4']);
   assert.match(res5.aiMsg.text, /xxxxxxxxx1234/);
@@ -136,4 +136,95 @@ test('offline objective matching does not treat a shared word as the same action
     evaluateObjectives(scenario, [], 'Con cảm ơn lòng hiếu khách của hai bác, giờ con xin phép ra về ạ'),
     ['task-4'],
   );
+});
+
+test('every built-in scenario: hints complete their objective, near-misses do not', async () => {
+  const builtIn = ['goi-mon-pho-ha-noi', 'tra-gia-cho-ben-thanh', 'bat-xe-om-cong-nghe',
+    'checkin-khach-san-da-nang', 'ra-mat-gia-dinh-ban', 'phong-van-xin-viec-cong-so'];
+  for (const id of builtIn) {
+    const scenario = aiRoleplayService.getScenario(id);
+    const done = [];
+    for (const objective of scenario.objectives) {
+      const hints = aiRoleplayService.getSuggestions(id, 0, done);
+      assert.ok(hints.length >= 2, `${id} ${objective.id} has hints`);
+      for (const hint of hints) {
+        assert.ok(
+          evaluateObjectives(scenario, [], hint.text).includes(objective.id),
+          `${id} ${objective.id}: hint should complete it: ${hint.text}`,
+        );
+      }
+      done.push(objective.id);
+    }
+    // Everything done: closing hints, not hints for an objective again.
+    assert.ok(aiRoleplayService.getSuggestions(id, 0, done).length >= 2);
+  }
+
+  const none = (id, text) => assert.deepEqual(
+    evaluateObjectives(aiRoleplayService.getScenario(id), [], text), [], `${id}: "${text}" must not complete anything`);
+  const not = (id, text, taskId) => assert.ok(
+    !evaluateObjectives(aiRoleplayService.getScenario(id), [], text).includes(taskId), `${id}: "${text}" must not complete ${taskId}`);
+
+  none('ra-mat-gia-dinh-ban', 'Dạ con xin phép vào ạ');
+  not('ra-mat-gia-dinh-ban', 'Chào bác', 'task-1');
+  not('ra-mat-gia-dinh-ban', 'Con có chút quà biếu hai bác ạ', 'task-2');
+  not('ra-mat-gia-dinh-ban', 'Con xin phép về ạ', 'task-4');
+  not('goi-mon-pho-ha-noi', 'Xin chào cô', 'task-1');
+  not('goi-mon-pho-ha-noi', 'Cho cháu một bát phở bò tái', 'task-2');
+  not('goi-mon-pho-ha-noi', 'Cho cháu một cốc trà đá', 'task-3');
+  not('goi-mon-pho-ha-noi', 'Hết bao nhiêu tiền cô?', 'task-4');
+  not('tra-gia-cho-ben-thanh', 'Bớt cho em chút đi chị', 'task-2');
+  not('tra-gia-cho-ben-thanh', 'How much is this hat?', 'task-1');
+  not('tra-gia-cho-ben-thanh', 'Em mua 2 cái', 'task-3');
+  not('bat-xe-om-cong-nghe', 'Cháu đứng ở cổng chính', 'task-1');
+  not('bat-xe-om-cong-nghe', 'Cháu quét mã QR nhé', 'task-4');
+  not('checkin-khach-san-da-nang', 'Mình đã đặt phòng rồi', 'task-1');
+  not('checkin-khach-san-da-nang', 'Cho mình phòng có ban công', 'task-2');
+  not('checkin-khach-san-da-nang', 'Mật khẩu WiFi là gì?', 'task-3');
+  not('phong-van-xin-viec-cong-so', 'Em là Minh', 'task-1');
+  not('phong-van-xin-viec-cong-so', 'Em có câu hỏi', 'task-4');
+});
+
+test('offline fallback replies follow the objective the learner just completed', async () => {
+  globalThis.localStorage = createMemoryStorage();
+  const id = 'ra-mat-gia-dinh-ban';
+  aiRoleplayService.resetRoleplaySession?.(id);
+  const first = await aiRoleplayService.sendRoleplayMessage(id, 'Chào bác');
+  assert.deepEqual(first.session.completedTasks, []);
+  assert.match(first.aiMsg.explanation, /kính ngữ/);
+  const second = await aiRoleplayService.sendRoleplayMessage(id, 'Dạ con chào hai bác ạ!');
+  assert.deepEqual(second.session.completedTasks, ['task-1']);
+  assert.match(second.aiMsg.explanation, /quà/);
+});
+
+test('admin-created scenario: a multi-part objective needs every part in the message', async () => {
+  const scenario = {
+    id: 'sc-admin-pho',
+    objectives: [
+      { id: 'task-1', label: 'Chào hỏi lịch sự và xác nhận chỗ ngồi' },
+      { id: 'task-2', label: 'Gọi món phở bò kèm yêu cầu khẩu vị' },
+      { id: 'task-3', label: 'Hỏi giá và thanh toán' },
+    ],
+  };
+  assert.deepEqual(evaluateObjectives(scenario, [], 'chào cô'), []);
+  assert.deepEqual(evaluateObjectives(scenario, [], 'Cháu chào cô ạ, bàn trong góc còn trống không cô?'), ['task-1']);
+  assert.deepEqual(evaluateObjectives(scenario, [], 'Cho cháu một bát phở bò'), []);
+  assert.deepEqual(evaluateObjectives(scenario, [], 'Cho cháu một bát phở bò tái, ít hành nhé'), ['task-2']);
+  assert.deepEqual(evaluateObjectives(scenario, [], 'Hết bao nhiêu tiền cô?'), []);
+  assert.deepEqual(evaluateObjectives(scenario, [], 'Hết bao nhiêu tiền ạ, cháu chuyển khoản nhé'), ['task-3']);
+});
+
+test('content-made scenario shows the hints the backend wrote for the next objective', () => {
+  globalThis.localStorage = createMemoryStorage();
+  const id = 'sc-content-made-1';
+  const session = aiRoleplayService.getRoleplaySession(id);
+  aiRoleplayService.saveRoleplaySession(id, {
+    ...session,
+    serverSuggestions: [{ text: 'Cho cháu bát phở bò, ít hành nhé cô!', meaning: 'Beef pho, less scallions please!' }],
+  });
+  assert.deepEqual(
+    aiRoleplayService.getSuggestions(id, 2, []).map(h => h.text),
+    ['Cho cháu bát phở bò, ít hành nhé cô!'],
+  );
+  // Built-in scenarios keep their own checked hints.
+  assert.match(aiRoleplayService.getSuggestions('goi-mon-pho-ha-noi', 0, [])[0].text, /cô/);
 });

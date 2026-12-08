@@ -199,7 +199,7 @@ export function RoleplaySessionPage() {
   const progressPercent = Math.round((completedCount / totalTasks) * 100);
 
   return (
-    <div className="relative min-h-screen bg-[#FFF9ED] text-[#202124] w-full max-w-full px-0 py-6 space-y-6">
+    <div className="relative min-h-screen bg-[#FFF9ED] text-[#202124] w-full max-w-full px-5 md:px-8 py-6 md:py-8 rounded-3xl space-y-6">
       {confirmationDialog}
 
       {/* Toast Notification */}
