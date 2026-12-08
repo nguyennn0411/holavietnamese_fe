@@ -7,8 +7,8 @@ import { highlightedParts, partOfSpeechLabel } from '@/features/vocabulary/model
 
 export function DictionaryAudio({ entry }) {
   return <div className="dictionary-audio">
-    {entry.audioUrl && <span><SpeakButton text={entry.word} audioUrl={entry.audioUrl} /> <BilingualText vi="Audio mục từ" en="Word audio" /></span>}
-    <span><SpeakButton text={entry.word} /> <BilingualText vi="Giọng đọc tổng hợp" en="Text-to-speech" /> <small><BilingualText vi="(trình duyệt)" en="(browser)" /></small></span>
+    {entry.audioUrl && <span><SpeakButton text={entry.word} audioUrl={entry.audioUrl} className="vocab-action-btn vocabulary-speak-btn" /> <BilingualText vi="Audio mục từ" en="Word audio" /></span>}
+    <span><SpeakButton text={entry.word} className="vocab-action-btn vocabulary-speak-btn" /> <BilingualText vi="Giọng đọc tổng hợp" en="Text-to-speech" /> <small><BilingualText vi="(trình duyệt)" en="(browser)" /></small></span>
   </div>;
 }
 export function DictionaryAttribution({ source, compact = false }) {
@@ -24,7 +24,7 @@ export function DictionaryAttribution({ source, compact = false }) {
 export function DictionaryExample({ example, word }) {
   return <div className="dictionary-example"><p lang="vi">{highlightedParts(example.exampleVi, word).map((part, index) => part.match ? <mark key={index}>{part.text}</mark> : part.text)}</p>
     {example.translationEn && <p lang="en" className="muted">{example.translationEn}</p>}
-    <div className="dictionary-example-audio"><SpeakButton text={example.exampleVi} audioUrl={example.audioUrl} /><small><BilingualText vi={example.audioUrl ? "Audio ví dụ" : "Giọng đọc tổng hợp"} en={example.audioUrl ? "Example audio" : "Text-to-speech"} /></small></div>
+    <div className="dictionary-example-audio"><SpeakButton text={example.exampleVi} audioUrl={example.audioUrl} className="vocab-action-btn" /><small><BilingualText vi={example.audioUrl ? "Audio ví dụ" : "Giọng đọc tổng hợp"} en={example.audioUrl ? "Example audio" : "Text-to-speech"} /></small></div>
   </div>;
 }
 export function DictionaryWordLink({ item }) {

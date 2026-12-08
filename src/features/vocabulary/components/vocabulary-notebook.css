@@ -1,0 +1,957 @@
+/* ==========================================================================
+   Vocabulary Notebook Extensions
+   Reuses layout, grid, card, filter, hub and typography styles directly from dictionary.css.
+   Contains only Notebook-specific elements (SRS status pills, action icons & modals).
+   ========================================================================== */
+
+/* 1. Header & Filter tweaks when Catalog artwork/3rd select is absent */
+.vocabulary-notebook-page .dictionary-intro--notebook {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.vocabulary-notebook-page .dictionary-intro--notebook .dictionary-intro-actions .button,
+.vocabulary-notebook-page .dictionary-intro--notebook .dictionary-intro-actions .vocab-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vocabulary-notebook-page .dictionary-learning-filters--notebook {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+
+.vocabulary-notebook-page .dictionary-learning-filters--notebook .dictionary-reset-filter {
+  justify-content: center;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vocabulary-notebook-page .vn-nb-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  border: 1px solid #b7dfc4;
+  border-radius: 12px;
+  background: var(--color-sage-soft);
+  color: var(--color-forest);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 2. Notebook Card specific extensions over .dictionary-entry */
+.vocabulary-notebook-page .notebook-word-card .dictionary-entry-badges {
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .notebook-source-pill {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vocabulary-notebook-page .notebook-source-pill.is-personal {
+  background: var(--color-cream);
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+.vocabulary-notebook-page .notebook-word-bookmark {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #fed7aa;
+  background: #fff7ed;
+  color: #ea580c;
+  flex-shrink: 0;
+}
+
+.notebook-word-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notebook-word-status.is-new {
+  background: var(--bg-neutral);
+  color: var(--color-muted);
+}
+
+.notebook-word-status.is-learning {
+  background: var(--color-gold-soft);
+  color: #b45309;
+}
+
+.notebook-word-status.is-review {
+  background: var(--soft-blue);
+  color: #1d4ed8;
+}
+
+.notebook-word-status.is-mastered {
+  background: var(--color-sage-soft);
+  color: var(--color-forest);
+}
+
+.notebook-word-status.is-unknown {
+  background: var(--bg-neutral);
+  color: var(--color-muted);
+}
+
+.vocabulary-notebook-page .dictionary-example.notebook-word-example {
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.vocabulary-notebook-page .dictionary-example.notebook-word-example p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.vocabulary-notebook-page .notebook-word-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .notebook-word-meta__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .notebook-word-meta__item svg {
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.vocabulary-notebook-page .notebook-word-meta__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vocabulary-notebook-page .notebook-word-bottom {
+  align-items: center;
+}
+
+.vocabulary-notebook-page .notebook-card-audio {
+  margin: 0;
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .notebook-card-audio > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.vocabulary-notebook-page .notebook-card-audio .speak-error {
+  max-width: 96px;
+  overflow-wrap: anywhere;
+}
+
+.vocabulary-notebook-page .notebook-word-detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-red);
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.vocabulary-notebook-page .notebook-word-detail-link:hover {
+  color: var(--color-red-hover);
+}
+
+.vocabulary-notebook-page .notebook-word-detail-link:focus-visible {
+  outline: 2px solid rgba(249, 115, 22, 0.4);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .vocabulary-notebook-page .dictionary-entry.notebook-word-card {
+    grid-row: span 8;
+  }
+  .vocabulary-notebook-page .dictionary-entry.notebook-word-card > .dictionary-example.notebook-word-example {
+    grid-row: 5;
+    margin: 0 0 8px;
+  }
+  .vocabulary-notebook-page .dictionary-entry.notebook-word-card > .notebook-word-meta {
+    grid-row: 6;
+    padding-bottom: 8px;
+  }
+  .vocabulary-notebook-page .dictionary-entry.notebook-word-card > .dictionary-audio.notebook-card-audio {
+    grid-row: 7;
+    padding: 2px 0 10px;
+    margin: 0;
+    align-self: start;
+  }
+  .vocabulary-notebook-page .dictionary-entry.notebook-word-card > .dictionary-entry-bottom.notebook-word-bottom {
+    grid-row: 8;
+    margin-top: 0;
+    padding-top: 10px;
+    align-self: stretch;
+  }
+}
+
+.vocabulary-notebook-page .notebook-word-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vocabulary-notebook-page .notebook-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.vocabulary-notebook-page .notebook-icon-btn:hover {
+  background: var(--color-cream);
+  border-color: #c6aa90;
+  color: var(--color-ink);
+}
+
+.vocabulary-notebook-page .notebook-icon-btn.is-detail {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: var(--color-red);
+}
+
+.vocabulary-notebook-page .notebook-icon-btn.is-detail:hover {
+  background: var(--color-red-soft);
+  border-color: #fb923c;
+  color: var(--color-red-hover);
+}
+
+.vocabulary-notebook-page .notebook-icon-btn.is-danger {
+  border-color: #fecaca;
+  background: var(--accent-red-soft);
+  color: #dc2626;
+}
+
+.vocabulary-notebook-page .notebook-icon-btn.is-danger:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+.vocabulary-notebook-page .notebook-empty-cta {
+  background: var(--color-red);
+  border: 1px solid var(--color-red);
+  color: var(--color-surface);
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vocabulary-notebook-page .notebook-empty-cta:hover {
+  background: var(--color-red-hover);
+  border-color: var(--color-red-hover);
+}
+
+/* 3. Standalone Modals (.notebook-detail-modal, .notebook-form-modal, .notebook-delete-modal) */
+body:has(.modal.notebook-detail-modal[open]),
+body:has(.modal.notebook-form-modal[open]),
+body:has(.modal.notebook-delete-modal[open]) {
+  overflow: hidden;
+}
+
+.modal.notebook-detail-modal,
+.modal.notebook-form-modal,
+.modal.notebook-delete-modal {
+  padding: 0;
+  max-width: calc(100vw - 32px);
+  max-height: min(88vh, calc(100dvh - 32px));
+  overflow: visible;
+  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 20px 60px rgba(37, 48, 68, 0.16);
+}
+
+.modal.notebook-detail-modal[open],
+.modal.notebook-form-modal[open],
+.modal.notebook-delete-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal.notebook-detail-modal {
+  width: min(740px, calc(100vw - 32px));
+}
+
+.modal.notebook-form-modal {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.modal.notebook-delete-modal {
+  width: min(480px, calc(100vw - 32px));
+}
+
+.modal.notebook-detail-modal::backdrop,
+.modal.notebook-form-modal::backdrop,
+.modal.notebook-delete-modal::backdrop {
+  background: rgba(37, 48, 68, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.modal.notebook-detail-modal > .modal-header,
+.modal.notebook-form-modal > .modal-header,
+.modal.notebook-delete-modal > .modal-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 26px;
+  margin: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modal.notebook-detail-modal > .modal-header h2,
+.modal.notebook-form-modal > .modal-header h2,
+.modal.notebook-delete-modal > .modal-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.notebook-form-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(min(88vh, calc(100dvh - 32px)) - 66px);
+  overflow: visible;
+}
+
+.notebook-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 26px;
+}
+
+.notebook-modal-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 26px;
+  margin: 0;
+  border-radius: 0 0 18px 18px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.modal.notebook-detail-modal button.vocab-action-btn,
+.modal.notebook-form-modal button.vocab-action-btn,
+.modal.notebook-delete-modal button.vocab-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.modal.notebook-detail-modal button.vocab-action-btn:not(.secondary):not(.danger),
+.modal.notebook-form-modal button[type="submit"].vocab-action-btn {
+  background: var(--color-red);
+  border: 1px solid var(--color-red);
+  color: var(--color-surface);
+}
+
+.modal.notebook-detail-modal button.vocab-action-btn:not(.secondary):not(.danger):hover:not(:disabled),
+.modal.notebook-form-modal button[type="submit"].vocab-action-btn:hover:not(:disabled) {
+  background: var(--color-red-hover);
+  border-color: var(--color-red-hover);
+}
+
+.modal.notebook-detail-modal button.secondary.vocab-action-btn,
+.modal.notebook-form-modal button.secondary.vocab-action-btn,
+.modal.notebook-delete-modal button.secondary.vocab-action-btn {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-ink);
+}
+
+.modal.notebook-detail-modal button.secondary.vocab-action-btn:hover:not(:disabled),
+.modal.notebook-form-modal button.secondary.vocab-action-btn:hover:not(:disabled),
+.modal.notebook-delete-modal button.secondary.vocab-action-btn:hover:not(:disabled) {
+  background: var(--color-sand);
+  border-color: #c6aa90;
+}
+
+.modal.notebook-delete-modal button.danger.vocab-action-btn {
+  background: var(--accent-red);
+  border: 1px solid var(--accent-red);
+  color: var(--color-surface);
+}
+
+.modal.notebook-delete-modal button.danger.vocab-action-btn:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.modal.notebook-detail-modal button.danger.secondary.vocab-action-btn {
+  background: var(--accent-red-soft);
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+.modal.notebook-detail-modal button.danger.secondary.vocab-action-btn:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+/* Detail Modal */
+.notebook-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.notebook-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.notebook-detail-source {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.notebook-detail-source.is-catalog {
+  background: var(--color-sage-soft);
+  color: var(--color-forest);
+}
+
+.notebook-detail-source.is-course {
+  background: #fff1e6;
+  color: #c2410c;
+}
+
+.notebook-detail-source.is-personal {
+  background: var(--color-cream);
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+.notebook-detail-hero {
+  margin: 0;
+  padding: 0 0 16px;
+}
+
+.notebook-detail-hero .dictionary-word-title {
+  justify-content: space-between;
+}
+
+.notebook-detail-hero .dictionary-word-title h1 {
+  font-size: clamp(28px, 3.6vw, 38px);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notebook-detail-audio {
+  margin: 0;
+}
+
+.modal.notebook-detail-modal .dictionary-audio .speak-button,
+.modal.notebook-detail-modal .dictionary-audio .speak-button.vocab-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-red);
+  color: #ffffff;
+  box-shadow: none;
+  transition: background-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.modal.notebook-detail-modal .dictionary-audio .speak-button svg,
+.modal.notebook-detail-modal .dictionary-audio .speak-button.vocab-action-btn svg {
+  color: #ffffff;
+  stroke: #ffffff;
+}
+
+.modal.notebook-detail-modal .dictionary-audio .speak-button:hover:not(:disabled),
+.modal.notebook-detail-modal .dictionary-audio .speak-button.vocab-action-btn:hover:not(:disabled) {
+  background: var(--color-red-hover);
+  color: #ffffff;
+}
+
+.modal.notebook-detail-modal .dictionary-audio .speak-button:active:not(:disabled),
+.modal.notebook-detail-modal .dictionary-audio .speak-button.vocab-action-btn:active:not(:disabled) {
+  background: var(--color-red-hover);
+  color: #ffffff;
+  transform: scale(0.96);
+}
+
+.modal.notebook-detail-modal .dictionary-audio .speak-button:focus-visible,
+.modal.notebook-detail-modal .dictionary-audio .speak-button.vocab-action-btn:focus-visible {
+  outline: 2px solid rgba(249, 115, 22, 0.45);
+  outline-offset: 2px;
+  color: #ffffff;
+}
+
+.modal.notebook-detail-modal .dictionary-audio .speak-button:disabled,
+.modal.notebook-detail-modal .dictionary-audio .speak-button.vocab-action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: var(--color-red);
+  color: #ffffff;
+}
+
+.notebook-detail-pronunciation {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.notebook-detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notebook-detail-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.notebook-detail-meaning {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.notebook-detail-example,
+.notebook-detail-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notebook-detail-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.notebook-detail-meta-card {
+  padding: 13px 15px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-cream);
+}
+
+.notebook-detail-meta-card dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-muted);
+  margin-bottom: 5px;
+}
+
+.notebook-detail-meta-card dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13.5px;
+  color: var(--color-ink);
+}
+
+.notebook-detail-submeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+
+.notebook-detail-footer {
+  justify-content: space-between;
+}
+
+.notebook-detail-notfound {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-cream);
+}
+
+.notebook-detail-notfound svg {
+  flex-shrink: 0;
+  color: var(--color-red);
+  margin-top: 2px;
+}
+
+.notebook-detail-notfound h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--color-ink);
+}
+
+.notebook-detail-notfound p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-muted);
+  line-height: 1.55;
+}
+
+/* Form Modal */
+.notebook-form-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notebook-system-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #fed7aa;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notebook-system-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.notebook-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-cream);
+  min-width: 0;
+}
+
+.notebook-form-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.notebook-form-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.notebook-form-root label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.notebook-form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notebook-readonly-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-neutral);
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.notebook-required {
+  color: var(--color-red);
+}
+
+.notebook-form-root input,
+.notebook-form-root textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  min-height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13.5px;
+}
+
+.notebook-form-root textarea {
+  min-height: 84px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.notebook-form-root input:focus,
+.notebook-form-root textarea:focus {
+  border-color: var(--color-red);
+  box-shadow: 0 0 0 3px #ff7a001a;
+  outline: none;
+}
+
+.notebook-form-root input[aria-invalid="true"],
+.notebook-form-root textarea[aria-invalid="true"] {
+  border-color: var(--accent-red);
+}
+
+.notebook-form-root .is-readonly,
+.notebook-form-root .is-readonly:focus {
+  background: var(--bg-neutral);
+  color: var(--color-muted);
+  border-color: var(--color-border);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.notebook-form-root .hola-select-trigger {
+  min-width: 0;
+  min-height: 42px;
+  height: 42px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13.5px;
+}
+
+.notebook-field-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.notebook-modal-error,
+.notebook-modal-inline-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent-red-soft);
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+/* Delete Modal */
+.notebook-delete-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.notebook-delete-lead {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-ink);
+}
+
+.notebook-delete-word-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-cream);
+}
+
+.notebook-delete-word-box strong {
+  font-family: var(--font-editorial);
+  font-size: 20px;
+  color: var(--color-ink);
+}
+
+.notebook-delete-word-box span {
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+
+.notebook-delete-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notebook-delete-warning svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.notebook-delete-warning p {
+  margin: 0;
+}
+
+.notebook-delete-warning p + p {
+  margin-top: 6px;
+}
+
+@media (max-width: 760px) {
+  .vocabulary-notebook-page .dictionary-intro--notebook .dictionary-intro-actions {
+    width: 100%;
+  }
+  .vocabulary-notebook-page .dictionary-intro--notebook .dictionary-intro-actions .button,
+  .vocabulary-notebook-page .dictionary-intro--notebook .dictionary-intro-actions .vocab-action-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .vocabulary-notebook-page .dictionary-learning-filters--notebook,
+  .notebook-form-row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vocabulary-notebook-page .dictionary-learning-filters--notebook .dictionary-reset-filter {
+    grid-column: auto;
+    justify-self: stretch;
+  }
+  .modal.notebook-detail-modal,
+  .modal.notebook-form-modal,
+  .modal.notebook-delete-modal {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: min(92vh, calc(100dvh - 20px));
+  }
+  .notebook-form-root {
+    max-height: calc(min(92vh, calc(100dvh - 20px)) - 62px);
+  }
+  .modal.notebook-detail-modal > .modal-header,
+  .modal.notebook-form-modal > .modal-header,
+  .modal.notebook-delete-modal > .modal-header,
+  .notebook-modal-body,
+  .notebook-modal-footer {
+    padding-inline: 18px;
+  }
+  .notebook-detail-footer {
+    justify-content: stretch;
+  }
+  .notebook-detail-footer button {
+    flex: 1;
+  }
+}

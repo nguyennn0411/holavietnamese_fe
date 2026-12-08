@@ -63,7 +63,7 @@ export function SaveVocabularyButton({
         }
         setSavedEntry(null);
         const text = label(`Đã xóa “${removed.word}” khỏi sổ tay.`, `Removed “${removed.word}” from your notebook.`);
-        if (isLabeledCompact) toast.success(text);
+        if (compact) toast.success(text);
         else setMessage(text);
         onDeleted?.(removed);
       } else {
@@ -78,7 +78,7 @@ export function SaveVocabularyButton({
             if (existing) {
               setSavedEntry(existing);
               const info = label(`“${existing.word}” đã có trong sổ tay.`, `“${existing.word}” is already in your notebook.`);
-              if (isLabeledCompact) toast.info(info);
+              if (compact) toast.info(info);
               else setMessage(info);
               onSaved?.(existing);
               return;
@@ -91,13 +91,13 @@ export function SaveVocabularyButton({
         }
         setSavedEntry(saved);
         const text = label(`Đã lưu “${saved.word}” vào sổ tay.`, `Saved “${saved.word}” to your notebook.`);
-        if (isLabeledCompact) toast.success(text);
+        if (compact) toast.success(text);
         else setMessage(text);
         onSaved?.(saved);
       }
     } catch (failure) {
       const failureMessage = failure?.message || label('Không thể cập nhật sổ tay.', 'Unable to update notebook.');
-      if (isLabeledCompact) toast.error(failureMessage);
+      if (compact) toast.error(failureMessage);
       else setError(failureMessage);
       onError?.(failure);
     } finally {
@@ -115,15 +115,15 @@ export function SaveVocabularyButton({
       : (savedEntry ? label('Đã lưu vào sổ tay', 'Saved to notebook') : label('Lưu vào sổ tay', 'Save to notebook')));
 
   const tooltip = savedEntry
-    ? label('Đã lưu vào sổ tay · Nhấn để bỏ lưu', 'Saved to notebook · Click to remove')
-    : label('Lưu từ vào sổ tay', 'Save word to notebook');
+    ? label('Đã lưu – Nhấn để bỏ lưu', 'Saved – Click to remove')
+    : label('Lưu từ', 'Save word');
 
   const ariaLabel = compact
     ? (pending
       ? (savedEntry ? label('Đang xóa…', 'Removing…') : label('Đang lưu…', 'Saving…'))
       : savedEntry
-        ? label(`Bỏ lưu “${entry.word}” khỏi sổ tay`, `Remove “${entry.word}” from notebook`)
-        : label(`Lưu “${entry.word}” vào sổ tay`, `Save “${entry.word}” to notebook`))
+        ? label(`Đã lưu “${entry.word}” – Nhấn để bỏ lưu`, `Saved “${entry.word}” – Click to remove`)
+        : label(`Lưu từ “${entry.word}”`, `Save word “${entry.word}”`))
     : undefined;
 
   const wrapperClass = compact
@@ -131,7 +131,7 @@ export function SaveVocabularyButton({
     : 'actions vocabulary-detail-save';
 
   const buttonClass = compact
-    ? `${isLabeledCompact ? 'vocabulary-save-pill' : 'vocabulary-save-icon'}${savedEntry ? ' is-saved' : ''}`
+    ? `${isLabeledCompact ? 'vocabulary-save-pill' : 'vocabulary-save-icon'} vocab-action-btn${savedEntry ? ' is-saved' : ''}`
     : undefined;
 
   const iconSize = isLabeledCompact ? 15 : 18;
@@ -159,13 +159,13 @@ export function SaveVocabularyButton({
           )}
         </button>
       </div>
-      {!isLabeledCompact && message && (
+      {!compact && message && (
         <Notice kind="success">
           <BilingualText>{message}</BilingualText>{' '}
           {savedEntry && <Link to={ROUTES.VOCABULARY_NOTEBOOK}><BilingualText>{"Mở sổ tay"}</BilingualText></Link>}
         </Notice>
       )}
-      {!isLabeledCompact && error && <Notice kind="error"><BilingualText>{error}</BilingualText></Notice>}
+      {!compact && error && <Notice kind="error"><BilingualText>{error}</BilingualText></Notice>}
     </>
   );
 }

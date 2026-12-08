@@ -8,9 +8,16 @@ export function useVocabulary({ search, courseId, lessonId }) {
   useEffect(() => { const timer = setTimeout(() => setDebounced(search), 250); return () => clearTimeout(timer) }, [search])
   return useAsyncResource(useCallback(signal => vocabularyService.list({ search: debounced, courseId, lessonId }, { signal }), [debounced, courseId, lessonId]))
 }
-export function useVocabularyPage({ search, courseId, lessonId, page, size = 20 }) {
+export function useVocabularyPage({ search, courseId, lessonId, page, size = 20, debounceMs = 250 }) {
   const [debounced, setDebounced] = useState(search)
-  useEffect(() => { const timer = setTimeout(() => setDebounced(search), 250); return () => clearTimeout(timer) }, [search])
+  useEffect(() => {
+    if (debounceMs <= 0) {
+      setDebounced(search)
+      return undefined
+    }
+    const timer = setTimeout(() => setDebounced(search), debounceMs)
+    return () => clearTimeout(timer)
+  }, [search, debounceMs])
   return useAsyncResource(useCallback(
     signal => vocabularyService.page({ search: debounced, courseId, lessonId, page, size }, { signal }),
     [debounced, courseId, lessonId, page, size]

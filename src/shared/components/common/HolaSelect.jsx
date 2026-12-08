@@ -47,6 +47,7 @@ export function HolaSelect({
   dropdownClassName = '',
 }) {
   const [open, setOpen] = useState(false);
+  const [portalRoot, setPortalRoot] = useState(undefined);
   const containerRef = useRef(null);
   const listRef = useRef(null);
 
@@ -114,7 +115,11 @@ export function HolaSelect({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setOpen((prev) => !prev)}
+        onClick={() => {
+          if (disabled) return;
+          setPortalRoot(containerRef.current?.closest('dialog') || undefined);
+          setOpen((prev) => !prev);
+        }}
         className={`hola-select-trigger ${open ? 'is-open' : ''} ${disabled ? 'is-disabled' : ''} ${triggerClassName}`.trim()}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -143,7 +148,7 @@ export function HolaSelect({
       </button>
 
       {open && (
-        <FloatingPortal>
+        <FloatingPortal root={portalRoot}>
           <div
             ref={(node) => {
               listRef.current = node;

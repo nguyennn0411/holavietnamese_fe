@@ -493,10 +493,19 @@ function DestinationReviewConsole({ entry, mayReview, actionBusy, linksResource,
                           : linkTab === 'courses'
                           ? label({ vi: item.titleVi || item.title, en: item.title || item.titleVi })
                           : label({ vi: item.titleVi || item.title, en: item.titleEn || item.title });
+                        const regionVariants = linkTab === 'vocabulary'
+                          ? (item.regionalVariants || []).filter((v) => v?.region === entry.region)
+                          : [];
                         return (
                           <li key={key} className="dest-links-item">
                             <div className="dest-links-item__info">
                               <strong>{displayTitle || `#${key}`}</strong>
+                              {regionVariants.length > 0 && (
+                                <p className="dest-links-item__variant">
+                                  <span className="dest-links-item__variant-label"><DestinationRegion value={entry.region} />:</span>{' '}
+                                  <span>{regionVariants.map((v) => v.word).join(', ')}</span>
+                                </p>
+                              )}
                               <div className="dest-links-item__meta">
                                 <span>ID #{key}</span>
                                 {item.code && <span className="font-mono">{item.code}</span>}

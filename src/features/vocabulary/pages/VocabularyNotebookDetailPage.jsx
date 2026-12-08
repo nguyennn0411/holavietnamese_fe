@@ -1,43 +1,265 @@
-import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
-import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ROUTES } from '@/constants/routes'
-import { useVocabularyEntry, useVocabularyOptions } from '@/features/vocabulary/hooks/useVocabulary'
-import { ResourceState } from '@/shared/components/common/ResourceState'
-import { VocabularyCard } from '@/features/vocabulary/components/VocabularyCard'
-import { VocabularyForm } from '@/features/vocabulary/components/VocabularyForm'
-import { VocabularyDeleteModal } from '@/features/vocabulary/components/VocabularyDeleteModal'
-import { Modal } from '@/shared/components/common/Modal'
-import { VocabularyNotebookPage } from '@/features/vocabulary/pages/VocabularyNotebookPage'
-import '@/features/vocabulary/components/vocabulary.css'
+import { useMemo } from 'react';
+import {
+  AlertCircle,
+  BookOpen,
+  Calendar,
+  Clock3,
+  FileText,
+  GraduationCap,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
+import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
+import { Modal } from '@/shared/components/common/Modal';
+import { SpeakButton } from '@/shared/components/common/Ui';
+import { useVocabularyEntry } from '@/features/vocabulary/hooks/useVocabulary';
+import { formatNotebookDate, memoryStatusMeta } from '@/features/vocabulary/models/VocabularyEntry';
+import { ROUTES } from '@/constants/routes';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import '@/features/vocabulary/components/dictionary.css';
+import '@/features/vocabulary/components/vocabulary-notebook.css';
 
-export function VocabularyNotebookDetailPage() {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const resource = useVocabularyEntry(id)
-  const [savedId, setSavedId] = useState(null)
+export function VocabularyNotebookDetailModal({
+  entryId,
+  initialEntry = null,
+  entryOverride = null,
+  onClose,
+  onEdit,
+  onDelete,
+}) {
+  const label = useBilingualLabel();
+  const resource = useVocabularyEntry(entryId);
 
-  return <><VocabularyNotebookPage /><section className="vocabulary-detail-page vocabulary-ui vocabulary-notebook-detail">
-    <Modal title={bilingualLabel("Chi tiết từ vựng", "Vocabulary details")} onClose={() => navigate(ROUTES.VOCABULARY_NOTEBOOK)}>
-    <p className="eyebrow"><BilingualText>{"Những từ bạn đã lưu"}</BilingualText></p>
-    {savedId === id && <p className="success" role="status"><BilingualText>{"Đã lưu từ vựng."}</BilingualText></p>}
-    <ResourceState resource={resource}>{entry => <NotebookEntryDetails key={entry.id} entry={entry} onSaved={() => { setSavedId(id); resource.reload() }} />}</ResourceState>
-    <div className="vocabulary-detail-footer"><Link className="text-link" to={ROUTES.VOCABULARY_NOTEBOOK}><BilingualText>{"← Về sổ tay"}</BilingualText></Link></div>
+  const resolvedEntry = useMemo(() => {
+    if (entryOverride && String(entryOverride.id) === String(entryId)) {
+      return entryOverride;
+    }
+    if (resource.data && String(resource.data.id) === String(entryId)) {
+      return resource.data;
+    }
+    if (initialEntry && String(initialEntry.id) === String(entryId)) {
+      return initialEntry;
+    }
+    return null;
+  }, [entryOverride, resource.data, initialEntry, entryId]);
+
+  const notFound = resource.error?.status === 404 || (resource.error && !resolvedEntry && !resource.loading);
+  const lang = label('vi', 'en');
+  const statusMeta = memoryStatusMeta(resolvedEntry?.review);
+  const nextReview = formatNotebookDate(resolvedEntry?.review?.nextReviewAt, lang);
+  const lastReviewed = formatNotebookDate(resolvedEntry?.review?.lastReviewedAt, lang);
+  const savedAt = formatNotebookDate(resolvedEntry?.createdAt, lang);
+
+  return (
+    <Modal
+      title={label('Chi tiết từ vựng', 'Vocabulary details')}
+      className="notebook-detail-modal"
+      onClose={onClose}
+    >
+      {resource.loading && !resolvedEntry ? (
+        <div className="notebook-modal-body notebook-detail-loading">
+          <div className="resource-skeleton" aria-busy="true" aria-label={label('Đang tải chi tiết từ vựng…', 'Loading vocabulary details…')}>
+            <div className="skeleton skeleton--title" />
+            <div className="skeleton skeleton--row" />
+            <div className="skeleton skeleton--row" />
+          </div>
+        </div>
+      ) : notFound && !resolvedEntry ? (
+        <div className="notebook-modal-body notebook-detail-empty" role="alert">
+          <div className="notebook-detail-notfound">
+            <AlertCircle size={24} aria-hidden="true" />
+            <div>
+              <h3>
+                <BilingualText
+                  vi="Không tìm thấy từ vựng trong sổ tay"
+                  en="Vocabulary word not found"
+                />
+              </h3>
+              <p>
+                <BilingualText
+                  vi={resource.error?.status === 404
+                    ? 'Mục từ này không còn tồn tại trong sổ tay hoặc đã bị xóa trước đó.'
+                    : (resource.error?.message || 'Không thể tải thông tin chi tiết của từ vựng lúc này.')}
+                  en={resource.error?.status === 404
+                    ? 'This vocabulary entry no longer exists in your notebook or was previously deleted.'
+                    : (resource.error?.message || 'Could not load vocabulary details right now.')}
+                />
+              </p>
+              <div className="actions" style={{ marginTop: 14 }}>
+                {resource.error?.status !== 404 && (
+                  <button type="button" className="secondary vocab-action-btn" onClick={resource.reload}>
+                    <BilingualText vi="Thử lại" en="Try again" />
+                  </button>
+                )}
+                <button type="button" className="vocab-action-btn" onClick={onClose}>
+                  <BilingualText vi="Quay lại danh sách sổ tay" en="Back to notebook" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : resolvedEntry ? (
+        <>
+          <div className="notebook-modal-body notebook-detail-body">
+            {/* Nhan nguon tu + trang thai ghi nho */}
+            <div className="notebook-detail-badges">
+              <span className={`notebook-detail-source ${resolvedEntry.courseTitle ? 'is-course' : (resolvedEntry.masterVocabularyId != null ? 'is-catalog' : 'is-personal')}`}>
+                {resolvedEntry.courseTitle ? (
+                  resolvedEntry.courseTitle
+                ) : resolvedEntry.masterVocabularyId != null ? (
+                  <BilingualText vi="Kho từ vựng hệ thống" en="System dictionary" />
+                ) : (
+                  <BilingualText vi="Từ cá nhân" en="Personal word" />
+                )}
+              </span>
+              <span className={`notebook-word-status ${statusMeta.className}`}>
+                <BilingualText vi={statusMeta.vi} en={statusMeta.en} />
+              </span>
+            </div>
+
+            {/* Ten tu + Nut nghe phat am + Phien am IPA dong bo .dictionary-word-header */}
+            <header className="dictionary-word-header notebook-detail-hero">
+              <div className="dictionary-word-title">
+                <h1 lang="vi">{resolvedEntry.word}</h1>
+                <div className="dictionary-audio notebook-detail-audio">
+                  <span>
+                    <SpeakButton
+                      text={resolvedEntry.word}
+                      audioUrl={resolvedEntry.audioUrl}
+                      fallbackToSpeech
+                      className="vocab-action-btn vocabulary-speak-btn"
+                    />
+                  </span>
+                </div>
+              </div>
+              {resolvedEntry.pronunciation && (
+                <p className="dictionary-ipa notebook-detail-pronunciation">
+                  {resolvedEntry.pronunciation}
+                </p>
+              )}
+            </header>
+
+            {/* Nghia cua tu */}
+            <section className="notebook-detail-section">
+              <h3 className="notebook-detail-label">
+                <BilingualText vi="Nghĩa của từ" en="Meaning" />
+              </h3>
+              <p className="notebook-detail-meaning preserve-lines">{resolvedEntry.meaning}</p>
+            </section>
+
+            {/* Cau vi du */}
+            {resolvedEntry.exampleSentence && (
+              <section className="notebook-detail-section">
+                <h3 className="notebook-detail-label">
+                  <BilingualText vi="Câu ví dụ" en="Example sentence" />
+                </h3>
+                <blockquote lang="vi" className="dictionary-example notebook-detail-example preserve-lines">
+                  {resolvedEntry.exampleSentence}
+                </blockquote>
+              </section>
+            )}
+
+            {/* Ghi chu ca nhan */}
+            {resolvedEntry.note && (
+              <section className="notebook-detail-section">
+                <h3 className="notebook-detail-label">
+                  <FileText size={13} aria-hidden="true" />
+                  <BilingualText vi="Ghi chú cá nhân" en="Personal note" />
+                </h3>
+                <p className="dictionary-usage-note notebook-detail-note preserve-lines">{resolvedEntry.note}</p>
+              </section>
+            )}
+
+            {/* Thong tin khoa hoc/bai hoc, trang thai & lich on tap SRS */}
+            <dl className="notebook-detail-meta">
+              {(resolvedEntry.courseTitle || resolvedEntry.lessonTitle) && (
+                <div className="notebook-detail-meta-card">
+                  <dt>
+                    <GraduationCap size={14} aria-hidden="true" />
+                    <BilingualText vi="Khóa học & bài học" en="Course & lesson" />
+                  </dt>
+                  <dd>
+                    {resolvedEntry.courseTitle && <strong>{resolvedEntry.courseTitle}</strong>}
+                    {resolvedEntry.lessonTitle && (
+                      <span className="notebook-detail-submeta">
+                        <BookOpen size={13} aria-hidden="true" /> {resolvedEntry.lessonTitle}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
+
+              <div className="notebook-detail-meta-card">
+                <dt>
+                  <Clock3 size={14} aria-hidden="true" />
+                  <BilingualText vi="Tiến độ & lịch ôn tập" en="Memory status & schedule" />
+                </dt>
+                <dd>
+                  <strong><BilingualText vi={statusMeta.vi} en={statusMeta.en} /></strong>
+                  {nextReview && (
+                    <span className="notebook-detail-submeta">
+                      <BilingualText vi="Ôn tiếp theo:" en="Next review:" />{' '}
+                      <time dateTime={resolvedEntry.review.nextReviewAt}>{nextReview}</time>
+                    </span>
+                  )}
+                  {lastReviewed && (
+                    <span className="notebook-detail-submeta">
+                      <BilingualText vi="Ôn gần nhất:" en="Last reviewed:" />{' '}
+                      <time dateTime={resolvedEntry.review.lastReviewedAt}>{lastReviewed}</time>
+                    </span>
+                  )}
+                </dd>
+              </div>
+
+              {savedAt && (
+                <div className="notebook-detail-meta-card">
+                  <dt>
+                    <Calendar size={14} aria-hidden="true" />
+                    <BilingualText vi="Thời gian lưu từ" en="Saved on" />
+                  </dt>
+                  <dd>
+                    <time dateTime={resolvedEntry.createdAt}>{savedAt}</time>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+
+          <div className="actions notebook-modal-footer notebook-detail-footer">
+            <button
+              type="button"
+              className="secondary vocab-action-btn"
+              onClick={() => onEdit?.(resolvedEntry)}
+            >
+              <Pencil size={15} aria-hidden="true" />
+              <BilingualText vi="Chỉnh sửa" en="Edit" />
+            </button>
+            <button
+              type="button"
+              className="danger secondary vocab-action-btn"
+              onClick={() => onDelete?.(resolvedEntry)}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              <BilingualText vi="Xóa khỏi sổ tay" en="Remove from notebook" />
+            </button>
+          </div>
+        </>
+      ) : null}
     </Modal>
-  </section></>
+  );
 }
 
-function NotebookEntryDetails({ entry, onSaved }) {
-  const navigate = useNavigate()
-  const options = useVocabularyOptions()
-  const [editing, setEditing] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const savedAt = entry.createdAt ? new Date(entry.createdAt) : null
+export function VocabularyNotebookDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const backTo = `${ROUTES.VOCABULARY_NOTEBOOK}${location.search || ''}`;
 
-  return <>
-    <VocabularyCard entry={entry} showDetails={false} onEdit={() => setEditing(true)} onDelete={() => setDeleting(true)} />
-    {savedAt && !Number.isNaN(savedAt.getTime()) && <p className="muted"><BilingualText>{"Đã lưu"}</BilingualText><time dateTime={entry.createdAt}>{savedAt.toLocaleString()}</time></p>}
-    {editing && <VocabularyForm entry={entry} lessons={options.data?.lessons || []} lessonOptions={options} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); onSaved() }} />}
-    {deleting && <VocabularyDeleteModal entry={entry} onClose={() => setDeleting(false)} onDeleted={() => navigate(ROUTES.VOCABULARY_NOTEBOOK, { replace: true, state: { vocabularyMessage: 'Đã xóa từ vựng.' } })} />}
-  </>
+  return (
+    <VocabularyNotebookDetailModal
+      entryId={id}
+      initialEntry={location.state?.entry || null}
+      onClose={() => navigate(backTo, { replace: true })}
+    />
+  );
 }

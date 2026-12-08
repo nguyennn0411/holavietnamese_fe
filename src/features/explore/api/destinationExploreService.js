@@ -19,5 +19,19 @@ export const destinationExploreService = {
     return resultOf(await axiosClient.put(path(id), payload));
   },
   async vocabulary(keyword, options = {}) { return resultOf(await axiosClient.get('/api/vocabulary', { ...options, params: keyword ? { keyword } : {} })); },
+  async vocabularyCandidates({ keyword = '', region = '', regionalOnly = false } = {}, options = {}) {
+    const params = { regionalOnly: Boolean(regionalOnly) };
+    if (keyword && keyword.trim()) params.keyword = keyword.trim();
+    if (region) params.region = region;
+    return resultOf(await axiosClient.get(managementApiPath('/destinations/vocabulary-candidates'), { ...options, params }));
+  },
+  async vocabularyVariants(vocabularyIds = [], region = '', options = {}) {
+    const cleanIds = [...new Set((vocabularyIds || []).map(Number).filter(id => Number.isInteger(id) && id > 0))];
+    if (!region || cleanIds.length === 0) return [];
+    return resultOf(await axiosClient.get(managementApiPath('/destinations/vocabulary-variants'), {
+      ...options,
+      params: { region, vocabularyIds: cleanIds.join(',') },
+    }));
+  },
   async scenarios(options = {}) { return resultOf(await axiosClient.get('/api/ai/scenarios', options)); },
 };
