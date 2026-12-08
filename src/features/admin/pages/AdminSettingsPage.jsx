@@ -1,6 +1,7 @@
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState, useEffect } from 'react';
 import { adminService } from '@/features/admin/api/adminService';
+import { SUPPORT_EMAIL } from '@/config/support';
 import {
   Globe,
   Mail,
@@ -27,7 +28,7 @@ import { toast } from 'sonner';
 const DEFAULT_SYSTEM_SETTINGS = {
   // 1. Thông tin chung & Thương hiệu
   appName: 'HolaVietnamese',
-  contactEmail: 'support@holavietnamese.edu.vn',
+  contactEmail: SUPPORT_EMAIL,
   supportHotline: '1900 6868',
   defaultLanguage: 'vi',
   defaultDailyGoalMinutes: 15,
@@ -721,7 +722,7 @@ export function AdminSettingsPage() {
                 type="email"
                 value={settings.contactEmail}
                 onChange={(e) => updateField('contactEmail', e.target.value)}
-                placeholder="support@holavietnamese.edu.vn"
+                placeholder={SUPPORT_EMAIL}
                 required
                 style={{
                   width: '100%',

@@ -12,10 +12,40 @@ export const DEFAULT_USER_SETTINGS = {
   pronunciationHintsEnabled: true,
   autoTranslateEnabled: true,
   notificationsEnabled: true,
+  learningEmailEnabled: true,
+  learningReminderEmailEnabled: true,
+  vocabularyReminderEmailEnabled: false,
+  achievementEmailEnabled: true,
+  weeklyReportEmailEnabled: false,
+  systemEmailEnabled: false,
+  contentReviewEmailEnabled: true,
 };
 
 const SETTINGS_STORAGE_KEY = 'hola_user_settings';
 const SETTINGS_EVENT = 'hola-settings-changed';
+
+export function normalizeUserSettings(parsed = {}) {
+  const safe = parsed && typeof parsed === 'object' ? parsed : {};
+  const boolOrDefault = (key) =>
+    typeof safe[key] === 'boolean' ? safe[key] : DEFAULT_USER_SETTINGS[key];
+
+  return {
+    audioSpeed: typeof safe.audioSpeed === 'number' ? safe.audioSpeed : DEFAULT_USER_SETTINGS.audioSpeed,
+    dailyLearningGoalMinutes: typeof safe.dailyLearningGoalMinutes === 'number'
+      ? safe.dailyLearningGoalMinutes
+      : DEFAULT_USER_SETTINGS.dailyLearningGoalMinutes,
+    pronunciationHintsEnabled: boolOrDefault('pronunciationHintsEnabled'),
+    autoTranslateEnabled: boolOrDefault('autoTranslateEnabled'),
+    notificationsEnabled: boolOrDefault('notificationsEnabled'),
+    learningEmailEnabled: boolOrDefault('learningEmailEnabled'),
+    learningReminderEmailEnabled: boolOrDefault('learningReminderEmailEnabled'),
+    vocabularyReminderEmailEnabled: boolOrDefault('vocabularyReminderEmailEnabled'),
+    achievementEmailEnabled: boolOrDefault('achievementEmailEnabled'),
+    weeklyReportEmailEnabled: boolOrDefault('weeklyReportEmailEnabled'),
+    systemEmailEnabled: boolOrDefault('systemEmailEnabled'),
+    contentReviewEmailEnabled: boolOrDefault('contentReviewEmailEnabled'),
+  };
+}
 
 /**
  * Retrieve current user settings from localStorage with fallback to defaults.
@@ -27,14 +57,7 @@ export function getStoredSettings() {
   try {
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_USER_SETTINGS };
-    const parsed = JSON.parse(raw);
-    return {
-      audioSpeed: typeof parsed.audioSpeed === 'number' ? parsed.audioSpeed : DEFAULT_USER_SETTINGS.audioSpeed,
-      dailyLearningGoalMinutes: typeof parsed.dailyLearningGoalMinutes === 'number' ? parsed.dailyLearningGoalMinutes : DEFAULT_USER_SETTINGS.dailyLearningGoalMinutes,
-      pronunciationHintsEnabled: typeof parsed.pronunciationHintsEnabled === 'boolean' ? parsed.pronunciationHintsEnabled : DEFAULT_USER_SETTINGS.pronunciationHintsEnabled,
-      autoTranslateEnabled: typeof parsed.autoTranslateEnabled === 'boolean' ? parsed.autoTranslateEnabled : DEFAULT_USER_SETTINGS.autoTranslateEnabled,
-      notificationsEnabled: typeof parsed.notificationsEnabled === 'boolean' ? parsed.notificationsEnabled : DEFAULT_USER_SETTINGS.notificationsEnabled,
-    };
+    return normalizeUserSettings(JSON.parse(raw));
   } catch {
     return { ...DEFAULT_USER_SETTINGS };
   }

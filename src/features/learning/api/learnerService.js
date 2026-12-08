@@ -75,13 +75,27 @@ export const learnerService = {
     return resultOf(await axiosClient.get('/api/users/settings'));
   },
   updateSettings(data) {
-    return axiosClient.put('/api/users/settings', {
+    const payload = {
       audioSpeed: Number(data.audioSpeed),
       pronunciationHintsEnabled: data.pronunciationHintsEnabled ?? data.pronunciationTips ?? false,
       autoTranslateEnabled: data.autoTranslateEnabled ?? data.showTranslation ?? false,
       notificationsEnabled: data.notificationsEnabled ?? data.emailNotifications ?? false,
       dailyLearningGoalMinutes: Number(data.dailyLearningGoalMinutes ?? data.dailyGoalMinutes),
+    };
+    [
+      'learningEmailEnabled',
+      'learningReminderEmailEnabled',
+      'vocabularyReminderEmailEnabled',
+      'achievementEmailEnabled',
+      'weeklyReportEmailEnabled',
+      'systemEmailEnabled',
+      'contentReviewEmailEnabled',
+    ].forEach((field) => {
+      if (typeof data[field] === 'boolean') {
+        payload[field] = data[field];
+      }
     });
+    return axiosClient.put('/api/users/settings', payload);
   },
   /** Only the daily study goal; the other settings stay as they are. */
   updateDailyStudyMinutes(minutes) {
