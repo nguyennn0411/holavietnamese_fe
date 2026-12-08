@@ -8,6 +8,7 @@ import {
   Bot,
   Check,
   Copy,
+  Gauge,
   Info,
   Loader2,
   Maximize2,
@@ -25,6 +26,20 @@ import { aiTutorService } from '@/features/ai/api/aiTutorService';
 import aiCourseCoachService from '@/features/ai/api/aiCourseCoachService';
 import { isAiTestBlockedError } from '@/features/ai/utils/aiTestBlock';
 import ngheIdleMascot from '@/assets/mascot/nghe-idle.webp';
+
+/**
+ * Reading speeds for "Listen", the same two as the AI Tutor page:
+ * 1.0x (normal, spoken at 0.95) and 0.65x (slow). Remembered in this browser.
+ */
+const SPEECH_RATES = [0.95, 0.65];
+const SPEECH_RATE_KEY = 'hola-ai-speech-rate';
+const readSpeechRate = () => {
+  const saved = Number(typeof localStorage !== 'undefined' ? localStorage.getItem(SPEECH_RATE_KEY) : NaN);
+  return SPEECH_RATES.includes(saved) ? saved : 0.95;
+};
+const speechRateText = (rate, isVi) => (rate === 0.95
+  ? (isVi ? '1.0x (Chuẩn)' : '1.0x (Normal)')
+  : (isVi ? '0.65x (Chậm)' : '0.65x (Slow)'));
 import { TutorMascotAvatar } from '@/shared/components/mascot';
 
 function cleanAiText(value) {
@@ -339,6 +354,8 @@ export function CourseraAiSidebar({ width, onResize, onClose }) {
   const [isResizing, setIsResizing] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [speakingId, setSpeakingId] = useState(null);
+  const [speechRate, setSpeechRate] = useState(readSpeechRate);
+  const speakingTextRef = useRef('');
   const [isListening, setIsListening] = useState(false);
   const [showBanner, setShowBanner] = useState(() => {
     try {
@@ -629,6 +646,18 @@ Pick a suggested question below or ask me anything!`,
   };
 
   // Text-to-speech pronunciation
+  const speak = (id, text, rate) => {
+    const clean = text.replace(/[*_#`]/g, '');
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = 'vi-VN';
+    utterance.rate = rate;
+    utterance.onend = () => setSpeakingId((current) => (current === id ? null : current));
+    utterance.onerror = () => setSpeakingId((current) => (current === id ? null : current));
+    speakingTextRef.current = text;
+    setSpeakingId(id);
+    window.speechSynthesis.speak(utterance);
+  };
+
   const handleSpeak = (id, text) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -636,14 +665,18 @@ Pick a suggested question below or ask me anything!`,
         setSpeakingId(null);
         return;
       }
-      const clean = text.replace(/[*_#`]/g, '');
-      const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.lang = 'vi-VN';
-      utterance.rate = 0.95;
-      utterance.onend = () => setSpeakingId(null);
-      utterance.onerror = () => setSpeakingId(null);
-      setSpeakingId(id);
-      window.speechSynthesis.speak(utterance);
+      speak(id, text, speechRate);
+    }
+  };
+
+  // Next reading speed; a message being read restarts at the new speed.
+  const cycleSpeechRate = () => {
+    const next = SPEECH_RATES[(SPEECH_RATES.indexOf(speechRate) + 1) % SPEECH_RATES.length];
+    setSpeechRate(next);
+    try { localStorage.setItem(SPEECH_RATE_KEY, String(next)); } catch { /* private mode */ }
+    if (speakingId && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      speak(speakingId, speakingTextRef.current, next);
     }
   };
 
@@ -792,6 +825,19 @@ Pick a suggested question below or ask me anything!`,
           </div>
 
           <div className="coursera-ai-header__actions">
+            <button
+              type="button"
+              className="coursera-ai-header__btn coursera-ai-header__speed"
+              onClick={cycleSpeechRate}
+              title={isVi
+                ? 'Chuyển đổi tốc độ phát âm (1.0x Chuẩn / 0.65x Chậm)'
+                : 'Toggle speech speed (1.0x Normal / 0.65x Slow)'}
+              aria-label={isVi ? `Tốc độ phát âm: ${speechRateText(speechRate, true)}` : `Speech speed: ${speechRateText(speechRate, false)}`}
+            >
+              <Gauge size={13} strokeWidth={2.4} />
+              <span>{speechRate === 0.95 ? '1.0x' : '0.65x'}</span>
+            </button>
+
             <button
               type="button"
               className="coursera-ai-header__btn"

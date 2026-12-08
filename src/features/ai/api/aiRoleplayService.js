@@ -493,59 +493,385 @@ const normalizeVi = (text = '') => String(text)
   .replace(/\s+/g, ' ')
   .trim();
 
-const OBJECTIVE_KEYWORDS = {
+/*
+ * Offline objective rules for the built-in scenarios (used only when the backend AI judge is
+ * unavailable). Each objective is a list of groups: the learner's message must hit EVERY group
+ * (one phrase per group is enough), so multi-part objectives ("hỏi giá VÀ cảm ơn") need all parts.
+ * Phrases without diacritics are matched on the accent-free text; phrases with diacritics are
+ * matched on the accented text, so "dạ"/"ạ" (honorifics) are not confused with "đã"/"à".
+ */
+const OBJECTIVE_RULES = {
   'goi-mon-pho-ha-noi': {
-    'task-1': ['xin chao', 'chao co', 'chao bac', 'ban trong', 'cho ngoi', 'ngoi day', 'ngoi ban', 'ngoi goc', 'empty table', 'seat'],
-    'task-2': ['pho bo', 'bat pho', 'pho tai', 'pho chin', 'tai chin', 'nam gau', 'it hanh', 'khong hanh', 'it ot', 'khong cay', 'khong ot', 'beef pho', 'scallion'],
-    'task-3': ['tra da', 'quay', 'sua dau', 'do uong', 'coc tra', 'ly tra', 'nuoc ngot', 'trung chan', 'them chanh', 'iced tea', 'dough sticks'],
-    'task-4': ['bao nhieu tien', 'het bao nhieu', 'het tat ca', 'thanh toan', 'tinh tien', 'gui tien', 'gui co', 'tien mat', 'chuyen khoan', 'how much', 'bill'],
+    // Chào hỏi và xác nhận chỗ ngồi tại quán
+    'task-1': [
+      ['chao', 'hello', 'hi'],
+      ['cho ngoi', 'con cho', 'ban trong', 'ban nay', 'ban kia', 'ngoi day', 'ngoi o', 'ngoi ban', 'ngoi goc', 'ngoi duoc', 'ngồi', 'seat', 'table'],
+    ],
+    // Gọi một bát phở bò (tái/chín) kèm yêu cầu đặc biệt (ít hành/ớt)
+    'task-2': [
+      ['pho', 'beef pho'],
+      ['it hanh', 'khong hanh', 'nhieu hanh', 'them hanh', 'bot hanh', 'hành', 'it ot', 'khong ot', 'them ot', 'ớt', 'khong cay', 'it cay', 'bot cay', 'scallion', 'scallions', 'onion', 'chili', 'spicy'],
+    ],
+    // Gọi thêm đồ uống (trà đá/sữa đậu nành) và quẩy giòn
+    'task-3': [
+      ['tra da', 'sua dau', 'coc tra', 'ly tra', 'nuoc ngot', 'do uong', 'nuoc cam', 'nuoc chanh', 'iced tea', 'soy milk', 'drink'],
+      ['quẩy', 'quay gion', 'dia quay', 'dough stick', 'dough sticks', 'youtiao'],
+    ],
+    // Hỏi giá tiền và cảm ơn thanh toán
+    'task-4': [
+      ['bao nhieu', 'tinh tien', 'thanh toan', 'tra tien', 'gui tien', 'gui co', 'tien mat', 'chuyen khoan', 'how much', 'bill', 'pay'],
+      ['cam on', 'cám ơn', 'thank', 'thanks'],
+    ],
   },
   'tra-gia-cho-ben-thanh': {
-    'task-1': ['bao nhieu', 'gia the nao', 'gia ca', 'ban sao', 'may tram', 'how much', 'price'],
-    'task-2': ['bot cho', 'bot em', 'bot chut', 'bot xiu', 'giam gia', 'dat qua', 'mac qua', 'hoi cao', 're hon', 'gia mem', 'mo hang', 'lay hen', 'discount', 'expensive'],
-    'task-3': ['hai cai', '2 cai', 'hai mon', '2 mon', 'hai goi', '2 goi', 'lay hai', 'lay 2', 'mua hai', 'mua 2', 'mua them', 'combo', 'gia huu nghi', 'two hats', 'buy 2'],
-    'task-4': ['chot gia', 'chot luon', 'dong y', 'lay luon', 'thanh toan', 'tinh tien', 'gui chi', 'tra tien', 'chuyen khoan', 'deal', 'pay'],
+    // Hỏi giá món đồ lưu niệm bằng tiếng Việt (English does not count here)
+    'task-1': [
+      ['bao nhieu', 'gia the nao', 'gia ca', 'gia sao', 'ban sao', 'ban gia', 'may tien', 'gia nhieu', 'gia bao nhieu'],
+    ],
+    // Khen món đồ và đưa ra đề xuất giảm giá lịch sự
+    'task-2': [
+      ['đẹp', 'xinh', 'tinh xao', 'chat luong', 'ky qua', 'thích', 'ưng', 'beautiful', 'pretty', 'lovely', 'nice'],
+      ['bớt', 'giảm', 'gia mem', 're hon', 'rẻ', 'discount', 'cheaper', 'lower'],
+    ],
+    // Đàm phán mua số lượng 2 món để được bớt thêm
+    'task-3': [
+      ['hai cai', '2 cai', 'hai chiec', '2 chiec', 'hai mon', '2 mon', 'hai goi', '2 goi', 'lay hai', 'lay 2', 'mua hai', 'mua 2', 'two', 'buy 2', '2 items'],
+      ['bớt', 'giảm', 'rẻ', 'gia huu nghi', 'gia tot', 'tinh gia', 'gia si', 'discount', 'cheaper', 'better price', 'deal'],
+    ],
+    // Chốt giá thân thiện và hoàn tất thanh toán
+    'task-4': [
+      ['chot', 'dong y', 'lay luon', 'mua luon', 'duoc roi', 'ok chi', 'vay nha', 'deal', 'take it'],
+      ['thanh toan', 'tra tien', 'gui chi', 'gui tien', 'chuyen khoan', 'tien mat', 'quet ma', 'pay', 'cash', 'transfer'],
+    ],
   },
   'bat-xe-om-cong-nghe': {
+    // Mô tả vị trí và trang phục nhận diện cho tài xế
     'task-1': [
-      'mac ao', 'ao trang', 'ao den', 'ao xanh', 'ao do', 'ao vang', 'ao khoac', 'ao phong', 'ao so mi',
-      'mau trang', 'mau den', 'mau xanh', 'mau do', 'trang phuc', 'deo balo',
-      'dung o', 'dung ngay', 'dung canh', 'dung truoc', 'truoc cong', 'cong chinh', 'ngay cong',
-      'tram xe', 'xe bus', 'xe buyt', 'ben xe', 'cay atm', 'goc duong', 'via he',
-      'white shirt', 'wearing', 'standing', 'bus stop', 'front of the gate',
+      ['áo', 'mặc', 'mau trang', 'mau den', 'mau xanh', 'mau do', 'mau vang', 'trang phuc', 'deo balo', 'đội nón', 'đội mũ', 'wearing', 'shirt', 'jacket', 'hat'],
+      ['đứng', 'cạnh', 'trước', 'cổng', 'tram xe', 'xe buyt', 'xe bus', 'ben xe', 'cay atm', 'goc duong', 'via he', 'standing', 'bus stop', 'gate', 'corner', 'in front'],
     ],
+    // Xác nhận biển số xe và đội mũ bảo hiểm
     'task-2': [
-      'bien so', 'so xe', '29 b1', '59 x1', 'khop tren app', 'khop voi tren app', 'khop voi app',
-      'mu bao hiem', 'non bao hiem', 'doi mu', 'doi non', 'muon mu',
-      'license plate', 'helmet',
+      ['bien so', 'so xe', '29 b1', 'khop', 'license plate', 'plate'],
+      ['mũ', 'nón', 'mu bao hiem', 'non bao hiem', 'helmet'],
     ],
+    // Trò chuyện ngắn về đường xá hoặc thời tiết hôm nay
     'task-3': [
-      'ket xe', 'tac duong', 'bi tac', 'hay tac', 'dong xe', 'duong xa', 'duong dong', 'duong len', 'gio cao diem',
-      'thoi tiet', 'troi nang', 'troi mua', 'troi mat', 'nong qua', 'lanh qua',
-      'traffic', 'weather',
+      ['ket xe', 'tac duong', 'bi tac', 'hay tac', 'tắc', 'kẹt', 'dong xe', 'duong xa', 'duong dong', 'gio cao diem',
+        'thoi tiet', 'troi nang', 'troi mua', 'troi mat', 'nong qua', 'lanh qua', 'traffic', 'weather'],
     ],
+    // Hỏi quét mã QR thanh toán và gửi lời cảm ơn
     'task-4': [
-      'ma qr', 'quet ma', 'quet qr', 'qr', 'chuyen khoan', 'thanh toan', 'tra tien', 'gui tien', 'bao nhieu tien', 'het bao nhieu',
-      'qr code', 'scan', 'payment', 'transfer',
+      ['qr', 'quet ma', 'chuyen khoan', 'scan', 'transfer'],
+      ['cam on', 'cám ơn', 'thank', 'thanks'],
     ],
   },
   'checkin-khach-san-da-nang': {
-    'task-1': ['dat phong', 'dat truoc', 'ma dat', 'ma phong', 'ten la', 'ten minh', 'ho chieu', 'giay to', 'cmnd', 'can cuoc', 'check in', 'nhan phong', 'booking', 'passport'],
-    'task-2': ['tang cao', 'ban cong', 'huong bien', 'nhin ra bien', 'view bien', 'phong bien', 'high floor', 'ocean view', 'sea view', 'balcony'],
-    'task-3': ['an sang', 'bua sang', 'buffet', 'wifi', 'mat khau', 'pass wifi', 'breakfast', 'password'],
-    'task-4': ['thue xe', 'xe may', 'son tra', 'muon xe', 'motorbike', 'scooter', 'rent'],
+    // Cung cấp tên và mã đặt phòng kèm giấy tờ tùy thân
+    'task-1': [
+      ['tên', 'toi la', 'minh la', 'em la', 'name', 'my name', 'i am'],
+      ['ma dat', 'dat phong', 'dat truoc', 'booking', 'reservation', 'confirmation'],
+      ['ho chieu', 'giay to', 'cmnd', 'cccd', 'can cuoc', 'passport', 'id'],
+    ],
+    // Yêu cầu phòng tầng cao có ban công hướng biển
+    'task-2': [
+      ['tang cao', 'tang tren', 'high floor', 'upper floor', 'higher floor'],
+      ['ban cong', 'huong bien', 'nhin ra bien', 'view bien', 'sea view', 'ocean view', 'balcony'],
+    ],
+    // Hỏi giờ phục vụ ăn sáng và mật khẩu WiFi
+    'task-3': [
+      ['an sang', 'bua sang', 'buffet sang', 'breakfast'],
+      ['wifi', 'wi fi', 'mat khau', 'password'],
+    ],
+    // Hỏi thủ tục thuê xe máy vi vu bán đảo Sơn Trà
+    'task-4': [
+      ['thue', 'muon xe', 'rent', 'hire'],
+      ['xe may', 'xe', 'motorbike', 'scooter', 'bike'],
+    ],
   },
   'ra-mat-gia-dinh-ban': {
-    'task-1': ['chao hai bac', 'chao bac', 'con chao', 'chau chao', 'hello uncle', 'hello auntie'],
-    'task-2': ['mon qua', 'chut qua', 'qua nho', 'qua luu niem', 'qua bieu', 'bieu hai bac', 'bieu bac', 'tang hai bac', 'tang bac', 'trai cay', 'hoa qua', 'gift', 'present', 'fruit'],
-    'task-3': ['moi hai bac', 'moi bac', 'moi ca nha', 'xoi com', 'dung com', 'an com', 'moi com', 'enjoy the meal'],
-    'task-4': ['xin phep', 'ra ve', 'con ve', 'chau ve', 'hen gap lai', 'tiep don', 'hieu khach', 'hospitality', 'take my leave'],
+    // Chào hỏi bằng kính ngữ "Dạ con chào hai bác ạ": a bare "Chào bác" is not enough
+    'task-1': [
+      ['chào', 'chao hai bac', 'chao bac'],
+      ['bác', 'hai bac', 'cô chú', 'hai cụ'],
+      ['dạ', 'ạ', 'thưa', 'da con', 'da chau', 'bac a'],
+    ],
+    // Tặng quà lưu niệm và giải thích ý nghĩa lịch sự
+    'task-2': [
+      ['quà', 'biếu', 'tặng', 'đặc sản', 'trái cây', 'hoa quả', 'gift', 'present', 'souvenir'],
+      ['y nghia', 'tuong trung', 'mang y', 'chuc', 'mong', 'may man', 'suc khoe', 'binh an', 'dac san que', 'tu que', 'means', 'symbol', 'symbolizes', 'wish', 'luck', 'health'],
+    ],
+    // Mời cơm người lớn trước khi cầm đũa
+    'task-3': [
+      ['mời', 'moi hai bac', 'moi bac', 'moi ca nha', 'please enjoy', 'please eat', 'invite'],
+      ['cơm', 'ăn', 'xơi', 'dùng bữa', 'bữa', 'meal', 'eat'],
+    ],
+    // Cảm ơn lòng hiếu khách trước khi xin phép ra về ("xin phép vào" does not count)
+    'task-4': [
+      ['cam on', 'cám ơn', 'thank', 'thanks'],
+      ['xin phép về', 'xin phép ra về', 'ra về', 'con về', 'cháu về', 'về trước', 'về ạ', 'về nhé', 'về nha', 'phải về', 'xin phep ve', 'xin phep ra ve',
+        'take my leave', 'head home', 'go home', 'get going'],
+    ],
   },
   'phong-van-xin-viec-cong-so': {
-    'task-1': ['gioi thieu', 'kinh nghiem', 'chuyen mon', 'ten toi', 'toi la', 'em la', 'tung lam', 'nam kinh nghiem', 'experience', 'background'],
-    'task-2': ['dong luc', 'yeu thich', 'muon lam viec', 'gan bo', 'moi truong viet nam', 'tai viet nam', 'o viet nam', 'motivation', 'work in vietnam'],
-    'task-3': ['bat dong', 'khac biet van hoa', 'da van hoa', 'lam viec nhom', 'xung dot', 'trai chieu', 'lang nghe', 'dong nghiep', 'cross cultural', 'team conflict'],
-    'task-4': ['dinh huong', 'chien luoc', 'mo rong', 'phat trien cua cong ty', 'muc tieu cua cong ty', 'lo trinh phat trien', 'em muon hoi', 'toi muon hoi', 'cho em hoi them', 'strategic direction', 'expansion'],
+    // Tự giới thiệu bản thân và kinh nghiệm chuyên môn lưu loát
+    'task-1': [
+      ['toi la', 'em la', 'ten toi', 'ten em', 'toi ten', 'em ten', 'gioi thieu', 'my name', 'i am', 'i m'],
+      ['kinh nghiem', 'tung lam', 'da lam', 'chuyen mon', 'nam lam', 'lam viec tai', 'lam o', 'experience', 'worked', 'background'],
+    ],
+    // Trình bày động lực làm việc và tình cảm với môi trường Việt Nam
+    'task-2': [
+      ['dong luc', 'muon lam viec', 'mong muon', 'yeu thich', 'thich', 'dam me', 'gan bo', 'ly do', 'yeu', 'motivation', 'want to work', 'passion', 'love'],
+      ['viet nam', 'vietnam', 'nguoi viet', 'van hoa viet'],
+    ],
+    // Trả lời câu hỏi xử lý bất đồng văn hóa trong làm việc nhóm
+    'task-3': [
+      ['bat dong', 'khac biet', 'xung dot', 'trai chieu', 'mau thuan', 'khong dong y', 'conflict', 'disagree', 'disagreement', 'difference', 'differences'],
+      ['van hoa', 'nhom', 'dong nghiep', 'da quoc gia', 'culture', 'cultural', 'team', 'colleague', 'colleagues'],
+      ['lang nghe', 'trao doi', 'thao luan', 'thong nhat', 'ton trong', 'giai quyet', 'tim hieu', 'listen', 'discuss', 'resolve', 'respect', 'compromise'],
+    ],
+    // Đặt câu hỏi thông minh về định hướng phát triển của công ty
+    'task-4': [
+      ['cho em hoi', 'em muon hoi', 'toi muon hoi', 'cho toi hoi', 'xin hoi', 'hoi them', 'nhu the nao', 'ra sao', 'the nao', '?', 'could you', 'may i ask', 'what', 'how'],
+      ['dinh huong', 'chien luoc', 'mo rong', 'phat trien', 'ke hoach', 'tam nhin', 'lo trinh', 'muc tieu', 'direction', 'strategy', 'growth', 'expansion', 'plan', 'plans', 'vision'],
+    ],
+  },
+};
+
+/*
+ * Hints per objective: each phrase fully completes its objective (all parts), so following a
+ * hint always moves the session forward. `done` is shown once every objective is complete.
+ */
+const OBJECTIVE_SUGGESTIONS = {
+  'goi-mon-pho-ha-noi': {
+    'task-1': [
+      { text: 'Dạ cháu chào cô ạ! Bàn trong góc kia còn trống không cô, cháu ngồi đó được không ạ?', meaning: 'Hello auntie! Is the table in the corner free? May I sit there?' },
+      { text: 'Chào cô ạ, quán mình còn chỗ ngồi cho một người không cô?', meaning: 'Hello auntie, do you still have a seat for one person?' },
+    ],
+    'task-2': [
+      { text: 'Cô cho cháu một bát phở bò tái chín, ít hành ít ớt nhé cô!', meaning: 'Please give me a bowl of rare & well-done beef pho, less scallions and less chili!' },
+      { text: 'Dạ cháu lấy một bát phở bò chín, không hành cô nhé!', meaning: 'I will have a bowl of well-done beef pho, no scallions please!' },
+    ],
+    'task-3': [
+      { text: 'Cô cho cháu thêm một đĩa quẩy giòn và một cốc trà đá với ạ!', meaning: 'Please also give me a plate of crispy dough sticks and an iced tea!' },
+      { text: 'Cháu gọi thêm một cốc sữa đậu nành và ít quẩy giòn nữa cô nhé!', meaning: 'I would also like a glass of soy milk and some crispy dough sticks!' },
+    ],
+    'task-4': [
+      { text: 'Cô ơi, của cháu hết bao nhiêu tiền ạ? Cháu cảm ơn cô, phở ngon lắm ạ!', meaning: 'Auntie, how much is my bill? Thank you, the pho was delicious!' },
+      { text: 'Cháu gửi tiền cô ạ, cảm ơn cô nhiều nhé!', meaning: 'Here is the money, auntie. Thank you very much!' },
+    ],
+    done: [
+      { text: 'Cháu chào cô ạ, hôm khác cháu lại ghé quán cô nhé!', meaning: 'Goodbye auntie, I will come back another day!' },
+      { text: 'Nước dùng của cô thơm quá, cháu sẽ giới thiệu bạn bè đến ăn ạ!', meaning: 'Your broth is so fragrant, I will bring my friends here!' },
+    ],
+  },
+  'tra-gia-cho-ben-thanh': {
+    'task-1': [
+      { text: 'Dạ em chào chị! Cái nón lá thêu hoa sen này chị bán bao nhiêu tiền vậy chị?', meaning: 'Hello! How much is this lotus-embroidered conical hat?' },
+      { text: 'Chị ơi, gói cà phê hạt này giá thế nào vậy chị?', meaning: 'Excuse me, what is the price of this pack of coffee beans?' },
+    ],
+    'task-2': [
+      { text: 'Nón đẹp quá chị ơi, mà giá hơi cao, chị bớt cho em chút nha?', meaning: 'The hat is so beautiful, but the price is a bit high, could you give me a little discount?' },
+      { text: 'Hàng thêu tinh xảo thật đó chị, chị giảm còn hai trăm nghìn được không ạ?', meaning: 'The embroidery is really fine, could you lower it to 200,000 VND?' },
+    ],
+    'task-3': [
+      { text: 'Nếu em mua 2 cái nón thì chị bớt thêm cho em chút nha chị?', meaning: 'If I buy 2 hats, could you give me a little extra discount?' },
+      { text: 'Em lấy hai cái luôn, chị tính giá hữu nghị cho em nhé!', meaning: 'I will take two, please give me a friendly price!' },
+    ],
+    'task-4': [
+      { text: 'Dạ vậy mình chốt giá đó nha chị, em gửi tiền mặt cho chị luôn ạ!', meaning: 'Okay, let us settle on that price—I will pay you in cash right away!' },
+      { text: 'Được rồi chị, em lấy luôn, em chuyển khoản cho chị nhé!', meaning: 'Alright, I will take them—let me pay by bank transfer!' },
+    ],
+    done: [
+      { text: 'Em cảm ơn chị nhiều nha, chúc chị buôn may bán đắt!', meaning: 'Thank you so much, wishing you good business!' },
+      { text: 'Lần sau em dẫn bạn bè ghé sạp chị nữa nha!', meaning: 'Next time I will bring my friends to your stall!' },
+    ],
+  },
+  'bat-xe-om-cong-nghe': {
+    'task-1': [
+      { text: 'Đúng rồi chú ơi! Cháu mặc áo phông trắng, đang đứng ngay trạm xe buýt trước cổng ạ.', meaning: 'Yes uncle! I am wearing a white t-shirt, standing right at the bus stop in front of the gate.' },
+      { text: 'Cháu mặc áo trắng đứng cạnh cổng chính nha chú, chú tới thì nháy đèn cho cháu thấy nhé!', meaning: 'I am in a white shirt by the main gate uncle, flash your headlight when you pull up!' },
+    ],
+    'task-2': [
+      { text: 'Biển số 29-B1 khớp trên app rồi chú ơi, chú đưa cháu mũ bảo hiểm để cháu đội nhé!', meaning: 'The 29-B1 plate matches the app uncle, please hand me the helmet so I can put it on!' },
+      { text: 'Cháu xem biển số xe khớp với app rồi ạ, cháu đội mũ bảo hiểm rồi mình đi nhé chú!', meaning: 'I checked that the license plate matches the app, I have the helmet on, let us go!' },
+    ],
+    'task-3': [
+      { text: 'Giờ này đường lên Bảo tàng có hay bị kẹt xe không chú nhỉ?', meaning: 'Does the road to the Museum usually get congested around this hour, uncle?' },
+      { text: 'Hôm nay trời mát đi xe máy thích thật chú nhỉ!', meaning: 'The weather is nice and cool for a motorbike ride today, isn\'t it?' },
+    ],
+    'task-4': [
+      { text: 'Tới nơi rồi, chú cho cháu quét mã QR chuyển khoản nhé. Cảm ơn chú nhiều ạ!', meaning: 'We have arrived—let me scan your QR code to pay. Thank you so much, uncle!' },
+      { text: 'Cháu thanh toán qua mã QR được không chú? Cảm ơn chú đã chở cháu ạ!', meaning: 'Can I pay by QR code, uncle? Thank you for the ride!' },
+    ],
+    done: [
+      { text: 'Cháu quét mã rồi đó chú, chú kiểm tra giúp cháu nhé!', meaning: 'I have scanned the code, uncle—please check it for me!' },
+      { text: 'Chúc chú hôm nay chạy thêm được nhiều cuốc xe nha!', meaning: 'Wishing you lots of good rides today, uncle!' },
+    ],
+  },
+  'checkin-khach-san-da-nang': {
+    'task-1': [
+      { text: 'Chào bạn, mình tên Minh, mã đặt phòng là DN2408. Đây là hộ chiếu của mình nhé!', meaning: 'Hello, my name is Minh, my booking code is DN2408. Here is my passport!' },
+      { text: 'Mình là Lan, mình đã đặt phòng trực tuyến, mã đặt phòng là HB5521, gửi bạn căn cước nhé.', meaning: 'I am Lan, I booked online with booking code HB5521, here is my ID card.' },
+    ],
+    'task-2': [
+      { text: 'Bạn xếp giúp mình phòng tầng cao có ban công hướng biển được không ạ?', meaning: 'Could you give me a high-floor room with a sea-view balcony?' },
+      { text: 'Nếu còn phòng tầng cao nhìn ra biển, có ban công thì mình muốn đổi sang phòng đó ạ.', meaning: 'If a high-floor room with a balcony facing the sea is available, I would like that one.' },
+    ],
+    'task-3': [
+      { text: 'Cho mình hỏi bữa sáng phục vụ từ mấy giờ và mật khẩu WiFi là gì vậy ạ?', meaning: 'What time is breakfast served, and what is the WiFi password?' },
+      { text: 'Buffet sáng mở cửa lúc mấy giờ bạn nhỉ? À, cho mình xin mật khẩu WiFi luôn nhé.', meaning: 'What time does the breakfast buffet open? Also, may I have the WiFi password?' },
+    ],
+    'task-4': [
+      { text: 'Khách sạn có cho thuê xe máy không bạn? Mình muốn chạy lên bán đảo Sơn Trà, thủ tục thế nào ạ?', meaning: 'Does the hotel rent motorbikes? I want to ride up to Son Tra Peninsula—what is the procedure?' },
+      { text: 'Thuê xe máy ở đây cần giấy tờ gì vậy bạn? Mình định đi Sơn Trà chiều nay.', meaning: 'What documents do I need to rent a motorbike here? I plan to go to Son Tra this afternoon.' },
+    ],
+    done: [
+      { text: 'Cảm ơn bạn đã hỗ trợ nhiệt tình nhé!', meaning: 'Thank you for your kind help!' },
+      { text: 'Mình lên phòng nghỉ trước, có gì mình gọi xuống lễ tân nhé.', meaning: 'I will go up to rest now, I will call the front desk if I need anything.' },
+    ],
+  },
+  'ra-mat-gia-dinh-ban': {
+    'task-1': [
+      { text: 'Dạ con chào hai bác ạ!', meaning: 'Hello Uncle and Auntie! (polite)' },
+      { text: 'Dạ cháu chào hai bác ạ, cháu là bạn của Nam ạ.', meaning: 'Hello Uncle and Auntie, I am Nam\'s friend.' },
+    ],
+    'task-2': [
+      { text: 'Dạ con có chút quà biếu hai bác ạ. Đây là trà quê con, con mong hai bác luôn mạnh khỏe ạ.', meaning: 'I have a small gift for you. This is tea from my hometown—I wish you both good health.' },
+      { text: 'Con tặng hai bác hộp bánh này ạ, ở quê con bánh này tượng trưng cho sự may mắn ạ.', meaning: 'This box of cakes is for you—in my hometown it symbolizes good luck.' },
+    ],
+    'task-3': [
+      { text: 'Dạ con mời hai bác dùng cơm ạ!', meaning: 'Please, Uncle and Auntie, enjoy the meal!' },
+      { text: 'Con mời hai bác, mời cả nhà ăn cơm ạ!', meaning: 'Please, Uncle, Auntie and everyone, let us eat!' },
+    ],
+    'task-4': [
+      { text: 'Dạ con cảm ơn hai bác đã tiếp đón con chu đáo ạ, giờ con xin phép về ạ!', meaning: 'Thank you for your warm hospitality—please allow me to take my leave now!' },
+      { text: 'Bữa cơm ngon quá ạ, con cảm ơn hai bác nhiều. Muộn rồi, con xin phép ra về ạ.', meaning: 'The meal was delicious, thank you so much. It is late, please allow me to leave.' },
+    ],
+    done: [
+      { text: 'Dạ con chào hai bác, hôm khác con lại sang thăm ạ!', meaning: 'Goodbye Uncle and Auntie, I will visit again another day!' },
+      { text: 'Hai bác giữ gìn sức khỏe ạ!', meaning: 'Please take care of your health!' },
+    ],
+  },
+  'phong-van-xin-viec-cong-so': {
+    'task-1': [
+      { text: 'Dạ em chào chị, em là Minh. Em có 3 năm kinh nghiệm làm marketing tại một công ty đa quốc gia ạ.', meaning: 'Hello, I am Minh. I have 3 years of marketing experience at a multinational company.' },
+      { text: 'Tôi tên là Anna, tôi từng làm chuyên viên phân tích dữ liệu 4 năm ở Singapore.', meaning: 'My name is Anna, I worked as a data analyst for 4 years in Singapore.' },
+    ],
+    'task-2': [
+      { text: 'Em muốn làm việc tại Việt Nam vì em yêu thích sự năng động và con người ở đây ạ.', meaning: 'I want to work in Vietnam because I love the dynamism and the people here.' },
+      { text: 'Động lực lớn nhất của tôi là được gắn bó lâu dài với môi trường làm việc ở Việt Nam.', meaning: 'My biggest motivation is to build a long-term career in Vietnam\'s work environment.' },
+    ],
+    'task-3': [
+      { text: 'Khi có khác biệt văn hóa trong nhóm, em luôn lắng nghe để hiểu góc nhìn của đồng nghiệp rồi cùng thống nhất giải pháp ạ.', meaning: 'When cultural differences arise in the team, I listen to understand my colleagues\' views and then agree on a solution together.' },
+      { text: 'Nếu có bất đồng với đồng nghiệp vì văn hóa, tôi sẽ trao đổi riêng và tôn trọng cách làm của mỗi người.', meaning: 'If I disagree with a colleague because of cultural differences, I talk with them privately and respect each person\'s approach.' },
+    ],
+    'task-4': [
+      { text: 'Cho em hỏi định hướng phát triển của công ty trong 3 năm tới là gì ạ?', meaning: 'May I ask what the company\'s development direction is for the next 3 years?' },
+      { text: 'Em muốn hỏi thêm về kế hoạch mở rộng thị trường quốc tế của công ty ạ?', meaning: 'Could you tell me more about the company\'s plans to expand into international markets?' },
+    ],
+    done: [
+      { text: 'Em cảm ơn chị đã dành thời gian cho buổi phỏng vấn hôm nay ạ.', meaning: 'Thank you for your time in today\'s interview.' },
+      { text: 'Em rất mong sớm nhận được phản hồi từ công ty ạ.', meaning: 'I look forward to hearing from the company soon.' },
+    ],
+  },
+};
+
+/*
+ * Offline replies (backend AI unavailable). The character reacts to the objective the learner just
+ * completed (`reply`), nudges toward the next unfinished one when nothing new was done (`nudge`),
+ * and wraps up once everything is done (`closing`). Each entry: { vi, en, note }.
+ */
+const FALLBACK_SCRIPT = {
+  'goi-mon-pho-ha-noi': {
+    reply: {
+      'task-1': { vi: 'Ừ, bàn trong góc còn trống đấy, cháu ngồi đi! Cháu ăn phở bò tái, chín hay nạm gầu? Có dặn ít hành, ít ớt gì không?', en: 'Sure, the corner table is free, have a seat! Rare, well-done or brisket beef pho? Any requests like less scallions or chili?', note: 'Cô Mai mời ngồi và hỏi món. Hãy gọi phở bò kèm yêu cầu riêng (ít hành/ít ớt).' },
+      'task-2': { vi: 'Được rồi cháu ơi! Một bát phở bò như cháu dặn nhé. Cháu dùng thêm quẩy giòn với trà đá hay sữa đậu nành không? Quẩy nhà cô vừa rán xong!', en: 'Alright! One beef pho just the way you like it. Would you like crispy dough sticks and an iced tea or soy milk? Our dough sticks are freshly fried!', note: 'Cô Mai ghi món và gợi ý đồ ăn kèm. Hãy gọi thêm đồ uống và quẩy giòn.' },
+      'task-3': { vi: 'Có ngay đây cháu! Quẩy vàng giòn với đồ uống của cháu đây. Ăn thử xem vừa miệng chưa, dấm tỏi với tương ớt ở cạnh đấy nhé!', en: 'Here you go! Golden crispy dough sticks and your drink. Taste it—garlic vinegar and chili sauce are right beside you!', note: 'Đồ ăn đã lên. Khi ăn xong, hãy hỏi giá và cảm ơn khi thanh toán.' },
+      'task-4': { vi: 'Của cháu bát phở bốn mươi lăm nghìn, quẩy mười nghìn, đồ uống năm nghìn, tất cả sáu mươi nghìn nhé! Cô cảm ơn cháu, chúc cháu chơi Hà Nội vui vẻ!', en: 'Pho is 45,000, dough sticks 10,000, the drink 5,000—60,000 VND in total! Thank you, enjoy Hanoi!', note: 'Cô Mai báo giá từng món và tổng tiền. Bạn đã hoàn thành các nhiệm vụ!' },
+    },
+    nudge: {
+      'task-1': { vi: 'Cháu vào đây, chào cô một tiếng rồi xem muốn ngồi bàn nào nhé!', en: 'Come in, say hello and tell me which table you would like!', note: 'Hãy chào cô Mai và hỏi/xác nhận chỗ ngồi.' },
+      'task-2': { vi: 'Thế cháu ăn phở gì nào? Bò tái, chín hay nạm gầu? Có cần ít hành, ít ớt không?', en: 'So which pho would you like? Rare, well-done or brisket? Less scallions or chili?', note: 'Hãy gọi một bát phở bò và nói yêu cầu đặc biệt (ít hành/ít ớt).' },
+      'task-3': { vi: 'Cháu uống gì không? Trà đá hay sữa đậu nành? Ăn phở phải có quẩy giòn mới ngon đấy!', en: 'Anything to drink? Iced tea or soy milk? Pho is best with crispy dough sticks!', note: 'Hãy gọi thêm đồ uống và quẩy giòn.' },
+      'task-4': { vi: 'Cháu ăn có vừa miệng không? Xong rồi thì gọi cô tính tiền nhé!', en: 'Is it to your taste? When you are done, call me for the bill!', note: 'Hãy hỏi giá tiền và cảm ơn khi thanh toán.' },
+    },
+    closing: { vi: 'Cô cảm ơn cháu nhé! Lần sau ra Hà Nội lại ghé quán cô!', en: 'Thank you! Come back to my shop next time you are in Hanoi!', note: 'Bạn đã hoàn thành tất cả nhiệm vụ của kịch bản.' },
+  },
+  'tra-gia-cho-ben-thanh': {
+    reply: {
+      'task-1': { vi: 'Nón lá thêu tay này ba trăm nghìn đó em, hàng loại một, thêu kỹ lắm nha!', en: 'This hand-embroidered hat is 300,000 VND, top quality, very fine embroidery!', note: 'Chị Ba báo giá. Hãy khen món đồ và đề nghị bớt giá lịch sự.' },
+      'task-2': { vi: 'Em khen khéo ghê! Thôi chị bớt cho em còn hai trăm sáu mươi nghìn, lấy hên nha!', en: 'You are so sweet! Fine, 260,000 VND for you, for good luck!', note: 'Chị Ba đã bớt một chút. Thử đề nghị mua 2 món để được bớt thêm.' },
+      'task-3': { vi: 'Mua hai cái hả? Vậy chị tính hai cái bốn trăm tám mươi nghìn thôi, giá hữu nghị đó cưng!', en: 'Two of them? Then 480,000 VND for both—friendly price, dear!', note: 'Chị Ba đồng ý bớt thêm khi mua số lượng. Hãy chốt giá và thanh toán.' },
+      'task-4': { vi: 'Chốt nha em! Chị gói kỹ cho em liền, cảm ơn em mở hàng cho chị nha!', en: 'Deal! I will wrap them up nicely—thanks for being my first customer!', note: 'Bạn đã chốt giá và thanh toán thành công!' },
+    },
+    nudge: {
+      'task-1': { vi: 'Em coi món nào ưng thì hỏi giá chị nha, nón lá hay cà phê đều có hết!', en: 'Pick whatever you like and ask me the price—hats and coffee, I have it all!', note: 'Hãy hỏi giá một món đồ lưu niệm bằng tiếng Việt.' },
+      'task-2': { vi: 'Giá vậy là mềm lắm rồi đó em! Em thấy món này sao, đẹp hông?', en: 'That price is already soft! What do you think of it, pretty?', note: 'Hãy khen món đồ rồi đề nghị giảm giá một cách lịch sự.' },
+      'task-3': { vi: 'Bớt nữa là chị lỗ đó em! Trừ khi em lấy nhiều nhiều chút...', en: 'Any lower and I lose money! Unless you buy a few more...', note: 'Hãy đề nghị mua 2 món để được bớt thêm.' },
+      'task-4': { vi: 'Vậy em chốt chưa nè? Chị gói liền cho em!', en: 'So, do we have a deal? I will wrap it up right away!', note: 'Hãy chốt giá thân thiện và thanh toán.' },
+    },
+    closing: { vi: 'Cảm ơn em nha, có dịp ghé sạp chị Ba nữa nghen!', en: 'Thank you, come by my stall again!', note: 'Bạn đã hoàn thành tất cả nhiệm vụ của kịch bản.' },
+  },
+  'bat-xe-om-cong-nghe': {
+    reply: {
+      'task-1': { vi: 'Oke cháu, chú thấy chỗ đó rồi! Đợi chú tấp xe vô liền nha, xe chú biển số 29-B1 456.78 đó, cháu nhìn thử khớp trên app chưa nhé!', en: 'Okay kiddo, I see that spot! Pulling over now—my plate is 29-B1 456.78, check if it matches your app!', note: 'Tài xế gọi khách là "cháu" và xác nhận nhanh bằng "Oke cháu". Hãy kiểm tra biển số và đội mũ bảo hiểm.' },
+      'task-2': { vi: 'Ờ oke, biển số chuẩn rồi đó cháu! Mũ đội cài quai cho chắc nha, chú chở đi liền đây.', en: 'Okay, the plate is right! Buckle the helmet properly, off we go.', note: 'Tài xế nhắc cài quai mũ bảo hiểm. Trên đường đi, hãy trò chuyện về đường xá hoặc thời tiết.' },
+      'task-3': { vi: 'Ừ, giờ này khúc ngã tư hơi đông xe một tí, mà chú rành đường tắt bên hông nên tầm mười phút là tới nơi thôi, cháu cứ yên tâm nha!', en: 'Yeah, it is a bit crowded at the intersection right now, but I know a shortcut—about ten minutes and we are there!', note: 'Người Việt thường đáp gọn "Ừ," khi đồng tình hoặc bắt chuyện trên xe.' },
+      'task-4': { vi: 'Oke cháu, mã QR chú dán ngay sau yên xe (STK xxxxxxxxx1234), của cháu 35.000đ nha. Cháu quét xong báo chú kiểm tra nhé!', en: 'Okay kiddo, my QR code is right behind the seat (account xxxxxxxxx1234)—35,000 VND please. Let me know once you scan it!', note: 'Tài xế chỉ chỗ dán mã QR kèm số tài khoản dạng số che (không bao giờ có chữ cái như biển số xe).' },
+    },
+    nudge: {
+      'task-1': { vi: 'Cháu mặc áo màu gì, đứng chỗ nào để chú tấp vào đón?', en: 'What are you wearing and where are you standing so I can pick you up?', note: 'Hãy mô tả trang phục và vị trí đang đứng.' },
+      'task-2': { vi: 'Cháu nhìn biển số xe chú coi khớp trên app chưa, rồi đội mũ bảo hiểm vô nha!', en: 'Check that my plate matches the app, then put the helmet on!', note: 'Hãy xác nhận biển số xe và đội mũ bảo hiểm.' },
+      'task-3': { vi: 'Ngồi chắc nha cháu! Hôm nay cháu thấy trời với đường xá thế nào?', en: 'Hold on tight! How do you find the weather and the traffic today?', note: 'Hãy trò chuyện ngắn về đường xá hoặc thời tiết.' },
+      'task-4': { vi: 'Sắp tới nơi rồi cháu, cháu tính trả tiền mặt hay quét mã?', en: 'Almost there—will you pay cash or scan a QR code?', note: 'Hãy hỏi quét mã QR thanh toán và cảm ơn tài xế.' },
+    },
+    closing: { vi: 'Oke cháu, chú nhận được tiền chuyển khoản rồi nhé! Cảm ơn cháu nhiều, chúc cháu vào tham quan vui vẻ nha, khi nào về cần xe thì gọi chú!', en: 'Okay kiddo, I got your transfer! Thanks a lot—enjoy the museum, and call me whenever you need a ride back!', note: 'Tài xế xác nhận "chú nhận được tiền rồi nhé" và chúc khách đi tham quan vui vẻ.' },
+  },
+  'checkin-khach-san-da-nang': {
+    reply: {
+      'task-1': { vi: 'Dạ em đã tìm thấy đặt phòng của anh/chị rồi ạ, cảm ơn anh/chị đã cung cấp giấy tờ. Anh/chị có yêu cầu gì về phòng không ạ?', en: 'I have found your booking, thank you for your ID. Do you have any room preferences?', note: 'Lễ tân xác nhận đặt phòng. Hãy yêu cầu phòng tầng cao có ban công hướng biển.' },
+      'task-2': { vi: 'Dạ may quá, tầng 12 còn một phòng có ban công nhìn thẳng ra biển Mỹ Khê, em đổi cho anh/chị ngay ạ!', en: 'Lucky you—there is a room on the 12th floor with a balcony facing My Khe beach, I will switch it for you!', note: 'Lễ tân đáp ứng yêu cầu. Hãy hỏi giờ ăn sáng và mật khẩu WiFi.' },
+      'task-3': { vi: 'Dạ buffet sáng phục vụ từ 6 giờ đến 10 giờ ở tầng 2 ạ. Mật khẩu WiFi là "sunbeach2024", em ghi trên thẻ phòng luôn ạ.', en: 'Breakfast buffet is from 6 to 10 a.m. on the 2nd floor. The WiFi password is "sunbeach2024", written on your key card.', note: 'Lễ tân cung cấp thông tin dịch vụ. Hãy hỏi thủ tục thuê xe máy đi Sơn Trà.' },
+      'task-4': { vi: 'Dạ khách sạn có cho thuê xe máy 150 nghìn một ngày ạ, anh/chị chỉ cần để lại bằng lái và đặt cọc. Đường lên Sơn Trà đẹp lắm, nhớ đi chậm ở đoạn đèo nha!', en: 'We rent motorbikes for 150,000 VND a day—just leave your driving licence and a deposit. The road up Son Tra is beautiful, ride slowly on the pass!', note: 'Lễ tân hướng dẫn thủ tục thuê xe. Bạn đã hoàn thành các nhiệm vụ!' },
+    },
+    nudge: {
+      'task-1': { vi: 'Dạ anh/chị cho em xin tên, mã đặt phòng và giấy tờ tùy thân để làm thủ tục nhận phòng ạ.', en: 'May I have your name, booking code and ID to check you in?', note: 'Hãy cung cấp tên, mã đặt phòng và giấy tờ tùy thân.' },
+      'task-2': { vi: 'Dạ anh/chị có muốn chọn tầng hay hướng phòng không ạ?', en: 'Would you like a particular floor or view?', note: 'Hãy yêu cầu phòng tầng cao có ban công hướng biển.' },
+      'task-3': { vi: 'Dạ anh/chị cần em thông tin thêm về dịch vụ của khách sạn không ạ?', en: 'Would you like more information about our hotel services?', note: 'Hãy hỏi giờ phục vụ ăn sáng và mật khẩu WiFi.' },
+      'task-4': { vi: 'Dạ anh/chị có dự định đi chơi đâu ở Đà Nẵng không ạ? Em có thể hỗ trợ thêm ạ.', en: 'Do you have any plans to explore Da Nang? I can help with that.', note: 'Hãy hỏi thủ tục thuê xe máy đi bán đảo Sơn Trà.' },
+    },
+    closing: { vi: 'Dạ chúc anh/chị nghỉ ngơi thật thoải mái ạ, cần gì cứ gọi lễ tân nhé!', en: 'Have a pleasant stay, call the front desk anytime!', note: 'Bạn đã hoàn thành tất cả nhiệm vụ của kịch bản.' },
+  },
+  'ra-mat-gia-dinh-ban': {
+    reply: {
+      'task-1': { vi: 'Ừ, ngoan quá! Cháu vào nhà ngồi đi, đi đường có mệt không cháu?', en: 'Oh, how polite! Come in and sit down—was the trip tiring?', note: 'Bác Hai vui vì bạn chào lễ phép. Hãy tặng quà và giải thích ý nghĩa món quà.' },
+      'task-2': { vi: 'Ôi cháu chu đáo quá, lần sau đến chơi không cần quà cáp gì đâu! Bác cảm ơn cháu nhé. Thôi cả nhà ngồi vào mâm đi, cơm dọn rồi!', en: 'How thoughtful! Next time no need to bring gifts. Thank you, dear. Now let us sit down, dinner is served!', note: 'Bác Hai nhận quà và mời vào mâm. Trước khi cầm đũa, hãy mời người lớn dùng cơm.' },
+      'task-3': { vi: 'Ừ, mời cháu ăn đi! Cháu ăn tự nhiên như ở nhà nhé, món nào cũng phải thử đấy.', en: 'Yes, please eat! Make yourself at home and try every dish.', note: 'Mời cơm người lớn là phép lịch sự quan trọng. Khi ra về, nhớ cảm ơn trước rồi mới xin phép.' },
+      'task-4': { vi: 'Ừ, cháu về cẩn thận nhé! Lúc nào rảnh lại sang chơi với Nam, hai bác lúc nào cũng quý cháu.', en: 'Alright, get home safely! Come over and visit Nam anytime, we are always happy to see you.', note: 'Bạn đã cảm ơn và xin phép ra về đúng phép lịch sự. Hoàn thành các nhiệm vụ!' },
+    },
+    nudge: {
+      'task-1': { vi: 'Cháu cứ tự nhiên nhé, vào nhà chào hai bác một tiếng đã nào!', en: 'Make yourself at home—come in and greet us first!', note: 'Hãy chào bằng kính ngữ: "Dạ con chào hai bác ạ".' },
+      'task-2': { vi: 'Cháu xách gì mà nhiều thế kia?', en: 'What are you carrying there?', note: 'Hãy tặng quà và giải thích ý nghĩa món quà một cách lịch sự.' },
+      'task-3': { vi: 'Cơm canh dọn ra rồi đấy, cả nhà ngồi vào mâm thôi!', en: 'Dinner is on the table, let us all sit down!', note: 'Trước khi cầm đũa, hãy mời hai bác dùng cơm.' },
+      'task-4': { vi: 'Cháu ăn thêm đi, ở chơi lâu lâu nhé!', en: 'Have some more, stay a while!', note: 'Khi muốn về, hãy cảm ơn sự tiếp đón rồi xin phép ra về.' },
+    },
+    closing: { vi: 'Ừ, cháu về nhé, đi đường cẩn thận!', en: 'Alright, take care on your way home!', note: 'Bạn đã hoàn thành tất cả nhiệm vụ của kịch bản.' },
+  },
+  'phong-van-xin-viec-cong-so': {
+    reply: {
+      'task-1': { vi: 'Cảm ơn bạn, kinh nghiệm của bạn khá phù hợp. Vậy động lực nào khiến bạn muốn làm việc tại Việt Nam?', en: 'Thank you, your experience is quite relevant. What motivates you to work in Vietnam?', note: 'Nhà tuyển dụng hỏi tiếp về động lực. Hãy trình bày lý do và tình cảm với môi trường Việt Nam.' },
+      'task-2': { vi: 'Rất thú vị. Công ty chúng tôi có đội ngũ đa văn hóa. Nếu có bất đồng văn hóa trong nhóm, bạn sẽ xử lý thế nào?', en: 'Very interesting. Our team is multicultural. How would you handle a cultural disagreement in the team?', note: 'Câu hỏi tình huống: hãy nêu cách bạn xử lý bất đồng văn hóa khi làm việc nhóm.' },
+      'task-3': { vi: 'Cách tiếp cận rất cầu thị. Bạn có câu hỏi nào dành cho chúng tôi không?', en: 'A very open-minded approach. Do you have any questions for us?', note: 'Hãy đặt một câu hỏi thông minh về định hướng phát triển của công ty.' },
+      'task-4': { vi: 'Câu hỏi hay. Trong 3 năm tới, công ty tập trung mở rộng sang thị trường Đông Nam Á và đầu tư mạnh vào chuyển đổi số. Vị trí này sẽ đóng vai trò quan trọng trong kế hoạch đó.', en: 'Good question. Over the next 3 years we will expand into Southeast Asia and invest heavily in digital transformation. This role will be key to that plan.', note: 'Nhà tuyển dụng đánh giá cao câu hỏi của bạn. Hoàn thành các nhiệm vụ!' },
+    },
+    nudge: {
+      'task-1': { vi: 'Bạn có thể giới thiệu thêm về bản thân và kinh nghiệm chuyên môn của mình không?', en: 'Could you tell me more about yourself and your professional experience?', note: 'Hãy tự giới thiệu và nêu kinh nghiệm chuyên môn.' },
+      'task-2': { vi: 'Điều gì thôi thúc bạn muốn làm việc lâu dài tại Việt Nam?', en: 'What drives you to build a long-term career in Vietnam?', note: 'Hãy trình bày động lực làm việc và tình cảm với Việt Nam.' },
+      'task-3': { vi: 'Giả sử đồng nghiệp có cách làm việc khác bạn do khác biệt văn hóa, bạn sẽ làm gì?', en: 'Suppose a colleague works differently because of cultural differences—what would you do?', note: 'Hãy nêu cách xử lý bất đồng văn hóa trong làm việc nhóm.' },
+      'task-4': { vi: 'Buổi phỏng vấn sắp kết thúc. Bạn có muốn hỏi gì về công ty không?', en: 'We are nearly done. Is there anything you would like to ask about the company?', note: 'Hãy hỏi về định hướng phát triển của công ty.' },
+    },
+    closing: { vi: 'Cảm ơn bạn đã tham gia buổi phỏng vấn. Chúng tôi sẽ liên hệ lại trong tuần tới.', en: 'Thank you for the interview. We will get back to you next week.', note: 'Bạn đã hoàn thành tất cả nhiệm vụ của kịch bản.' },
   },
 };
 
@@ -560,6 +886,8 @@ const includesPhrase = (haystack, phrase) => (` ${haystack} `).includes(` ${phra
 // Ordered from specific to general: the first group whose `label` matches the objective
 // decides which learner phrases count. The backend AI judge is the primary evaluator.
 const INTENT_LEXICON = [
+  { label: ['cho ngoi', 'ban trong', 'xep ban', 'chon ban'], phrases: ['cho ngoi', 'con cho', 'ban trong', 'con ban', 'ban nay', 'ban kia', 'ngoi day', 'ngoi o', 'ngoi ban', 'ngoi goc', 'ngoi duoc', 'seat', 'table'] },
+  { label: ['khau vi', 'yeu cau dac biet', 'yeu cau rieng', 'gia vi', 'it hanh', 'it ot'], phrases: ['it hanh', 'khong hanh', 'them hanh', 'bot hanh', 'it ot', 'khong ot', 'them ot', 'khong cay', 'it cay', 'them cay', 'it ngot', 'khong ngot', 'it da', 'khong da', 'it muoi', 'khong rau', 'them rau', 'less', 'no onion', 'not spicy', 'scallion', 'scallions', 'chili'] },
   { label: ['thuong luong', 'tra gia', 'mac ca', 'giam gia', 'bot gia'], phrases: ['bot', 'giam', 're hon', 'dat qua', 'mac qua', 'hoi dat', 'gia mem', 'duoc khong', 'discount', 'cheaper', 'too expensive'] },
   { label: ['thanh toan', 'tra tien', 'tinh tien'], phrases: ['thanh toan', 'tra tien', 'tinh tien', 'gui tien', 'chuyen khoan', 'tien mat', 'quet ma', 'pay', 'cash', 'transfer'] },
   { label: ['chot', 'dong y mua', 'quyet dinh mua'], phrases: ['chot', 'lay', 'mua', 'dong y', 'lay luon', 'take it', 'deal', 'buy'] },
@@ -567,7 +895,7 @@ const INTENT_LEXICON = [
   { label: ['cam on'], phrases: ['cam on', 'thank'] },
   { label: ['tam biet', 'chao tam biet'], phrases: ['tam biet', 'hen gap lai', 'bye', 'see you'] },
   { label: ['chao', 'gioi thieu ban than'], phrases: ['xin chao', 'chao', 'hello', 'hi', 'toi la', 'em la', 'ten toi', 'ten em'] },
-  { label: ['goi mon', 'dat mon', 'order'], phrases: ['cho toi', 'cho em', 'cho minh', 'lay', 'muon an', 'muon uong', 'order', 'i would like'] },
+  { label: ['goi mon', 'dat mon', 'order'], phrases: ['cho toi', 'cho em', 'cho minh', 'cho chau', 'cho con', 'lay', 'mot bat', 'mot to', 'muon an', 'muon uong', 'order', 'i would like', 'i ll have'] },
   { label: ['hoi duong', 'chi duong', 'dia chi'], phrases: ['o dau', 'duong nao', 'di the nao', 'di sao', 'where', 'how do i get'] },
 ];
 
@@ -576,16 +904,53 @@ const intentMatched = (normalizedLabel, normalizedText) => {
   return Boolean(group && group.phrases.some(k => includesPhrase(normalizedText, k)));
 };
 
-const objectiveMatched = (scenarioId, objective, normalizedText) => {
-  const keywords = OBJECTIVE_KEYWORDS[scenarioId]?.[objective.id];
-  if (keywords) return keywords.some(k => includesPhrase(normalizedText, k));
-  // Admin-created scenario: match on the objective's intent, then on meaningful words from its label.
-  const label = normalizeVi(objective.label);
-  if (intentMatched(label, normalizedText)) return true;
-  const words = label.split(' ').filter(w => w.length >= 2 && !STOPWORDS.has(w));
-  if (words.length === 0) return false;
+/** Lowercase text that keeps Vietnamese accents (for honorifics such as "dạ", "ạ"). */
+const accentedWords = (text = '') => String(text)
+  .toLowerCase()
+  .normalize('NFC')
+  .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+const HAS_ACCENT = /[\u0080-￿]/;
+
+const phraseHit = (phrase, texts) => {
+  if (phrase === '?') return texts.original.includes('?');
+  if (HAS_ACCENT.test(phrase)) return includesPhrase(texts.accented, phrase.normalize('NFC'));
+  return includesPhrase(texts.normalized, phrase);
+};
+
+/** True when the message hits every group of the objective's rule. */
+const ruleMatched = (groups, texts) => groups.every(group => group.some(phrase => phraseHit(phrase, texts)));
+
+const objectiveMatched = (scenarioId, objective, normalizedText, originalText = normalizedText) => {
+  const groups = OBJECTIVE_RULES[scenarioId]?.[objective.id];
+  if (groups) {
+    return ruleMatched(groups, { normalized: normalizedText, accented: accentedWords(originalText), original: String(originalText) });
+  }
+  // Admin-created scenario. A label with several parts ("Chào hỏi và xác nhận chỗ ngồi") needs
+  // every part done in the message: a greeting alone does not confirm a seat.
+  const parts = objectiveParts(objective.label);
+  return parts.length > 0 && parts.every(part => labelPartMatched(part, normalizedText));
+};
+
+/** Splits an objective label into the actions it asks for (on "và", "kèm", "trước khi", commas...). */
+const objectiveParts = (label = '') => String(label)
+  .replace(/\([^)]*\)/g, ' ')
+  .split(/[,;]/)
+  .flatMap(chunk => normalizeVi(chunk).split(/ (?:va|kem theo|kem|roi|truoc khi|sau khi|sau do|dong thoi|cung nhu) /))
+  .map(part => part.trim())
+  .filter(Boolean);
+
+/** One part of an objective: its intent, or most of its meaningful words. */
+const labelPartMatched = (part, normalizedText) => {
+  if (intentMatched(part, normalizedText)) return true;
+  const words = part.split(' ').filter(w => w.length >= 2 && !STOPWORDS.has(w));
+  if (words.length === 0) return true;
   const hits = words.filter(w => includesPhrase(normalizedText, w)).length;
-  return hits >= Math.min(2, words.length);
+  // Offline fallback only: most of the words must appear, so a shared word or two
+  // ("xin phép vào" vs "xin phép ra về") is not enough.
+  return hits >= Math.max(Math.min(2, words.length), Math.ceil(words.length * 0.6));
 };
 
 /** Returns the merged list of completed objective ids strictly from keyword/intent matches. */
@@ -596,13 +961,26 @@ export const evaluateObjectives = (scenario, previousCompleted = [], userText = 
   if (!text) return objectives.map(o => o.id).filter(objId => completed.has(objId));
 
   objectives.forEach(objective => {
-    if (!completed.has(objective.id) && objectiveMatched(scenario.id, objective, text)) {
+    if (!completed.has(objective.id) && objectiveMatched(scenario.id, objective, text, userText)) {
       completed.add(objective.id);
     }
   });
 
   // Keep the original objective order.
   return objectives.map(o => o.id).filter(objId => completed.has(objId));
+};
+
+/**
+ * Objectives done in a session. When the backend AI judged the turns (judgedByServer), its verdicts
+ * are the only source: it judges by meaning. Keyword matching is only for the offline fallback.
+ */
+const completedObjectivesForSession = (scenario, session) => {
+  const order = (scenario?.objectives || []).map(o => o.id);
+  if (session?.judgedByServer) {
+    const judged = new Set(session.aiCompletedTasks || []);
+    return order.filter(objId => judged.has(objId));
+  }
+  return computeCompletedObjectivesFromMessages(scenario, session?.messages || [], session?.aiCompletedTasks);
 };
 
 const computeCompletedObjectivesFromMessages = (scenario, messages = [], extraCompleted = []) => {
@@ -762,7 +1140,7 @@ export const aiRoleplayService = {
       const stored = localStorage.getItem(getRoleplaySessionKey(resolvedId)) || (resolvedId !== scenarioId ? localStorage.getItem(getRoleplaySessionKey(scenarioId)) : null);
       if (stored) {
         const parsed = JSON.parse(stored);
-        const completed = computeCompletedObjectivesFromMessages(scenario, parsed.messages || [], parsed.aiCompletedTasks);
+        const completed = completedObjectivesForSession(scenario, parsed);
         const prevCompleted = parsed.completedTasks || [];
         const totalObjectives = (scenario?.objectives || []).length;
         const changed = completed.length !== prevCompleted.length
@@ -841,105 +1219,23 @@ export const aiRoleplayService = {
     return this.getRoleplaySession(scenarioId);
   },
 
-  getSuggestions(scenarioId, messagesCount, completedTasks) {
-    const scenario = this.getScenario(scenarioId);
-    const hasCompletedList = Array.isArray(completedTasks);
-    const done = new Set(hasCompletedList ? completedTasks : []);
-    if (scenarioId === 'goi-mon-pho-ha-noi') {
-      if (messagesCount <= 2) {
-        return [
-          { text: 'Dạ, chào cô ạ! Cho cháu một bát phở bò tái chín, ít hành ít ớt nhé cô!', meaning: 'Hello auntie! Please give me a bowl of rare & cooked beef pho, less scallions and less chili!' },
-          { text: 'Dạ cháu chào cô, quán mình còn quẩy giòn không ạ? Cho cháu một bát phở bò chín nhé!', meaning: 'Hello auntie, do you still have crispy dough sticks? Please give me a cooked beef pho!' },
-        ];
-      }
-      if (messagesCount <= 4) {
-        return [
-          { text: 'Cô cho cháu thêm một đĩa quẩy giòn và một cốc trà đá với ạ!', meaning: 'Auntie, please give me a plate of crispy dough sticks and an iced green tea!' },
-          { text: 'Dạ cho cháu xin thêm một chén trứng chần và quả chanh nhé cô!', meaning: 'Please give me a poached egg bowl and a lime, auntie!' },
-        ];
-      }
-      return [
-        { text: 'Cô ơi, của cháu hết tất cả bao nhiêu tiền ạ? Cháu gửi cô nhé!', meaning: 'Auntie, how much is my bill in total? Here is the money for you!' },
-        { text: 'Phở cô nấu ngon lắm ạ! Cho cháu thanh toán bằng tiền mặt nhé cô!', meaning: 'Your pho is so delicious! Let me pay in cash please!' },
-      ];
+  /**
+   * Hints for the first objective not done yet; every hint fully completes that objective.
+   * `completedTasks` is the session's list; `_messagesCount` is kept for older callers.
+   */
+  getSuggestions(scenarioId, _messagesCount, completedTasks) {
+    const resolvedId = this.resolveScenarioId(scenarioId);
+    const scenario = this.getScenario(resolvedId);
+    const byTask = OBJECTIVE_SUGGESTIONS[resolvedId];
+    if (byTask) {
+      const done = new Set(Array.isArray(completedTasks) ? completedTasks : []);
+      const next = (scenario?.objectives || []).find(o => !done.has(o.id) && byTask[o.id]);
+      return next ? byTask[next.id] : byTask.done;
     }
 
-    if (scenarioId === 'tra-gia-cho-ben-thanh') {
-      if (messagesCount <= 2) {
-        return [
-          { text: 'Dạ chào chị Ba! Cái nón lá thêu hoa sen này chị bán bao nhiêu tiền vậy chị?', meaning: 'Hello sister Ba! How much do you sell this lotus-embroidered conical hat for?' },
-          { text: 'Dạ em chào chị, cà phê hạt loại này xuất xứ ở đâu và giá cả thế nào chị ha?', meaning: 'Hello sister, where is this coffee bean from and what is its price?' },
-        ];
-      }
-      return [
-        { text: 'Giá ba trăm nghìn hơi cao chị ơi! Bớt cho em chút lấy may mắn đi, hai trăm nhé chị?', meaning: '300,000 VND is a bit high sister! Give me a discount for good luck, 200,000 okay?' },
-        { text: 'Nếu em mua 2 cái nón luôn thì chị tính giá hữu nghị cho em bao nhiêu nè?', meaning: 'If I buy 2 hats together, what friendly price will you offer me?' },
-      ];
-    }
-
-    if (scenarioId === 'bat-xe-om-cong-nghe') {
-      if (hasCompletedList ? !done.has('task-1') : messagesCount <= 2) {
-        return [
-          { text: 'Đúng rồi chú ơi! Cháu mặc áo phông trắng, đang đứng ngay trạm xe buýt trước cổng ạ.', meaning: 'Yes uncle! I am wearing a white t-shirt, standing right at the bus stop in front of the gate.' },
-          { text: 'Cháu mặc áo trắng đứng cạnh cổng chính nha chú, chú tới thì nháy đèn cho cháu thấy nhé!', meaning: 'I am in a white shirt by the main gate uncle, flash your headlight when you pull up!' },
-        ];
-      }
-      if (hasCompletedList ? !done.has('task-2') : messagesCount <= 4) {
-        return [
-          { text: 'Chú chờ cháu nhìn lại biển số xe trên app chút nhé, chú có sẵn mũ bảo hiểm cho cháu chưa ạ?', meaning: 'Wait a second while I check the license plate on the app, do you have a helmet for me?' },
-          { text: 'Đúng biển số 29-B1 khớp trên app rồi chú ơi, chú cho cháu mượn mũ bảo hiểm rồi mình đi nhé!', meaning: 'The 29-B1 plate matches the app uncle, please hand me the helmet and let us go!' },
-        ];
-      }
-      if (hasCompletedList ? !done.has('task-3') : messagesCount <= 6) {
-        return [
-          { text: 'Giờ này đường lên Bảo tàng có hay bị kẹt xe không chú nhỉ?', meaning: 'Does the road to the Museum usually get congested around this hour, uncle?' },
-          { text: 'Hôm nay trời mát đi xe máy thích thật, đoạn đường này có hay tắc không chú?', meaning: 'The weather is nice and cool for a motorbike ride today—does this stretch get congested often?' },
-        ];
-      }
-      return [
-        { text: 'Tới nơi rồi, chú cho cháu quét mã QR chuyển khoản nhé. Cảm ơn chú nhiều ạ!', meaning: 'We have arrived—let me scan your QR code to transfer the fare. Thank you so much, uncle!' },
-        { text: 'Cháu gửi tiền qua mã QR nhé chú, chúc chú hôm nay chạy thêm được nhiều cuốc xe nha!', meaning: 'I will pay via QR code uncle, wishing you lots of good rides today!' },
-      ];
-    }
-
-    if (scenarioId === 'checkin-khach-san-da-nang') {
-      if (messagesCount <= 2) {
-        return [
-          { text: 'Chào bạn, mình đặt phòng trực tuyến tên Minh, gửi bạn căn cước để kiểm tra giúp mình nhé!', meaning: 'Hello, I booked online under the name Minh—here is my ID for check-in!' },
-          { text: 'Mình có đặt trước 1 phòng đôi, bạn xem giúp mình còn phòng tầng cao có ban công hướng biển không nhé?', meaning: 'I booked a double room—could you check if a high-floor ocean-view balcony room is available?' },
-        ];
-      }
-      return [
-        { text: 'Cho mình hỏi buffet sáng phục vụ từ mấy giờ và mật khẩu WiFi của phòng là gì vậy ạ?', meaning: 'What time is the breakfast buffet served, and what is the room WiFi password?' },
-        { text: 'Khách sạn mình có cho thuê xe máy để chạy lên bán đảo Sơn Trà chơi không bạn?', meaning: 'Does the hotel rent out motorbikes to ride around Son Tra Peninsula?' },
-      ];
-    }
-
-    if (scenarioId === 'ra-mat-gia-dinh-ban') {
-      if (messagesCount <= 2) {
-        return [
-          { text: 'Dạ con chào hai bác ạ! Hôm nay sang thăm gia đình, con có chút trái cây tươi biếu hai bác ạ.', meaning: 'Hello Uncle and Auntie! Visiting your family today, I brought some fresh fruit for you two.' },
-          { text: 'Dạ cháu chào bác ạ! Cháu nghe Nam kể về hai bác suốt, nay được đến thăm nhà cháu vui lắm ạ.', meaning: 'Hello Uncle! Nam talks about you two all the time, I am so happy to visit today.' },
-        ];
-      }
-      return [
-        { text: 'Dạ trước khi ăn, con xin phép mời hai bác và Nam dùng cơm ạ! Món nào nhìn cũng hấp dẫn quá ạ.', meaning: 'Before eating, please allow me to invite you two and Nam to enjoy the meal! Every dish looks amazing.' },
-        { text: 'Dạ con cảm ơn hai bác đã tiếp đón con nồng hậu quá ạ, con xin phép hai bác con về nhé ạ!', meaning: 'Thank you so much for your warm hospitality, please allow me to take my leave!' },
-      ];
-    }
-
-    if (scenarioId === 'phong-van-xin-viec-cong-so') {
-      if (messagesCount <= 2) {
-        return [
-          { text: 'Chào chị Lan Hương, em có 3 năm kinh nghiệm trong mảng đối ngoại và rất mong được gắn bó lâu dài tại Việt Nam ạ.', meaning: 'Hello Ms. Lan Huong, I have 3 years of experience in international relations and am eager to build a long-term career in Vietnam.' },
-          { text: 'Cảm ơn chị đã dành thời gian. Tôi từng làm việc trong các dự án đa quốc gia và rất ấn tượng với nhịp độ năng động tại Việt Nam.', meaning: 'Thank you for your time. I have worked on multinational projects and love Vietnam’s dynamic work environment.' },
-        ];
-      }
-      return [
-        { text: 'Khi có khác biệt văn hóa trong nhóm, em luôn ưu tiên lắng nghe trực tiếp để hiểu góc nhìn của đồng nghiệp trước khi thống nhất giải pháp chung ạ.', meaning: 'When cultural differences arise, I prioritize listening directly to understand teammates’ perspectives before aligning on a shared solution.' },
-        { text: 'Em muốn hỏi thêm về định hướng mở rộng thị trường quốc tế của công ty trong năm tới cho vị trí này ạ?', meaning: 'Could you share more about the company’s international expansion goals for this role over the next year?' },
-      ];
-    }
+    // Scenario made by content staff: the backend AI writes hints for its next unfinished objective.
+    const serverHints = this.getRoleplaySession(resolvedId)?.serverSuggestions;
+    if (Array.isArray(serverHints) && serverHints.length > 0) return serverHints;
 
     // Default suggestions derived from scenario vocabulary hints if present
     if (Array.isArray(scenario?.vocabularyHints) && scenario.vocabularyHints.length >= 2) {
@@ -1013,19 +1309,26 @@ export const aiRoleplayService = {
               explanation: response.explanation || '',
               timestamp: response.timestamp || new Date().toISOString(),
             }];
-            // The backend AI judges objectives by meaning; keep its verdicts across reloads.
+            // The backend AI judges objectives by meaning; its verdicts are the only source from now on
+            // (no keyword guessing: "xin phép vào" must not tick "xin phép ra về").
             const objectiveIds = new Set((scenario.objectives || []).map(o => o.id));
             const aiCompletedTasks = [...new Set([
-              ...(session.aiCompletedTasks || []),
+              ...(session.judgedByServer ? (session.aiCompletedTasks || []) : []),
               ...(Array.isArray(response.completedTasks) ? response.completedTasks : []),
             ])].filter(taskId => objectiveIds.has(taskId));
-            const evaluatedTasks = computeCompletedObjectivesFromMessages(scenario, nextMessages, aiCompletedTasks);
+            const judgedSession = { ...session, judgedByServer: true, aiCompletedTasks };
             const updatedSession = {
               ...session,
               backendSessionId,
               messages: nextMessages,
+              judgedByServer: true,
               aiCompletedTasks,
-              completedTasks: evaluatedTasks,
+              completedTasks: completedObjectivesForSession(scenario, judgedSession),
+              // Hints the backend wrote for the next unfinished objective (used for content-made scenarios).
+              serverSuggestions: (Array.isArray(response.suggestions) ? response.suggestions : [])
+                .filter(item => item && typeof item.text === 'string' && item.text.trim())
+                .slice(0, 2)
+                .map(item => ({ text: item.text.trim(), meaning: item.meaning || '' })),
             };
             this.saveRoleplaySession(scenarioId, updatedSession);
             return {
@@ -1043,73 +1346,45 @@ export const aiRoleplayService = {
     // Simulate smart roleplay response
     await new Promise(r => setTimeout(r, 400));
 
-    const totalUserMsgs = session.messages.filter(m => m.sender === 'user').length + 1;
     const isEn = detectInputLanguage(userMsg.text) === 'en';
-    let aiText = '';
-    let translation = '';
-    let explanation = '';
+    let aiText;
+    let translation;
+    let explanation;
 
-    // Generate fallback character reply matching message content & turn
-    if (scenarioId === 'goi-mon-pho-ha-noi') {
-      if (totalUserMsgs === 1) {
-        aiText = isEn
-          ? 'Alright! One rare and well-done pho with less scallions coming right up. Would you like crispy dough sticks (quẩy giòn) or cold iced green tea (trà đá)? Our dough sticks are freshly fried!'
-          : 'Được rồi cháu ơi! Một bát tái chín ít hành nhé. Cháu có muốn dùng thêm quẩy giòn nhúng nước dùng hay uống trà đá mát lạnh không? Quẩy nhà cô vừa mới rán giòn tan luôn!';
-        translation = 'Alright! One rare and well-done pho with less scallions. Would you like crispy dough sticks or cold iced green tea? Our sticks are freshly fried and very crispy!';
-        explanation = 'Cô Mai đã ghi nhận món ăn và chủ động gợi ý đồ ăn kèm (quẩy) cùng thức uống (trà đá). Bạn hãy gọi thêm món nhé!';
-      } else if (totalUserMsgs === 2) {
-        aiText = isEn
-          ? 'Here you go! One golden plate of crispy dough sticks and an iced green tea. Try the beef and see if it fits your taste—garlic vinegar and chili sauce are right beside you!'
-          : 'Có ngay đây cháu! Một đĩa quẩy vàng ruộm và cốc trà đá bớt ngọt đây. Cháu ăn thử miếng thịt bò xem có vừa miệng không, bên cạnh có dấm tỏi với tương ớt cay đấy nhé!';
-        translation = 'Here you go! One golden plate of crispy dough sticks and a green tea. Try the beef and see if it fits your taste, garlic vinegar and chili sauce are right beside you!';
-        explanation = 'Cô Mai mang đồ ăn ra và dặn bạn cách nêm nếm gia vị chuẩn Hà Nội (dấm tỏi, tương ớt). Bạn có thể khen ngon và chuẩn bị xin thanh toán.';
-      } else {
-        aiText = isEn
-          ? 'Your bill is 45,000 VND for pho, 10,000 VND for dough sticks, and 5,000 VND for iced tea—60,000 VND in total! Thank you so much, and have a wonderful trip in Hanoi!'
-          : 'Của cháu bát phở bốn mươi lăm nghìn, quẩy mười nghìn, trà đá năm nghìn, tất cả tròn sáu mươi nghìn đồng cháu nhé! Cảm ơn cháu nhiều, chúc cháu có chuyến đi chơi Hà Nội vui vẻ nha!';
-        translation = 'Your bill is 45k for pho, 10k for dough sticks, 5k for iced tea, total is exactly 60,000 VND! Thank you very much, have a wonderful trip in Hanoi!';
-        explanation = 'Cô Mai đã báo chi tiết từng món và tổng tiền rất rõ ràng. Nhiệm vụ thanh toán hoàn tất xuất sắc!';
-      }
-    } else if (scenarioId === 'bat-xe-om-cong-nghe') {
-      const lower = userMsg.text.toLowerCase();
-      if (lower.includes('quét mã rồi') || lower.includes('chuyển khoản rồi') || lower.includes('đã quét') || lower.includes('đã chuyển') || lower.includes('kiểm tra giúp')) {
-        aiText = isEn
-          ? 'Okay kiddo, I just received your transfer! Thanks a lot—have a great museum visit, and call me whenever you need a ride back!'
-          : 'Oke cháu, chú nhận được tiền chuyển khoản rồi nhé! Cảm ơn cháu nhiều, chúc cháu vào tham quan vui vẻ nha, khi nào về cần xe thì gọi chú!';
-        translation = 'Okay kiddo, I have received your bank transfer! Thanks a lot—enjoy your museum visit, and call me whenever you need a ride back!';
-        explanation = 'Khi hành khách báo đã quét QR xong, tài xế xác nhận "chú nhận được tiền rồi nhé" và chúc khách đi tham quan vui vẻ.';
-      } else if (lower.includes('qr') || lower.includes('chuyển khoản') || lower.includes('thanh toán')) {
-        aiText = isEn
-          ? 'Okay kiddo, my QR code is right behind the seat (account xxxxxxxxx1234)—that will be 35,000 VND! Let me know once you scan it.'
-          : 'Oke cháu, mã QR chú dán ngay sau yên xe (STK xxxxxxxxx1234), của cháu 35.000đ nha. Cháu quét xong báo chú kiểm tra nhé!';
-        translation = 'Okay kiddo, my QR code is right behind the seat (account xxxxxxxxx1234)—35,000 VND please. Let me know once you scan it!';
-        explanation = 'Bác Hùng chỉ chỗ dán mã QR kèm số tài khoản dạng số che (STK xxxxxxxxx1234, không bao giờ có chữ cái như biển số xe) và báo giá cước rõ ràng.';
-      } else if (lower.includes('kẹt') || lower.includes('tắc') || lower.includes('đường') || lower.includes('thời tiết') || lower.includes('mát') || lower.includes('trời')) {
-        aiText = isEn
-          ? 'Yeah, the weather is nice for a ride! Traffic is a bit busy near the intersection, but I know a shortcut so we will be there in ten minutes!'
-          : 'Ừ, giờ này khúc ngã tư hơi đông xe một tí, mà chú rành đường tắt bên hông nên tầm mười phút là tới nơi thôi, cháu cứ yên tâm nha!';
-        translation = 'Yeah, it is a little crowded at the intersection right now, but I know a side shortcut so we will arrive in about ten minutes!';
-        explanation = 'Người Việt thường đáp gọn "Ừ," khi đồng tình hoặc bắt chuyện trên xe thay vì lặp lại nguyên câu cảm thán của người đối diện.';
-      } else if (lower.includes('biển số') || lower.includes('app') || lower.includes('mũ') || lower.includes('nón')) {
-        aiText = isEn
-          ? 'Sure thing, check the app carefully—my plate is 29-B1 456.78! Put this helmet on and hop on when you are ready.'
-          : 'Ờ oke, cháu cứ coi kỹ trên app đi, xe chú biển số 29-B1 456.78 chuẩn luôn đó! Xong rồi đội mũ bảo hiểm này vô chú chở đi nhé.';
-        translation = 'Sure thing, check the app carefully—my plate is 29-B1 456.78! Put this helmet on and hop on when ready.';
-        explanation = 'Khi khách kiểm tra biển số, tài xế người Việt thường đáp thoải mái "Ờ oke, cháu cứ coi kỹ..." và đọc biển số xe chuẩn thực tế.';
-      } else {
-        aiText = isEn
-          ? 'Okay, white shirt by the bus stop—I see you! My plate is 29-B1 456.78, check if it matches your app and put this helmet on!'
-          : 'Oke cháu, chú thấy chỗ đó rồi! Đợi chú tấp xe vô liền nha, xe chú biển số 29-B1 456.78 đó, cháu nhìn thử khớp trên app chưa nhé!';
-        translation = 'Okay kiddo, I see that spot! Pulling over right now—my plate is 29-B1 456.78, check if it matches your app!';
-        explanation = 'Người lớn tuổi / tài xế gọi khách là "cháu" ngoài đời thường xác nhận nhanh bằng "Oke cháu" thay vì "Dạ vâng".';
-      }
+    // Offline: judge this message with the strict rules, then let the character react to it.
+    const completedBefore = completedObjectivesForSession(scenario, session);
+    const completedAfter = evaluateObjectives(scenario, completedBefore, userMsg.text);
+    const newlyDone = completedAfter.filter(taskId => !completedBefore.includes(taskId));
+    if (session.judgedByServer && newlyDone.length) {
+      session.aiCompletedTasks = [...new Set([...(session.aiCompletedTasks || []), ...newlyDone])];
+    }
+    const script = FALLBACK_SCRIPT[scenario.id];
+    if (script) {
+      const pending = (scenario.objectives || []).find(o => !completedAfter.includes(o.id));
+      const line = newlyDone.length
+        ? script.reply[newlyDone[newlyDone.length - 1]]
+        : (pending ? script.nudge[pending.id] : script.closing);
+      const chosen = line || script.closing;
+      aiText = isEn ? chosen.en : chosen.vi;
+      translation = chosen.en;
+      explanation = chosen.note;
     } else {
-      // Generic smart roleplay preserving persona style
-      aiText = isEn
-        ? `Got it! Let's move on to the next step together—what else would you like to ask or confirm?`
-        : `Oke rồi nhé! Mọi thứ rõ ràng cả rồi, tiếp theo cần hỗ trợ thêm gì cứ nói ngay nhé!`;
-      translation = `Got it! Everything is clear—just let me know what else you need next!`;
-      explanation = `Nhân vật phản hồi ngắn gọn, tự nhiên để đẩy tình huống tiến lên bước tiếp theo.`;
+      // Scenario without a script (created by content staff): short, pronoun-free lines that work
+      // for any character, and the explanation tells the learner what to do next.
+      const pending = (scenario.objectives || []).find(o => !completedAfter.includes(o.id));
+      if (!pending) {
+        aiText = isEn ? 'Great, that is everything. Thank you!' : 'Vậy là xong hết rồi nhé, cảm ơn nha!';
+        translation = 'Great, that is everything. Thank you!';
+        explanation = 'Bạn đã hoàn thành tất cả mục tiêu. Bấm "Kết thúc & Xem kết quả" để nhận đánh giá.';
+      } else if (newlyDone.length) {
+        aiText = isEn ? 'Alright, got it! What else?' : 'Được rồi nhé! Còn gì nữa không?';
+        translation = 'Alright, got it! What else?';
+        explanation = `Tốt lắm! Mục tiêu tiếp theo: ${pending.label}.`;
+      } else {
+        aiText = isEn ? 'Hmm, could you say that a bit more clearly?' : 'Ơ, nói rõ hơn một chút được không?';
+        translation = 'Hmm, could you say that a bit more clearly?';
+        explanation = `Câu vừa rồi chưa hoàn thành mục tiêu nào. Hãy thử: ${pending.label}.`;
+      }
     }
 
     const aiMsg = {
@@ -1124,7 +1399,7 @@ export const aiRoleplayService = {
     };
 
     session.messages.push(userMsg, aiMsg);
-    session.completedTasks = computeCompletedObjectivesFromMessages(scenario, session.messages, session.aiCompletedTasks);
+    session.completedTasks = completedObjectivesForSession(scenario, session);
     this.saveRoleplaySession(scenarioId, session);
 
     return { userMsg, aiMsg, session };
