@@ -39,6 +39,7 @@ jobs:
       - name: Build Frontend
         env:
           VITE_API_BASE_URL: https://holavietnamese.online
+          VITE_SUPPORT_EMAIL: support@holavietnamese.online
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
           VITE_AI_PROVIDER: openrouter
           VITE_AI_MODEL: openrouter/free

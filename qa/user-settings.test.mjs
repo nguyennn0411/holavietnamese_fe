@@ -64,4 +64,25 @@ test('settings uses HolaSelect and profile goals match the learning path', async
   assert.match(profileSource, /GOAL_OPTIONS\.map/);
   assert.match(profileSource, /learningPathService\.updatePreferences\(\{\s*learningGoals/);
   assert.doesNotMatch(profileSource, /nativeLanguageOptions|targetLevelOptions/);
+
+  // Notification & Email preferences defaults, security lock, role gate, and rollback on failure
+  assert.equal(DEFAULT_USER_SETTINGS.learningEmailEnabled, true);
+  assert.equal(DEFAULT_USER_SETTINGS.learningReminderEmailEnabled, true);
+  assert.equal(DEFAULT_USER_SETTINGS.vocabularyReminderEmailEnabled, false);
+  assert.equal(DEFAULT_USER_SETTINGS.achievementEmailEnabled, true);
+  assert.equal(DEFAULT_USER_SETTINGS.weeklyReportEmailEnabled, false);
+  assert.equal(DEFAULT_USER_SETTINGS.systemEmailEnabled, false);
+  assert.equal(DEFAULT_USER_SETTINGS.contentReviewEmailEnabled, true);
+
+  const cardSource = readFileSync(
+    new URL('../src/features/account/components/EmailNotificationPreferencesCard.jsx', import.meta.url),
+    'utf8',
+  );
+  assert.match(cardSource, /vocabularyReminderEmailEnabled/);
+  assert.match(cardSource, /weeklyReportEmailEnabled/);
+  assert.match(cardSource, /roles:\s*\['ADMIN',\s*'CONTENT_CREATOR'\]/);
+  assert.match(cardSource, /checked=\{true\}\s+disabled\s+readOnly/);
+  assert.match(settingsSource, /EmailNotificationPreferencesCard/);
+  assert.match(settingsSource, /committedFormRef/);
+  assert.match(settingsSource, /setPrefsSyncError/);
 });

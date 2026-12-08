@@ -2,6 +2,7 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import { Brand } from '@/shared/components/layout/Brand';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/config/support';
 import { BookOpen, Mail, MessageCircle, Heart } from 'lucide-react';
 
 export function AppFooter() {
@@ -40,7 +41,7 @@ export function AppFooter() {
             <Link to="/ai-scenarios" aria-label="Conversation Scenarios" title={bilingualLabel("Luyện hội thoại & Cộng đồng", "Conversation Practice & Community")}>
               <MessageCircle size={16} />
             </Link>
-            <a href="mailto:support@holavietnamese.com" aria-label="Email support" title={bilingualLabel("Hỗ trợ qua Email", "Email Support")}>
+            <a href={SUPPORT_MAILTO} aria-label={bilingualLabel("Hỗ trợ qua Email", "Email Support")} title={`${bilingualLabel("Hỗ trợ qua Email", "Email Support")} (${SUPPORT_EMAIL})`}>
               <Mail size={16} />
             </a>
           </div>
@@ -76,7 +77,7 @@ export function AppFooter() {
         {/* Navigation Column 4: Hỗ trợ & Điều khoản */}
         <nav className="site-footer__column" aria-label={bilingualLabel("Hỗ trợ & Pháp lý", "Support & Legal")}>
           <strong><BilingualText vi="Hỗ trợ & Pháp lý" en="Help & Legal" /></strong>
-          <a href="mailto:support@holavietnamese.com"><BilingualText vi="Liên hệ hỗ trợ" en="Contact Support" /></a>
+          <a href={SUPPORT_MAILTO} title={SUPPORT_EMAIL}><BilingualText vi="Liên hệ hỗ trợ" en="Contact Support" /></a>
           <Link to="/settings"><BilingualText vi="Cài đặt học tập" en="Learning Settings" /></Link>
           <Link to="/login"><BilingualText vi="Điều khoản dịch vụ" en="Terms of Service" /></Link>
           <Link to="/register"><BilingualText vi="Chính sách bảo mật" en="Privacy Policy" /></Link>
@@ -106,7 +107,7 @@ export function AppFooter() {
           <span className="site-footer__sep" aria-hidden="true">·</span>
           <Link to="/register"><BilingualText vi="Bảo mật" en="Privacy" /></Link>
           <span className="site-footer__sep" aria-hidden="true">·</span>
-          <a href="mailto:support@holavietnamese.com"><BilingualText vi="Trợ giúp" en="Help" /></a>
+          <a href={SUPPORT_MAILTO} title={SUPPORT_EMAIL}><BilingualText vi="Trợ giúp" en="Help" /></a>
         </div>
       </div>
     </footer>

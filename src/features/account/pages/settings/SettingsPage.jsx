@@ -3,7 +3,6 @@ import { toast } from 'sonner';
 import {
   Volume2,
   Square,
-  Bell,
   Check,
   CheckCircle2,
   Sparkles,
@@ -12,11 +11,12 @@ import {
   BookOpen,
   ChevronDown,
   ChevronUp,
-  Flame,
   Info,
   Settings2,
 } from 'lucide-react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { EmailNotificationPreferencesCard } from '@/features/account/components/EmailNotificationPreferencesCard';
+import { useAuth } from '@/features/auth/context/AuthContext';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { learnerService } from '@/features/learning/api/learnerService';
 import { getDailyGoalOptions } from '@/features/account/utils/dailyGoalOptions';
@@ -24,6 +24,7 @@ import { learningPathService } from '@/features/learning/learning-path/api/learn
 import {
   DEFAULT_USER_SETTINGS,
   getStoredSettings,
+  normalizeUserSettings,
   saveStoredSettings,
   playAudioSpeedSample,
   playToneSample,
@@ -103,32 +104,43 @@ const VIETNAMESE_TONES_GUIDE = [
 export function SettingsPage() {
   const lang = useTextLanguage();
   const isVi = lang === 'vi';
+  const { user } = useAuth();
   const [form, setForm] = useState(null);
   const [state, setState] = useState({ loading: true, saving: false, error: '', message: '' });
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [prefsSyncError, setPrefsSyncError] = useState('');
   const [isPlayingAudioSample, setIsPlayingAudioSample] = useState(false);
   const [activeTonePlaying, setActiveTonePlaying] = useState(null);
   const [showToneGuide, setShowToneGuide] = useState(false);
   const [autoSavedTime, setAutoSavedTime] = useState(null);
-  const [notificationStatus, setNotificationStatus] = useState(() => {
+  const [, setNotificationStatus] = useState(() => {
     return typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported';
   });
 
   const autoSaveTimerRef = useRef(null);
   // Last daily goal sent to the learning path, so other settings do not re-send it.
   const syncedMinutesRef = useRef(null);
+  const committedFormRef = useRef(DEFAULT_USER_SETTINGS);
+  const lastFailedFormRef = useRef(null);
 
-  // Load remote settings and merge with local storage
+  // Load remote settings cleanly per signed-in account (fallback to local only on offline error)
   const load = useCallback(async () => {
-    const local = getStoredSettings();
+    setState((s) => ({ ...s, loading: true, error: '' }));
+    setPrefsSyncError('');
+    lastFailedFormRef.current = null;
     try {
       const remote = await learnerService.getSettings();
-      const merged = { ...DEFAULT_USER_SETTINGS, ...local, ...remote };
+      const merged = normalizeUserSettings(remote);
+      committedFormRef.current = merged;
+      draftFormRef.current = merged;
       setForm(merged);
       saveStoredSettings(merged);
       syncedMinutesRef.current = Number(remote?.dailyLearningGoalMinutes) || null;
     } catch {
-      // Fallback to local settings
-      setForm({ ...DEFAULT_USER_SETTINGS, ...local });
+      const local = getStoredSettings();
+      committedFormRef.current = local;
+      draftFormRef.current = local;
+      setForm(local);
     } finally {
       setState((s) => ({ ...s, loading: false }));
     }
@@ -140,20 +152,29 @@ export function SettingsPage() {
       stopSpeechSample();
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-  }, [load]);
+  }, [load, user?.id]);
 
-  // Save changes to backend and localStorage
+  const draftFormRef = useRef(DEFAULT_USER_SETTINGS);
+
+  // Save changes to backend and rollback/report cleanly when API fails
   const persistChanges = useCallback(async (nextForm, isManual = false) => {
-    saveStoredSettings(nextForm);
-
+    setSavingPrefs(true);
+    setPrefsSyncError('');
     if (isManual) {
       setState((s) => ({ ...s, saving: true, error: '', message: '' }));
     }
 
     try {
-      await learnerService.updateSettings(nextForm);
+      const response = await learnerService.updateSettings(nextForm);
+      const saved = normalizeUserSettings(response?.result ?? response ?? nextForm);
+      committedFormRef.current = saved;
+      draftFormRef.current = saved;
+      lastFailedFormRef.current = null;
+      setForm(saved);
+      saveStoredSettings(saved);
+
       // The Learning Path and Profile read the daily goal from the learning path preferences.
-      const minutes = Number(nextForm.dailyLearningGoalMinutes);
+      const minutes = Number(saved.dailyLearningGoalMinutes);
       if (minutes && minutes !== syncedMinutesRef.current) {
         syncedMinutesRef.current = minutes;
         learningPathService.updatePreferences({ dailyStudyMinutes: minutes }).catch(() => {
@@ -171,30 +192,48 @@ export function SettingsPage() {
           error: '',
           message: bilingualLabel('Đã lưu thiết lập thành công!', 'Settings saved!'),
         }));
-        toast.success(bilingualLabel('Đã lưu thiết lập thành công!', 'Settings saved!'));
       }
+      toast.success(bilingualLabel('Đã lưu thiết lập thành công!', 'Settings saved!'));
     } catch (err) {
-      console.warn('Backend settings update sync note:', err.message);
+      const errorMsg = err?.response?.data?.message || err?.message || bilingualLabel('Lỗi mạng', 'Network error');
+      const rolledBack = committedFormRef.current || getStoredSettings();
+      draftFormRef.current = rolledBack;
+      lastFailedFormRef.current = nextForm;
+      setForm(rolledBack);
+      saveStoredSettings(rolledBack);
+      setPrefsSyncError(bilingualLabel('Không thể lưu lên máy chủ: ', 'Could not save to the server: ') + errorMsg);
       if (isManual) {
-        setState((s) => ({ ...s, saving: false, error: err.message || bilingualLabel('Không thể đồng bộ với máy chủ.', 'Could not sync with the server.') }));
-        toast.error(bilingualLabel('Không thể lưu lên máy chủ: ', 'Could not save to the server: ') + (err.message || bilingualLabel('Lỗi mạng', 'Network error')));
+        setState((s) => ({
+          ...s,
+          saving: false,
+          message: '',
+          error: bilingualLabel('Không thể đồng bộ với máy chủ: ', 'Could not sync with the server: ') + errorMsg,
+        }));
       }
+      toast.error(bilingualLabel('Không thể lưu lên máy chủ: ', 'Could not save to the server: ') + errorMsg);
+    } finally {
+      setSavingPrefs(false);
     }
   }, []);
 
-  // Handle setting updates with auto-save
+  // Handle setting updates with debounced server save; commit only after server confirms
   const updateField = (key, value) => {
-    setForm((prev) => {
-      const updated = { ...prev, [key]: value };
-      saveStoredSettings(updated);
+    const base = draftFormRef.current || form || DEFAULT_USER_SETTINGS;
+    const updated = { ...base, [key]: value };
+    draftFormRef.current = updated;
+    setForm(updated);
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(() => {
+      persistChanges(updated, false);
+    }, 300);
+  };
 
-      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-      autoSaveTimerRef.current = setTimeout(() => {
-        persistChanges(updated, false);
-      }, 500);
-
-      return updated;
-    });
+  const handleRetrySync = () => {
+    if (lastFailedFormRef.current) {
+      persistChanges(lastFailedFormRef.current, false);
+    } else {
+      load();
+    }
   };
 
   const toggleField = (key) => {
@@ -594,62 +633,17 @@ export function SettingsPage() {
         </div>
 
         {/* ========================================================
-            5. THÔNG BÁO NHẮC NHỞ CHUỖI STREAK (NOTIFICATIONS)
+            5. TÙY CHỌN THÔNG BÁO & EMAIL CHI TIẾT
             ======================================================== */}
-        <div className="settings-card">
-          <div className="settings-card-header">
-            <div className="settings-card-info">
-              <b>
-                <Flame size={18} className="text-[#ea580c]" />
-                <BilingualText vi="Thông báo nhắc nhở chuỗi Streak" en="Streak Reminder Notifications" />
-              </b>
-              <small>
-                <BilingualText
-                  vi="Nhắc bạn học bài trước 21h hàng ngày để không bị đứt chuỗi"
-                  en="Remind you to complete a daily lesson before 9:00 PM to protect your learning streak"
-                />
-              </small>
-            </div>
-            <div className="settings-card-action">
-              <label className="hola-switch" aria-label={bilingualLabel("Bật thông báo nhắc nhở chuỗi Streak", "Toggle streak reminder notifications")}>
-                <input
-                  type="checkbox"
-                  checked={!!form.notificationsEnabled}
-                  onChange={() => toggleField('notificationsEnabled')}
-                />
-                <span className="hola-switch-track">
-                  <span className="hola-switch-thumb" />
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#f1f5f9]">
-            <div className="text-xs text-[#64748b] flex items-center gap-2">
-              <Bell size={13} className="text-[#ea580c]" />
-              <span>
-                {form.notificationsEnabled ? (
-                  <BilingualText
-                    vi="Đang bật · Thông báo gửi lúc 20:30 mỗi tối nếu chưa hoàn thành mục tiêu ngày."
-                    en="Active · Notifications arrive at 8:30 PM if daily goal is not yet achieved."
-                  />
-                ) : (
-                  <BilingualText vi="Đang tắt nhắc nhở chuỗi Streak." en="Streak reminders are currently disabled." />
-                )}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              className="settings-pill-btn"
-              onClick={handleTestNotification}
-              title={bilingualLabel("Kiểm tra thông báo hệ thống và chuông ứng dụng", "Test system and in-app notifications")}
-            >
-              <Bell size={13} />
-              <span><BilingualText vi="Gửi thông báo thử" en="Send test notification" /></span>
-            </button>
-          </div>
-        </div>
+        <EmailNotificationPreferencesCard
+          form={form}
+          userRole={user?.role}
+          pending={savingPrefs}
+          syncError={prefsSyncError}
+          onToggle={toggleField}
+          onRetrySync={handleRetrySync}
+          onTestNotification={handleTestNotification}
+        />
 
         {/* ========================================================
             FOOTER: AUTO-SAVE STATUS & MANUAL SAVE BUTTON
