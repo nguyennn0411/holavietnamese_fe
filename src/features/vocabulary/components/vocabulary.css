@@ -1329,3 +1329,958 @@ body:has(.vocabulary-ui dialog[open]) {
   .vocabulary-review-page .vocabulary-review-statistics > div + div { border-left: 0; border-top: 1px solid var(--color-border); }
   .vocabulary-detail-page .vocabulary-detail-hero, .vocabulary-detail-page .vocabulary-meaning-detail, .vocabulary-detail-page .vocabulary-detail-footer { padding: 22px; }
 }
+
+/* ==========================================================================
+   Vocabulary Notebook Redesign (.vocabulary-notebook-page & notebook modals)
+   Scoped cleanly so Catalog, Flashcard, and Review pages stay untouched.
+   ========================================================================== */
+.vocabulary-notebook-page .vn-nb-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 28px;
+  margin: 0 0 20px;
+  border: 1px solid #E8E5DF;
+  border-radius: 18px;
+  background: #FFFFFF;
+}
+
+.vocabulary-notebook-page .vn-nb-header__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.vocabulary-notebook-page .vn-nb-back-link,
+.vocabulary-notebook-detail .vn-nb-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #C2410C;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.vocabulary-notebook-page .vn-nb-back-link:hover,
+.vocabulary-notebook-detail .vn-nb-back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vocabulary-notebook-page .vn-nb-nav-sep {
+  color: #CBD5E1;
+}
+
+.vocabulary-notebook-page .vn-nb-secondary-link {
+  color: #64748B;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vocabulary-notebook-page .vn-nb-secondary-link:hover {
+  color: #0F172A;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vocabulary-notebook-page .vn-nb-header__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vocabulary-notebook-page .vn-nb-header__copy h1 {
+  margin: 0 0 6px;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 900;
+  line-height: 1.2;
+  color: #0F172A;
+}
+
+.vocabulary-notebook-page .vn-nb-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #64748B;
+  line-height: 1.55;
+}
+
+.vocabulary-notebook-page .vn-nb-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.vocabulary-notebook-page .vn-nb-add-btn {
+  min-height: 42px !important;
+  height: 42px;
+  padding: 0 16px !important;
+  border-radius: 12px !important;
+  border: 1px solid #E2E8F0 !important;
+  background: #FFFDF9 !important;
+  color: #253044 !important;
+  font-weight: 700 !important;
+}
+
+.vocabulary-notebook-page .vn-nb-add-btn:hover {
+  background: #FFF7ED !important;
+  border-color: #FDBA74 !important;
+  color: #C2410C !important;
+}
+
+.vocabulary-notebook-page .vn-nb-review-btn {
+  min-height: 42px !important;
+  height: 42px;
+  padding: 0 18px !important;
+  border-radius: 12px !important;
+  background: #EA580C !important;
+  border: 1px solid #EA580C !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  text-decoration: none;
+}
+
+.vocabulary-notebook-page .vn-nb-review-btn:hover {
+  background: #C2410C !important;
+  border-color: #C2410C !important;
+}
+
+.vocabulary-notebook-page .vn-nb-review-btn .bilingual-text {
+  color: inherit;
+}
+
+/* 4 Stat Cards */
+.vocabulary-notebook-page .vn-nb-stats-section {
+  margin: 0 0 20px;
+}
+
+.vocabulary-notebook-page .vn-nb-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #E8E5DF;
+  border-radius: 16px;
+  background: #FFFFFF;
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-card.is-due {
+  background: #FFFDF9;
+  border-color: #FED7AA;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-icon.is-total {
+  background: #F1F5F9;
+  color: #334155;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-icon.is-due {
+  background: #FFEDD5;
+  color: #EA580C;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-icon.is-learning {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-icon.is-mastered {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-body > span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748B;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-body > strong {
+  font-size: 26px;
+  font-weight: 850;
+  line-height: 1.15;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+
+.vocabulary-notebook-page .vn-nb-stat-body > small {
+  font-size: 11.5px;
+  color: #64748B;
+  line-height: 1.35;
+}
+
+.vocabulary-notebook-page .vn-nb-stats-error,
+.vocabulary-notebook-page .vn-nb-inline-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid #FECACA;
+  border-radius: 14px;
+  background: #FEF2F2;
+  color: #991B1B;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.vocabulary-notebook-page .vn-nb-stats-error button,
+.vocabulary-notebook-page .vn-nb-inline-error button {
+  min-height: 34px !important;
+  height: 34px;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+}
+
+/* Filter Toolbar: Search -> Course -> Lesson -> Reset */
+.vocabulary-notebook-page .vn-nb-toolbar {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.8fr) repeat(2, minmax(170px, 1fr)) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  margin: 0 0 20px;
+  border: 1px solid #E8E5DF;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+.vocabulary-notebook-page .vn-nb-toolbar .vn-nb-search-field,
+.vocabulary-notebook-page .vn-nb-toolbar .vn-nb-filter-field {
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .vn-nb-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .vn-nb-search-icon {
+  position: absolute !important;
+  left: 14px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  color: #64748B;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.vocabulary-notebook-page .vn-nb-search-input {
+  width: 100%;
+  min-height: 42px !important;
+  height: 42px !important;
+  margin: 0;
+  padding: 0 36px 0 40px !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 12px !important;
+  background: #FFFDF9 !important;
+  color: #0F172A !important;
+  font-size: 13.5px !important;
+  box-sizing: border-box;
+}
+
+.vocabulary-notebook-page .vn-nb-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.vocabulary-notebook-page .vn-nb-search-input:focus {
+  border-color: #EA580C !important;
+  background: #FFFFFF !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14) !important;
+}
+
+.vocabulary-notebook-page .vn-nb-search-clear {
+  position: absolute !important;
+  right: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 2;
+}
+
+.vocabulary-notebook-page .vn-nb-toolbar .hola-native-select,
+.vocabulary-notebook-page .vn-nb-toolbar select,
+.vocabulary-notebook-page .vn-nb-toolbar .hola-select-trigger {
+  min-height: 42px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+}
+
+.vocabulary-notebook-page .vn-nb-reset-btn {
+  min-height: 42px !important;
+  height: 42px !important;
+  padding: 0 16px !important;
+  border-radius: 12px !important;
+  border: 1px solid #E2E8F0 !important;
+  background: #FFFDF9 !important;
+  color: #334155 !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+}
+
+.vocabulary-notebook-page .vn-nb-reset-btn:hover:not(:disabled) {
+  background: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+.vocabulary-notebook-page .vn-nb-status-banner,
+.vocabulary-notebook-detail .vn-nb-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 15px;
+  margin: 0 0 16px;
+  border: 1px solid #A7F3D0;
+  border-radius: 12px;
+  background: #ECFDF5;
+  color: #065F46;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vocabulary-notebook-page .vn-nb-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 14px;
+}
+
+/* 2-Column Vocabulary Card Grid */
+.vocabulary-notebook-page .vn-nb-card-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch;
+  gap: 18px;
+}
+
+.vocabulary-notebook-page .vn-nb-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 20px 22px;
+  border: 1px solid #E8E5DF;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: none;
+  gap: 12px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vocabulary-notebook-page .vn-nb-card:hover {
+  border-color: #FDBA74;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+}
+
+.vocabulary-notebook-page .vn-nb-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vn-nb-card__source {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.vn-nb-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vn-nb-status-badge.is-new {
+  background: #F1F5F9;
+  color: #475569;
+}
+
+.vn-nb-status-badge.is-learning {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+.vn-nb-status-badge.is-review {
+  background: #E0F2FE;
+  color: #0369A1;
+}
+
+.vn-nb-status-badge.is-mastered {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.vn-nb-status-badge.is-unknown {
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.vocabulary-notebook-page .vn-nb-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vocabulary-notebook-page .vn-nb-card__word-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vocabulary-notebook-page .vn-nb-card__word-row h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1.25;
+  color: #0F172A;
+}
+
+.vocabulary-notebook-page .vn-nb-card__word-link:hover {
+  color: #C2410C;
+}
+
+.vocabulary-notebook-page .vn-nb-card__bookmark {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #FFF7ED;
+  color: #EA580C;
+  flex-shrink: 0;
+}
+
+.vocabulary-notebook-page .vn-nb-card__pronunciation {
+  margin: 0;
+  font-size: 13px;
+  color: #64748B;
+}
+
+.vocabulary-notebook-page .vn-nb-card__meaning {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #1E293B;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.vocabulary-notebook-page .vn-nb-card__example {
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid #FDBA74;
+  border-radius: 0 10px 10px 0;
+  background: #FFFDF9;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.vocabulary-notebook-page .vn-nb-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.vocabulary-notebook-page .vn-nb-card__meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #64748B;
+}
+
+.vocabulary-notebook-page .vn-nb-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #F1F5F9;
+}
+
+.vocabulary-notebook-page .vn-nb-card__actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vocabulary-notebook-page .vn-nb-card__actions .vn-nb-action-icon {
+  display: inline-grid !important;
+  place-items: center;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid #E2E8F0 !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+}
+
+.vocabulary-notebook-page .vn-nb-card__actions .vn-nb-action-icon:hover {
+  background: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+.vocabulary-notebook-page .vn-nb-card__actions .vn-nb-action-icon.is-danger {
+  color: #DC2626 !important;
+  border-color: #FECACA !important;
+  background: #FEF2F2 !important;
+}
+
+.vocabulary-notebook-page .vn-nb-card__actions .vn-nb-action-icon.is-danger:hover {
+  background: #FEE2E2 !important;
+  border-color: #FCA5A5 !important;
+  color: #B91C1C !important;
+}
+
+.vocabulary-notebook-page .vn-nb-pagination {
+  margin-top: 22px;
+  justify-content: center;
+  gap: 12px;
+}
+
+.vocabulary-notebook-page .vn-nb-page-indicator {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* Modals (Detail, Form, Delete) */
+.vn-nb-modal {
+  padding: 0 !important;
+  border-radius: 20px !important;
+  border: 1px solid #E2E8F0 !important;
+  background: #FFFFFF !important;
+}
+
+.vn-nb-modal > .row {
+  padding: 18px 24px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.vn-nb-modal > .row h2 {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #0F172A;
+}
+
+.vn-nb-modal--detail {
+  width: min(680px, calc(100vw - 32px)) !important;
+}
+
+.vn-nb-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px 0;
+}
+
+.vn-nb-detail__hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.vn-nb-detail__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.vn-nb-detail__title-block h3 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 900;
+  color: #0F172A;
+  line-height: 1.2;
+}
+
+.vn-nb-detail__block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vn-nb-detail__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748B;
+}
+
+.vn-nb-detail__pronunciation {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #475569;
+}
+
+.vn-nb-detail__meaning {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #0F172A;
+}
+
+.vn-nb-detail__example {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid #EA580C;
+  border-radius: 0 10px 10px 0;
+  background: #FFFDF9;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #334155;
+}
+
+.vn-nb-detail__note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #334155;
+}
+
+.vn-nb-detail__meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.vn-nb-detail__meta-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #FFFDF9;
+}
+
+.vn-nb-detail__meta-card dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748B;
+  margin-bottom: 4px;
+}
+
+.vn-nb-detail__meta-card dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: #0F172A;
+}
+
+.vn-nb-detail__submeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.vn-nb-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.vocabulary-notebook-detail .vn-nb-detail-footer {
+  padding: 16px 24px !important;
+  margin-top: 20px;
+  border-top: 1px solid #E2E8F0;
+  background: #F8FAFC;
+}
+
+/* Form Modal (2 sections) */
+.vn-nb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px 24px;
+}
+
+.vn-nb-system-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #FED7AA;
+  background: #FFF7ED;
+  color: #9A3412;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.vn-nb-system-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.vn-nb-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  background: #FFFDF9;
+  min-width: 0;
+}
+
+.vn-nb-form-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.vn-nb-form-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vn-nb-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.vn-nb-required {
+  color: #EA580C;
+}
+
+.vn-nb-form input,
+.vn-nb-form textarea {
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+.vn-nb-form .is-readonly {
+  background: #F1F5F9 !important;
+  color: #475569 !important;
+  cursor: not-allowed;
+}
+
+.vn-nb-form-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+  font-size: 13px;
+}
+
+.vn-nb-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #E2E8F0;
+  margin: 0;
+}
+
+/* Delete Modal */
+.vn-nb-modal--delete {
+  width: min(500px, calc(100vw - 32px)) !important;
+}
+
+.vn-delete-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px 24px;
+}
+
+.vn-delete-modal__lead {
+  margin: 0;
+  font-size: 14px;
+  color: #334155;
+}
+
+.vn-delete-modal__word-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+}
+
+.vn-delete-modal__word-box strong {
+  font-size: 18px;
+  color: #0F172A;
+}
+
+.vn-delete-modal__word-box span {
+  font-size: 13px;
+  color: #64748B;
+}
+
+.vn-delete-modal__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #FDE68A;
+  background: #FFFBEB;
+  color: #92400E;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.vn-delete-modal__warning svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.vn-delete-modal__warning p {
+  margin: 0;
+}
+
+.vn-delete-modal__warning p + p {
+  margin-top: 6px;
+}
+
+@media (max-width: 1024px) {
+  .vocabulary-notebook-page .vn-nb-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vocabulary-notebook-page .vn-nb-toolbar {
+    grid-template-columns: minmax(200px, 1fr) repeat(2, minmax(150px, 1fr));
+  }
+  .vocabulary-notebook-page .vn-nb-reset-btn {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 767px) {
+  .vocabulary-notebook-page .vn-nb-header {
+    padding: 18px 16px;
+  }
+  .vocabulary-notebook-page .vn-nb-header__actions {
+    width: 100%;
+  }
+  .vocabulary-notebook-page .vn-nb-header__actions .button,
+  .vocabulary-notebook-page .vn-nb-header__actions button {
+    flex: 1;
+  }
+  .vocabulary-notebook-page .vn-nb-stats-grid,
+  .vocabulary-notebook-page .vn-nb-card-grid,
+  .vocabulary-notebook-page .vn-nb-toolbar,
+  .vn-nb-form-row-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .vocabulary-notebook-page .vn-nb-reset-btn {
+    grid-column: auto;
+    justify-self: stretch;
+  }
+  .vn-nb-form,
+  .vn-nb-detail,
+  .vn-delete-modal {
+    padding: 16px;
+  }
+}
