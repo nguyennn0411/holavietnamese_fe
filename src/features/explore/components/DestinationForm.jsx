@@ -68,7 +68,7 @@ export function DestinationForm({ entry, onSaved, onCancel, onBusyChange }) {
       </label>
       <p><strong><BilingualText>Trạng thái:</BilingualText></strong> <BilingualText>DRAFT</BilingualText></p>
       {draft.imageUrl && <ContentImage src={draft.imageUrl} alt={draft.nameVi || 'Ảnh điểm đến'} className="figma-art" style={{ maxHeight: 180, objectFit: 'cover', borderRadius: 8 }} />}
-      {entry && <DestinationContentEditor destinationId={entry.id} editable embedded onChange={linkedContentChanged} />}
+      {entry && <DestinationContentEditor destinationId={entry.id} region={draft.region} editable embedded onChange={linkedContentChanged} />}
     </fieldset>
     {error && <Notice kind="error">{error.status === 409 ? <BilingualText vi="Slug đã tồn tại. Vui lòng nhập slug khác." en="This slug already exists. Please enter another slug." /> : <BilingualText>{error.message}</BilingualText>}</Notice>}
     <div className="actions" style={{ marginTop: 20 }}>

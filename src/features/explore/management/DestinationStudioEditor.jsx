@@ -23,7 +23,7 @@ import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { DestinationContentEditor } from '@/features/explore/components/DestinationContentEditor';
-import { DestinationStatusBadge } from '@/features/explore/components/DestinationMetadata';
+import { DestinationRegion, DestinationStatusBadge } from '@/features/explore/components/DestinationMetadata';
 import { CourseThumbnail } from '@/features/learning/course/components/CourseInfo';
 import {
   DESTINATION_REGIONS,
@@ -115,6 +115,7 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
   const [saveError, setSaveError] = useState('');
   const [busyAction, setBusyAction] = useState('');
   const [previewLang, setPreviewLang] = useState('vi');
+  const [previewVariantsByWordId, setPreviewVariantsByWordId] = useState(() => new Map());
 
   useEffect(() => {
     setDraft(destinationDraft(entry));
@@ -328,6 +329,38 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
     }
     return [...map.values()];
   }, [linksState.courses]);
+
+  const previewWordIdsKey = useMemo(
+    () => (linksState.words || []).map((w) => w.id).filter(Boolean).join(','),
+    [linksState.words],
+  );
+
+  // Tinh lai bien the vung mien theo draft.region cho tab Xem truoc.
+  useEffect(() => {
+    if (activeTab !== 'preview' || !draft.region || !previewWordIdsKey) {
+      setPreviewVariantsByWordId(new Map());
+      return undefined;
+    }
+    const controller = new AbortController();
+    const ids = previewWordIdsKey.split(',').map(Number).filter((wid) => Number.isInteger(wid) && wid > 0);
+    destinationExploreService
+      .vocabularyVariants(ids, draft.region, { signal: controller.signal })
+      .then((rows) => {
+        if (controller.signal.aborted) return;
+        const grouped = new Map();
+        for (const variant of rows || []) {
+          if (variant?.region !== draft.region) continue;
+          const key = String(variant.vocabularyId);
+          if (!grouped.has(key)) grouped.set(key, []);
+          grouped.get(key).push(variant);
+        }
+        setPreviewVariantsByWordId(grouped);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPreviewVariantsByWordId(new Map());
+      });
+    return () => controller.abort();
+  }, [activeTab, draft.region, previewWordIdsKey]);
 
   const busy = Boolean(busyAction);
 
@@ -648,6 +681,7 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
           ) : (
             <DestinationContentEditor
               destinationId={entry.id}
+              region={draft.region}
               editable
               embedded
               disabled={busy}
@@ -750,12 +784,23 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
                 </h4>
                 {linksState.words.length ? (
                   <ul className="m-0 p-0 list-none space-y-2 text-xs">
-                    {linksState.words.map((w) => (
-                      <li key={w.id} className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 last:border-0">
-                        <strong className="text-slate-900">{w.word}</strong>
-                        <AdminStatusBadge status={w.status} size="sm" />
-                      </li>
-                    ))}
+                    {linksState.words.map((w) => {
+                      const regionVars = previewVariantsByWordId.get(String(w.id))
+                        ?? (w.regionalVariants || []).filter((v) => v?.region === draft.region);
+                      return (
+                        <li key={w.id} className="flex items-start justify-between gap-2 pb-1.5 border-b border-slate-100 last:border-0">
+                          <div className="min-w-0">
+                            <strong className="text-slate-900 block">{w.word}</strong>
+                            {regionVars.length > 0 && (
+                              <span className="text-[11px] text-[#C2410C] font-medium block">
+                                <DestinationRegion value={draft.region} />: {regionVars.map((v) => v.word).join(', ')}
+                              </span>
+                            )}
+                          </div>
+                          <AdminStatusBadge status={w.status} size="sm" />
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : <p className="muted text-xs m-0">{previewLang === 'vi' ? 'Chưa có từ vựng liên kết.' : 'No linked vocabulary.'}</p>}
               </div>

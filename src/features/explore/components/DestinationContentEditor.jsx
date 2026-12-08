@@ -5,6 +5,7 @@ import {
   BookOpen,
   FileText,
   GraduationCap,
+  MapPin,
   MessageSquare,
   Plus,
   Search,
@@ -14,6 +15,7 @@ import { BilingualText, useBilingualLabel } from '@/shared/components/common/Bil
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 import { Notice } from '@/shared/components/common/Ui';
+import { DestinationRegion } from '@/features/explore/components/DestinationMetadata';
 import { destinationExploreService } from '@/features/explore/api/destinationExploreService';
 import { exploreCultures, openableExploreScenarios } from '@/features/explore/models/DestinationExplore';
 import { cultureService } from '@/features/culture/api/cultureService';
@@ -29,6 +31,11 @@ const SUBTABS = [
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const itemIdOf = (kind, item) => String(kind === 'courses' ? (item?.courseId ?? item?.id) : item?.id);
+
+const variantsForRegion = (variants, region) => {
+  if (!region || !Array.isArray(variants)) return [];
+  return variants.filter((variant) => variant?.region === region);
+};
 
 function itemTitle(kind, item, label) {
   if (!item) return '—';
@@ -63,6 +70,7 @@ function normalizeCourseCandidate(item) {
  */
 export function DestinationContentEditor({
   destinationId,
+  region = '',
   editable = false,
   embedded = false,
   disabled = false,
@@ -86,8 +94,42 @@ export function DestinationContentEditor({
   const [saveError, setSaveError] = useState('');
   const [saveMessage, setSaveMessage] = useState('');
   const [activeTab, setActiveTab] = useState('vocabulary');
+  const [regionVariantsByWordId, setRegionVariantsByWordId] = useState(() => new Map());
 
   const current = isControlled ? linksState : internalState;
+  const wordIdsKey = useMemo(
+    () => (current.words || []).map((w) => w.id).filter(Boolean).join(','),
+    [current.words],
+  );
+
+  // Tinh lai bien the theo vung mien hien tai cho cac tu da lien ket ma khong xoa hoac mat trang thai chua luu.
+  useEffect(() => {
+    if (!region || !wordIdsKey) {
+      setRegionVariantsByWordId(new Map());
+      return undefined;
+    }
+    const controller = new AbortController();
+    const ids = wordIdsKey.split(',').map(Number).filter((wid) => Number.isInteger(wid) && wid > 0);
+    destinationExploreService
+      .vocabularyVariants(ids, region, { signal: controller.signal })
+      .then((rows) => {
+        if (controller.signal.aborted) return;
+        const grouped = new Map();
+        for (const variant of rows || []) {
+          if (variant?.region !== region) continue;
+          const key = String(variant.vocabularyId);
+          if (!grouped.has(key)) grouped.set(key, []);
+          grouped.get(key).push(variant);
+        }
+        setRegionVariantsByWordId(grouped);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRegionVariantsByWordId(new Map());
+        }
+      });
+    return () => controller.abort();
+  }, [region, wordIdsKey]);
   const updateState = useCallback(
     (updater) => {
       if (isControlled) {
@@ -217,6 +259,8 @@ export function DestinationContentEditor({
       <LinkedContentSplitPicker
         key={activeTab}
         kind={activeTab}
+        region={region}
+        regionVariantsByWordId={regionVariantsByWordId}
         selected={current[stateKeyForTab] || []}
         editable={editable && !disabled && !saving}
         onChange={(nextItems) => {
@@ -256,10 +300,11 @@ export function DestinationContentEditor({
   );
 }
 
-function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
+function LinkedContentSplitPicker({ kind, region = '', regionVariantsByWordId, selected, editable, onChange }) {
   const label = useBilingualLabel();
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
+  const [vocabMode, setVocabMode] = useState('regional');
   const [levelFilter, setLevelFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [candidates, setCandidates] = useState([]);
@@ -271,6 +316,12 @@ function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
       setCandidates([]);
       return undefined;
     }
+    if (kind === 'vocabulary' && vocabMode === 'regional' && !region) {
+      setCandidates([]);
+      setSearching(false);
+      setSearchError('');
+      return undefined;
+    }
     const controller = new AbortController();
     setSearching(true);
     setSearchError('');
@@ -279,8 +330,24 @@ function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
       try {
         let items = [];
         if (kind === 'vocabulary') {
-          const data = await destinationExploreService.vocabulary(query, { signal: controller.signal });
-          items = Array.isArray(data) ? data : data?.content || [];
+          const data = await destinationExploreService.vocabularyCandidates(
+            {
+              keyword: query,
+              region,
+              regionalOnly: vocabMode === 'regional',
+            },
+            { signal: controller.signal },
+          );
+          const rows = Array.isArray(data) ? data : data?.content || [];
+          const deduped = new Map();
+          for (const row of rows) {
+            if (!row?.id || deduped.has(String(row.id))) continue;
+            deduped.set(String(row.id), {
+              ...row,
+              regionalVariants: variantsForRegion(row.regionalVariants, region),
+            });
+          }
+          items = [...deduped.values()];
         } else if (kind === 'culture') {
           const rows = await exploreCultures({ signal: controller.signal });
           const q = query.toLowerCase();
@@ -325,7 +392,7 @@ function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
 
     load();
     return () => controller.abort();
-  }, [editable, kind, query, levelFilter, statusFilter, label]);
+  }, [editable, kind, query, region, vocabMode, levelFilter, statusFilter, label]);
 
   const selectedIds = useMemo(() => new Set(selected.map((item) => itemIdOf(kind, item))), [kind, selected]);
   const available = useMemo(
@@ -359,10 +426,21 @@ function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#0F172A' }}>
-            <BilingualText vi={headingMeta.vi} en={headingMeta.en} />
-          </h3>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#0F172A' }}>
+              <BilingualText vi={headingMeta.vi} en={headingMeta.en} />
+            </h3>
+            {kind === 'vocabulary' && (
+              <span className="dest-vocab-region-pill">
+                <MapPin size={13} aria-hidden="true" />
+                <span><BilingualText vi="Vùng miền điểm đến:" en="Destination region:" /></span>
+                <strong>
+                  {region ? <DestinationRegion value={region} /> : <BilingualText vi="Chưa chọn" en="Not selected" />}
+                </strong>
+              </span>
+            )}
+          </div>
           {kind === 'courses' && (
             <p className="m-0 mt-1 text-xs text-slate-500">
               <BilingualText
@@ -396,8 +474,16 @@ function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
                   }
                 }}
                 placeholder={label(
-                  kind === 'courses' ? 'Tìm theo tên hoặc mã khóa học...' : `Tìm ${headingMeta.vi.toLowerCase()}...`,
-                  kind === 'courses' ? 'Search by course title or code...' : `Search ${headingMeta.en.toLowerCase()}...`,
+                  kind === 'courses'
+                    ? 'Tìm theo tên hoặc mã khóa học...'
+                    : kind === 'vocabulary'
+                    ? 'Tìm theo từ chuẩn hoặc biến thể vùng hiện tại...'
+                    : `Tìm ${headingMeta.vi.toLowerCase()}...`,
+                  kind === 'courses'
+                    ? 'Search by course title or code...'
+                    : kind === 'vocabulary'
+                    ? 'Search by standard word or current region variant...'
+                    : `Search ${headingMeta.en.toLowerCase()}...`,
                 )}
                 style={{ flex: 1, minHeight: 40, height: 40 }}
               />
@@ -411,6 +497,36 @@ function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
                 <BilingualText vi="Tìm" en="Search" />
               </button>
             </div>
+
+            {kind === 'vocabulary' && (
+              <div className="dest-vocab-mode-bar" role="group" aria-label={label('Chế độ lọc từ vựng', 'Vocabulary filter mode')}>
+                <button
+                  type="button"
+                  aria-pressed={vocabMode === 'regional'}
+                  className={`dest-vocab-mode-btn${vocabMode === 'regional' ? ' is-active' : ''}`}
+                  onClick={() => setVocabMode('regional')}
+                >
+                  <BilingualText vi="Có biến thể vùng miền" en="With regional variants" />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={vocabMode === 'all'}
+                  className={`dest-vocab-mode-btn${vocabMode === 'all' ? ' is-active' : ''}`}
+                  onClick={() => setVocabMode('all')}
+                >
+                  <BilingualText vi="Tất cả từ phù hợp" en="All matching words" />
+                </button>
+              </div>
+            )}
+
+            {kind === 'vocabulary' && vocabMode === 'regional' && !region && (
+              <p className="muted m-0" style={{ fontSize: 12 }}>
+                <BilingualText
+                  vi="Chọn vùng miền cho điểm đến để lọc biến thể tương ứng, hoặc chuyển sang chế độ Tất cả từ phù hợp."
+                  en="Select a destination region to filter regional variants, or switch to All matching words."
+                />
+              </p>
+            )}
 
             {kind === 'courses' && (
               <div className="grid grid-cols-2 gap-2">
@@ -448,11 +564,19 @@ function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
                 {available.map((item) => {
                   const id = itemIdOf(kind, item);
                   const status = item.status || (kind === 'culture' ? 'PUBLISHED' : '');
+                  const itemVariants = kind === 'vocabulary' ? variantsForRegion(item.regionalVariants, region) : [];
                   return (
                     <li className="dest-links-item" key={id}>
                       <div className="dest-links-item__info">
                         <strong>{itemTitle(kind, item, label)}</strong>
+                        {kind === 'vocabulary' && itemVariants.length > 0 && (
+                          <p className="dest-links-item__variant">
+                            <span className="dest-links-item__variant-label"><DestinationRegion value={region} />:</span>{' '}
+                            <span>{itemVariants.map((v) => v.word).join(', ')}</span>
+                          </p>
+                        )}
                         <div className="dest-links-item__meta">
+                          {item.pronunciation && <span>{item.pronunciation}</span>}
                           {item.code && <span className="font-mono">{item.code}</span>}
                           {item.level && <span className="font-bold text-[#EA580C]">{item.level}</span>}
                           {status && <AdminStatusBadge status={status} size="sm" />}
@@ -495,12 +619,22 @@ function LinkedContentSplitPicker({ kind, selected, editable, onChange }) {
               {selected.map((item, idx) => {
                 const id = itemIdOf(kind, item);
                 const status = item.missing ? 'UNAVAILABLE' : (item.status || (kind === 'culture' ? 'PUBLISHED' : ''));
+                const itemVariants = kind === 'vocabulary'
+                  ? (regionVariantsByWordId?.get(id) ?? variantsForRegion(item.regionalVariants, region))
+                  : [];
                 return (
                   <li className="dest-links-item" key={id}>
                     <div className="dest-links-item__info">
                       <strong>{itemTitle(kind, item, label)}</strong>
+                      {kind === 'vocabulary' && itemVariants.length > 0 && (
+                        <p className="dest-links-item__variant">
+                          <span className="dest-links-item__variant-label"><DestinationRegion value={region} />:</span>{' '}
+                          <span>{itemVariants.map((v) => v.word).join(', ')}</span>
+                        </p>
+                      )}
                       <div className="dest-links-item__meta">
                         <span>#{id}</span>
+                        {item.pronunciation && <span>{item.pronunciation}</span>}
                         {item.code && <span className="font-mono">{item.code}</span>}
                         {item.level && <span className="font-bold text-[#EA580C]">{item.level}</span>}
                         {item.missing ? (
