@@ -1,6 +1,6 @@
-import { generatePath, Link, useLocation } from 'react-router-dom';
-import { BookOpen, BookmarkCheck, Clock3, Eye, Pencil, Trash2 } from 'lucide-react';
-import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowUpRight, BookOpen, BookmarkCheck, Calendar, Pencil, Trash2 } from 'lucide-react';
+import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { SpeakButton } from '@/shared/components/common/Ui';
 import { ROUTES } from '@/constants/routes';
 import { formatNotebookDate, memoryStatusMeta } from '@/features/vocabulary/models/VocabularyEntry';
@@ -9,136 +9,156 @@ export { NOTEBOOK_MEMORY_STATUS, formatNotebookDate, memoryStatusMeta } from '@/
 
 export function VocabularyCard({ entry, onEdit, onDelete, onBeforeOpenDetail, showDetails = true }) {
   const label = useBilingualLabel();
+  const textLanguage = useTextLanguage();
   const location = useLocation();
   const statusMeta = memoryStatusMeta(entry?.review);
-  const nextReviewFormatted = formatNotebookDate(entry?.review?.nextReviewAt, label('vi', 'en'));
-  const detailPath = `${generatePath(ROUTES.VOCABULARY_NOTEBOOK_DETAIL, { id: String(entry.id) })}${location.search || ''}`;
+  const detailUrl = `${ROUTES.VOCABULARY_NOTEBOOK}/${entry.id}${location.search}`;
+  const isCatalogWord = entry?.masterVocabularyId != null;
 
   const captureBeforeDetail = () => {
     onBeforeOpenDetail?.(entry);
   };
 
   const detailState = {
-    fromSearch: location.search || '',
-    notebookScroll: typeof window !== 'undefined'
-      ? {
-          windowY: window.scrollY || 0,
-          mainY: document.getElementById('main-content')?.scrollTop || 0,
-        }
-      : null,
+    entry,
+    notebookSearch: location.search,
   };
 
-  return (
-    <article className="card vocabulary-card vn-nb-card">
-      {/* Hang dau: Nguon tu vung / khoa hoc + Nhan trang thai ghi nho */}
-      <div className="vn-nb-card__top">
-        <span className="vn-nb-card__source">
-          {entry.courseTitle ? (
-            entry.courseTitle
-          ) : entry.masterVocabularyId != null ? (
-            <BilingualText vi="Kho từ vựng" en="System dictionary" />
-          ) : (
-            <BilingualText vi="Từ cá nhân" en="Personal word" />
-          )}
-        </span>
-        <span className={`vn-nb-status-badge ${statusMeta.className}`}>
-          <BilingualText vi={statusMeta.vi} en={statusMeta.en} />
-        </span>
-      </div>
+  const nextReviewDate = formatNotebookDate(entry?.review?.nextReviewAt, textLanguage, 'date');
+  const fullReviewTime = formatNotebookDate(entry?.review?.nextReviewAt, textLanguage, 'medium');
 
-      {/* Noi dung chinh */}
-      <div className="vn-nb-card__body">
-        <div className="vn-nb-card__word-row">
-          <h2 lang="vi">
-            {showDetails ? (
-              <Link
-                className="vocabulary-word-link vn-nb-card__word-link"
-                to={detailPath}
-                state={detailState}
-                onClick={captureBeforeDetail}
-              >
-                {entry.word}
-              </Link>
+  const sourceBadgeClass = entry?.courseTitle
+    ? 'dictionary-level-badge notebook-source-pill'
+    : (isCatalogWord ? 'dictionary-pos notebook-source-pill' : 'dictionary-topic-badge notebook-source-pill is-personal');
+  const sourceLabelText = entry?.courseTitle
+    || (isCatalogWord ? label('Kho từ vựng', 'Vocabulary catalog') : label('Từ cá nhân', 'Personal word'));
+
+  const viewTooltip = label('Xem chi tiết · View details', 'View details · Xem chi tiết');
+  const editTooltip = label('Chỉnh sửa · Edit word', 'Edit word · Chỉnh sửa');
+  const deleteTooltip = label('Xóa khỏi sổ tay · Remove from notebook', 'Remove from notebook · Xóa khỏi sổ tay');
+
+  return (
+    <article className="dictionary-entry notebook-word-card">
+      {/* Hang 1: Nhan nguon & trang thai giong .dictionary-entry-top + BookmarkCheck */}
+      <div className="dictionary-entry-top">
+        <div className="dictionary-entry-badges">
+          <span className={sourceBadgeClass} title={sourceLabelText}>
+            {entry?.courseTitle ? (
+              entry.courseTitle
+            ) : isCatalogWord ? (
+              <BilingualText vi="Kho từ vựng" en="Vocabulary catalog" />
             ) : (
-              entry.word
+              <BilingualText vi="Từ cá nhân" en="Personal word" />
             )}
-          </h2>
-          <span
-            className="vn-nb-card__bookmark"
-            title={label('Đã lưu vào sổ tay', 'Saved in notebook')}
-            aria-label={label('Đã lưu vào sổ tay', 'Saved in notebook')}
-          >
-            <BookmarkCheck size={17} aria-hidden="true" />
+          </span>
+          <span className={`notebook-word-status ${statusMeta.className}`}>
+            <BilingualText vi={statusMeta.vi} en={statusMeta.en} />
           </span>
         </div>
-
-        {entry.pronunciation && (
-          <p className="vn-nb-card__pronunciation">{entry.pronunciation}</p>
-        )}
-
-        <p className="meaning preserve-lines vn-nb-card__meaning">{entry.meaning}</p>
-
-        {entry.exampleSentence && (
-          <blockquote lang="vi" className="preserve-lines vn-nb-card__example">
-            {entry.exampleSentence}
-          </blockquote>
-        )}
-
-        {(entry.lessonTitle || nextReviewFormatted) && (
-          <div className="vn-nb-card__meta">
-            {entry.lessonTitle && (
-              <span className="vn-nb-card__meta-item">
-                <BookOpen size={13} aria-hidden="true" />
-                <span>{entry.lessonTitle}</span>
-              </span>
-            )}
-            {nextReviewFormatted && (
-              <span className="vn-nb-card__meta-item">
-                <Clock3 size={13} aria-hidden="true" />
-                <span>
-                  <BilingualText vi="Ôn tiếp:" en="Next review:" />{' '}
-                  <time dateTime={entry.review.nextReviewAt}>{nextReviewFormatted}</time>
-                </span>
-              </span>
-            )}
-          </div>
-        )}
+        <span className="notebook-word-bookmark" aria-hidden="true">
+          <BookmarkCheck size={15} />
+        </span>
       </div>
 
-      {/* Hang cuoi: Phat am, Xem chi tiet, Sua, Xoa */}
-      <div className="actions vocab-action-group vn-nb-card__actions">
-        <SpeakButton
-          text={entry.word}
-          audioUrl={entry.audioUrl}
-          className="vocab-action-btn vocab-action-btn--speak vn-nb-action-speak"
-        />
-        <div className="vn-nb-card__actions-right">
-          {showDetails && (
-            <Link
-              className="button secondary vocab-action-btn vocab-action-btn--view vn-nb-action-detail"
-              to={detailPath}
-              state={detailState}
-              onClick={captureBeforeDetail}
-            >
-              <Eye size={14} aria-hidden="true" />
-              <BilingualText vi="Xem chi tiết" en="Details" />
-            </Link>
+      {/* Ten tu & phien am dong bo Catalog (.dictionary-entry h3 & .dictionary-ipa) */}
+      <h3 lang="vi">
+        <Link
+          to={detailUrl}
+          state={detailState}
+          onClick={captureBeforeDetail}
+          title={entry.word}
+        >
+          {entry.word}
+        </Link>
+      </h3>
+      {entry.pronunciation && (
+        <p className="dictionary-ipa" title={entry.pronunciation}>
+          {entry.pronunciation}
+        </p>
+      )}
+
+      {/* Nghia cua tu ngay ben duoi ten tu va phien am */}
+      <p className="dictionary-definition-preview notebook-word-meaning" title={entry.meaning}>
+        {entry.meaning}
+      </p>
+
+      {/* Cau vi du (.dictionary-example) toi da 2 dong */}
+      {entry.exampleSentence && (
+        <div className="dictionary-example notebook-word-example" title={entry.exampleSentence}>
+          <p className="preserve-lines" lang="vi">
+            {entry.exampleSentence}
+          </p>
+        </div>
+      )}
+
+      {/* Thong tin bo sung: Bai hoc & ngay on tap tiep theo */}
+      {(entry.lessonTitle || nextReviewDate) && (
+        <div className="notebook-word-meta">
+          {entry.lessonTitle && (
+            <span className="notebook-word-meta__item" title={entry.lessonTitle}>
+              <BookOpen size={13} aria-hidden="true" />
+              <span className="notebook-word-meta__text">{entry.lessonTitle}</span>
+            </span>
           )}
+          {nextReviewDate && (
+            <span className="notebook-word-meta__item" title={fullReviewTime || nextReviewDate}>
+              <Calendar size={13} aria-hidden="true" />
+              <time className="notebook-word-meta__text" dateTime={entry.review.nextReviewAt}>
+                <BilingualText vi={`Ôn: ${nextReviewDate}`} en={`Review: ${nextReviewDate}`} />
+              </time>
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Hang nghe phat am nam ngay tren divider day card (dong bo Track 7 voi Catalog) */}
+      <div className="dictionary-audio notebook-card-audio">
+        <span>
+          <SpeakButton
+            text={entry.word}
+            audioUrl={entry.audioUrl}
+            fallbackToSpeech
+            className="vocab-action-btn vocabulary-speak-btn"
+          />
+          <small>
+            <BilingualText vi="Nghe phát âm" en="Listen" />
+          </small>
+        </span>
+      </div>
+
+      {/* Hang thao tac cuoi card dong bo .dictionary-entry-bottom (Track 8) */}
+      <div className="dictionary-entry-bottom notebook-word-bottom">
+        {showDetails ? (
+          <Link
+            to={detailUrl}
+            state={detailState}
+            onClick={captureBeforeDetail}
+            className="notebook-word-detail-link"
+            title={viewTooltip}
+            aria-label={`${viewTooltip}: ${entry.word}`}
+          >
+            <BilingualText vi="Xem chi tiết" en="Details" />
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        ) : (
+          <span />
+        )}
+        <div className="notebook-word-actions">
           <button
             type="button"
-            className="secondary vn-nb-action-icon"
-            title={label('Chỉnh sửa từ', 'Edit word')}
-            aria-label={label(`Chỉnh sửa ${entry.word}`, `Edit ${entry.word}`)}
-            onClick={() => onEdit(entry)}
+            className="vocab-action-btn notebook-icon-btn"
+            onClick={() => onEdit?.(entry)}
+            title={editTooltip}
+            aria-label={`${editTooltip}: ${entry.word}`}
           >
             <Pencil size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="secondary vn-nb-action-icon is-danger"
-            title={label('Xóa khỏi sổ tay', 'Remove from notebook')}
-            aria-label={label(`Xóa ${entry.word}`, `Delete ${entry.word}`)}
-            onClick={() => onDelete(entry)}
+            className="vocab-action-btn notebook-icon-btn is-danger"
+            onClick={() => onDelete?.(entry)}
+            title={deleteTooltip}
+            aria-label={`${deleteTooltip}: ${entry.word}`}
           >
             <Trash2 size={15} aria-hidden="true" />
           </button>

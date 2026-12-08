@@ -1,19 +1,19 @@
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { BookOpen, Languages, Award, ArrowRight, Plus, CheckCircle2, Calendar, Flame, Clock, Play } from 'lucide-react';
+import { BookOpen, Languages, Award, ArrowRight, ArrowUpRight, Plus, CheckCircle2, Calendar, Flame, Clock, Play } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { learnerService } from '@/features/learning/api/learnerService';
 import { courseService } from '@/features/learning/course/api/courseService';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ResourceState } from '@/shared/components/common/ResourceState';
-import { EmptyState, SpeakButton } from '@/shared/components/common/Ui';
+import { EmptyState } from '@/shared/components/common/Ui';
 import { ProgressBar } from '@/shared/components/common/ProgressBar';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { getCourseCover } from '@/features/learning/course/components/CourseInfo';
 
-const LEARNING_TABS = new Set(['courses', 'vocabulary', 'quiz']);
+const LEARNING_TABS = new Set(['courses', 'quiz']);
 
 function formatQuizDate(dateStr) {
   if (!dateStr) return '';
@@ -64,10 +64,20 @@ function getQuizBilingualTitle(quiz) {
 export function MyLearningPage({ initialTab = 'courses' }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const tab = LEARNING_TABS.has(requestedTab)
+  const isValidRequestedTab = LEARNING_TABS.has(requestedTab);
+  const tab = isValidRequestedTab
     ? requestedTab
     : (LEARNING_TABS.has(initialTab) ? initialTab : 'courses');
   const [courseFilter, setCourseFilter] = useState('all'); // 'all' | 'in_progress' | 'completed'
+
+  // Dong bo URL cu (vd: ?tab=vocabulary) ve tab mac dinh hop le de khong bi trong trang.
+  useEffect(() => {
+    if (requestedTab && !isValidRequestedTab) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('tab');
+      setSearchParams(next, { replace: true });
+    }
+  }, [requestedTab, isValidRequestedTab, searchParams, setSearchParams]);
 
   const selectTab = (id) => {
     const next = new URLSearchParams(searchParams);
@@ -208,7 +218,6 @@ export function MyLearningPage({ initialTab = 'courses' }) {
 
   const tabItems = [
     { id: 'courses', labelVi: 'Khóa học của tôi', labelEn: 'My Courses', icon: BookOpen },
-    { id: 'vocabulary', labelVi: 'Từ vựng đã lưu', labelEn: 'Saved Words', icon: Languages },
     { id: 'quiz', labelVi: 'Lịch sử quiz', labelEn: 'Quiz History', icon: Award },
   ];
 
@@ -326,19 +335,29 @@ export function MyLearningPage({ initialTab = 'courses' }) {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-[#E8E5DF]/80 shadow-xs flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                <Link
+                  to={ROUTES.VOCABULARY_NOTEBOOK}
+                  className="p-4 rounded-2xl bg-white border border-[#E8E5DF]/80 shadow-xs flex items-center gap-3.5 group no-underline hover:border-[#EA580C] hover:bg-[#FFFDF9] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] focus-visible:ring-offset-2 transition-all"
+                  aria-label={bilingualLabel('Từ đã lưu – Mở sổ tay từ vựng', 'Saved words – Open vocabulary notebook')}
+                >
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0 group-hover:bg-[#FFF7E8] group-hover:border-[#FDBA74] group-hover:text-[#EA580C] transition-colors">
                     <Languages size={20} />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <span className="text-[11px] font-bold text-[#64748B] block uppercase tracking-wider">
                       <BilingualText vi="Từ đã lưu" en="Saved words" />
                     </span>
-                    <strong className="text-lg sm:text-xl font-black text-[#253044]">
-                      {data.savedVocabCount ?? 0}
-                    </strong>
+                    <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                      <strong className="text-lg sm:text-xl font-black text-[#253044]">
+                        {data.savedVocabCount ?? 0}
+                      </strong>
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#EA580C] group-hover:text-[#C2410C] transition-colors">
+                        <BilingualText vi="Mở sổ tay" en="Open notebook" />
+                        <ArrowUpRight size={13} aria-hidden="true" className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                      </span>
+                    </div>
                   </div>
-                </div>
+                </Link>
 
                 <div className="p-4 rounded-2xl bg-white border border-[#E8E5DF]/80 shadow-xs flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center shrink-0">
@@ -638,78 +657,7 @@ export function MyLearningPage({ initialTab = 'courses' }) {
                 </div>
               )}
 
-              {/* TAB 2: Saved Vocabulary */}
-              {tab === 'vocabulary' && (
-                <section className="card bg-[#FFF7E8] border border-[#E8E5DF] rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
-                  <div className="builder-heading flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E8E5DF]/60 pb-5">
-                    <div>
-                      <h2 className="text-xl sm:text-2xl font-black text-[#253044]">
-                        <BilingualText>{"Từ vựng đã lưu ("}</BilingualText>
-                        {data.savedVocabCount ?? 0})
-                      </h2>
-                      <p className="text-xs text-[#64748B] mt-1">
-                        <BilingualText>{"Những từ quen thuộc trên hành trình học của bạn."}</BilingualText>
-                      </p>
-                    </div>
-                    <div className="actions flex items-center gap-3">
-                      <Link
-                        className="button secondary px-4 py-2 rounded-xl !bg-white hover:!bg-[#FFF7E8] border border-[#E8E5DF] hover:border-[#EA580C] text-[#253044] hover:text-[#EA580C] font-bold text-xs transition-all active:!bg-white"
-                        to={ROUTES.VOCABULARY_NOTEBOOK}
-                      >
-                        <BilingualText>{"Mở sổ tay"}</BilingualText>
-                      </Link>
-                      <Link
-                        className="button px-5 py-2 rounded-xl !bg-white hover:!bg-[#FFF7E8] !text-[#EA580C] hover:!text-[#C2410C] border-2 border-[#EA580C] font-bold text-xs shadow-xs transition-all active:!bg-white active:!text-[#EA580C]"
-                        to={ROUTES.VOCABULARY_REVIEW}
-                      >
-                        <BilingualText>{"Ôn tập →"}</BilingualText>
-                      </Link>
-                    </div>
-                  </div>
-
-                  {data.recentVocab?.length ? (
-                    <div className="mylearning-vocab-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {data.recentVocab.map((word, index) => (
-                        <div
-                          className="mylearning-word-chip bg-white border border-[#E8E5DF] rounded-2xl p-4 shadow-xs hover:shadow-md transition-all space-y-2"
-                          key={index}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span
-                              className={`badge px-2 py-0.5 rounded-md text-[10px] font-bold uppercase !bg-white ${
-                                word.mastered
-                                  ? '!text-emerald-700 border border-emerald-400'
-                                  : '!text-amber-800 border border-amber-300'
-                              }`}
-                            >
-                              <BilingualText>{word.mastered ? 'Đã thuộc' : 'Đang ôn tập'}</BilingualText>
-                            </span>
-                            <SpeakButton text={word.vi} />
-                          </div>
-                          <h3 className="text-base font-bold text-[#253044]">{word.vi}</h3>
-                          <p className="text-xs text-[#64748B]">{word.en}</p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 space-y-4">
-                      <div className="w-36 h-28 rounded-2xl overflow-hidden border border-[#E8E5DF] shadow-xs mx-auto">
-                        <img
-                          src="/design/hero/hero_real_student_portrait.jpg"
-                          alt="Sổ tay từ vựng thực tế"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <EmptyState
-                        title={bilingualLabel("Sổ tay đang chờ những từ đầu tiên", "Notebook is waiting for your first words")}
-                        description={bilingualLabel("Lưu từ mới trong bài học hoặc thêm vào sổ tay để ôn tập ngắt quãng.", "Save new words from lessons or your notebook to review with spaced repetition.")}
-                      />
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {/* TAB 3: Quiz History */}
+              {/* TAB 2: Quiz History */}
               {tab === 'quiz' && (
                 <section className="card bg-[#FFF7E8] border border-[#E8E5DF] rounded-3xl p-6 sm:p-8 shadow-xs space-y-5">
                   <div className="border-b border-[#E8E5DF]/60 pb-4">

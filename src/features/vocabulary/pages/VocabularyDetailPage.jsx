@@ -1,7 +1,7 @@
 
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { useTranslation } from 'react-i18next';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, MapPin } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
@@ -10,7 +10,7 @@ import { ResourceState } from '@/shared/components/common/ResourceState';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { vocabularyCatalogService } from '@/features/vocabulary/api/vocabularyCatalogService';
 import { regionalVocabularyService } from '@/features/explore/regional/api/regionalVocabularyService';
-import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
+import { vocabularyService, VOCABULARY_NOTEBOOK_CHANGED_EVENT } from '@/features/vocabulary/api/vocabularyService';
 import { SaveVocabularyButton } from '@/features/vocabulary/components/SaveVocabularyButton';
 import { DictionaryAttribution, DictionaryAudio, DictionaryExample, DictionaryWordLink } from '@/features/vocabulary/components/DictionaryElements';
 import { RegionalComparison } from '@/features/explore/regional/components/RegionalComparison';
@@ -79,10 +79,34 @@ export function DictionaryEntry({ entry, links, regional, onNotebookChanged = ()
   const saved = notebook.data || null;
 
   // Dong bo du lieu sau khi luu hoac xoa tu vung
+  const skipNextEventRef = useRef(false);
   function changed() {
+    skipNextEventRef.current = true;
     notebook.reload();
     onNotebookChanged();
   }
+
+  const reloadNotebook = notebook.reload;
+  const savedId = saved?.id;
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleChanged = (event) => {
+      if (skipNextEventRef.current) {
+        skipNextEventRef.current = false;
+        return;
+      }
+      const detail = event?.detail;
+      const matchesMaster = detail?.entry?.masterVocabularyId != null
+        && Number(detail.entry.masterVocabularyId) === Number(entry.id);
+      const matchesSavedId = savedId != null && detail?.id != null && Number(detail.id) === Number(savedId);
+      if (matchesMaster || matchesSavedId) {
+        reloadNotebook();
+        onNotebookChanged();
+      }
+    };
+    window.addEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleChanged);
+    return () => window.removeEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleChanged);
+  }, [entry.id, savedId, reloadNotebook, onNotebookChanged]);
 
   return (
     <article className="dictionary-entry-detail">

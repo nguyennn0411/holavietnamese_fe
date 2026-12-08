@@ -19,9 +19,16 @@ export function memoryStatusMeta(review) {
   return { vi: 'Chưa có dữ liệu', en: 'No review data', className: 'is-unknown' };
 }
 
-export function formatNotebookDate(value, language = 'vi') {
+export function formatNotebookDate(value, language = 'vi', style = 'medium') {
   if (!value) return null;
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toLocaleString(language.startsWith('vi') ? 'vi-VN' : 'en-US');
+  const locale = language.startsWith('vi') ? 'vi-VN' : 'en-US';
+  if (style === 'date') {
+    return parsed.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+  if (style === 'short') {
+    return parsed.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
+  }
+  return parsed.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }

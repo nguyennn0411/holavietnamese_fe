@@ -462,78 +462,79 @@ export function VocabularyCatalogPage() {
               )}
 
               {/* 7. Danh sách từ vựng */}
-              <div className="dictionary-entry-grid">
-                {data.content.map(item => {
-                  const meaning = matchingMeaning(item, query.keyword);
-                  const href = generatePath(ROUTES.VOCABULARY_CATALOG_DETAIL, { id: String(item.id) });
-                  const selectedEntry = { ...item, meanings: meaning ? [meaning] : (item.meanings || []) };
-                  const savedEntry = savedByMasterId.get(Number(item.id)) ?? null;
+              <div className="dictionary-entry-grid-container">
+                <div className="dictionary-entry-grid">
+                  {data.content.map(item => {
+                    const meaning = matchingMeaning(item, query.keyword);
+                    const href = generatePath(ROUTES.VOCABULARY_CATALOG_DETAIL, { id: String(item.id) });
+                    const selectedEntry = { ...item, meanings: meaning ? [meaning] : (item.meanings || []) };
+                    const savedEntry = savedByMasterId.get(Number(item.id)) ?? null;
 
-                  return (
-                    <article className="dictionary-entry" key={item.id}>
-                      <div className="dictionary-entry-top">
-                        <div className="dictionary-entry-badges">
-                          <span className="dictionary-pos">
-                            {partOfSpeechLabel(item.partOfSpeech, isVi ? 'vi' : 'en')}
-                          </span>
-                          {item.cefrLevel && <span className="dictionary-level-badge">{item.cefrLevel}</span>}
-                          {item.topic && <span className="dictionary-topic-badge">{topicLabel(item.topic, isVi)}</span>}
-                        </div>
-                        <SaveVocabularyButton
-                          compact
-                          showLabel
-                          entry={selectedEntry}
-                          initialSavedEntry={savedEntry}
-                          checking={isAuthenticated && savedLoading}
-                          checkError={isAuthenticated ? savedError : null}
-                          onSaved={syncSavedEntry}
-                          onDeleted={removeSavedEntry}
-                        />
-                      </div>
-
-                      <h3 lang="vi">
-                        <Link to={href} state={{ dictionarySearch: params.toString() }}>
-                          {item.word}
-                        </Link>
-                      </h3>
-
-                      {item.pronunciation && <p className="dictionary-ipa">{item.pronunciation}</p>}
-
-                      <p className="dictionary-definition-preview" lang={isVi ? 'vi' : 'en'}>
-                        {definitionOf(meaning, isVi ? 'vi' : 'en')}
-                      </p>
-
-                      {(item.cefrLevel === learningHub.data?.learnerLevel || item.cefrLevel === query.level) && (
-                        <p className="dictionary-match-reason">
-                          <BilingualText vi={`Phù hợp trình độ ${item.cefrLevel}.`} en={`Matches level ${item.cefrLevel}.`} />
-                        </p>
-                      )}
-
-                      {isVi && meaning?.definitionVi && meaning.translationEn && (
-                        <p className="dictionary-english" lang="en">{meaning.translationEn}</p>
-                      )}
-                      {!isVi && meaning?.definitionVi && (
-                        <p className="dictionary-english" lang="vi"><span>VI</span> {meaning.definitionVi}</p>
-                      )}
-
-                      <DictionaryAudio entry={item} />
-
-                      <div className="dictionary-entry-bottom">
-                        <span>
-                          <BilingualText
-                            vi={`${item.meanings?.length || 0} nghĩa`}
-                            en={`${item.meanings?.length || 0} meanings`}
+                    return (
+                      <article className="dictionary-entry" key={item.id}>
+                        <div className="dictionary-entry-top">
+                          <div className="dictionary-entry-badges">
+                            <span className="dictionary-pos">
+                              {partOfSpeechLabel(item.partOfSpeech, isVi ? 'vi' : 'en')}
+                            </span>
+                            {item.cefrLevel && <span className="dictionary-level-badge">{item.cefrLevel}</span>}
+                            {item.topic && <span className="dictionary-topic-badge">{topicLabel(item.topic, isVi)}</span>}
+                          </div>
+                          <SaveVocabularyButton
+                            compact
+                            entry={selectedEntry}
+                            initialSavedEntry={savedEntry}
+                            checking={isAuthenticated && savedLoading}
+                            checkError={isAuthenticated ? savedError : null}
+                            onSaved={syncSavedEntry}
+                            onDeleted={removeSavedEntry}
                           />
-                        </span>
-                        <Link to={href} state={{ dictionarySearch: params.toString() }}>
-                          <BilingualText vi="Tra chi tiết" en="View entry" /> <ArrowUpRight size={15} />
-                        </Link>
-                      </div>
+                        </div>
 
-                      <DictionaryAttribution source={item.source} compact />
-                    </article>
-                  );
-                })}
+                        <h3 lang="vi">
+                          <Link to={href} state={{ dictionarySearch: params.toString() }}>
+                            {item.word}
+                          </Link>
+                        </h3>
+
+                        {item.pronunciation && <p className="dictionary-ipa">{item.pronunciation}</p>}
+
+                        <p className="dictionary-definition-preview" lang={isVi ? 'vi' : 'en'}>
+                          {definitionOf(meaning, isVi ? 'vi' : 'en')}
+                        </p>
+
+                        {(item.cefrLevel === learningHub.data?.learnerLevel || item.cefrLevel === query.level) && (
+                          <p className="dictionary-match-reason">
+                            <BilingualText vi={`Phù hợp trình độ ${item.cefrLevel}.`} en={`Matches level ${item.cefrLevel}.`} />
+                          </p>
+                        )}
+
+                        {isVi && meaning?.definitionVi && meaning.translationEn && (
+                          <p className="dictionary-english" lang="en">{meaning.translationEn}</p>
+                        )}
+                        {!isVi && meaning?.definitionVi && (
+                          <p className="dictionary-english" lang="vi"><span>VI</span> {meaning.definitionVi}</p>
+                        )}
+
+                        <DictionaryAudio entry={item} />
+
+                        <div className="dictionary-entry-bottom">
+                          <span>
+                            <BilingualText
+                              vi={`${item.meanings?.length || 0} nghĩa`}
+                              en={`${item.meanings?.length || 0} meanings`}
+                            />
+                          </span>
+                          <Link to={href} state={{ dictionarySearch: params.toString() }}>
+                            <BilingualText vi="Tra chi tiết" en="View entry" /> <ArrowUpRight size={15} />
+                          </Link>
+                        </div>
+
+                        <DictionaryAttribution source={item.source} compact />
+                      </article>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* 8. Phân trang */}

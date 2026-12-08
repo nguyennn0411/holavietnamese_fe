@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  ArrowRight,
+  ArrowUpRight,
   Bookmark,
   BookOpen,
   Brain,
@@ -12,7 +12,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { EmptyState, Pagination } from '@/shared/components/common/Ui';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useVocabularyOptions, useVocabularyPage } from '@/features/vocabulary/hooks/useVocabulary';
@@ -22,36 +23,25 @@ import { VocabularyCard } from '@/features/vocabulary/components/VocabularyCard'
 import { VocabularyForm } from '@/features/vocabulary/components/VocabularyForm';
 import { VocabularySearch } from '@/features/vocabulary/components/VocabularySearch';
 import { VocabularyFilter } from '@/features/vocabulary/components/VocabularyFilter';
+import { VocabularyNotebookDetailModal } from '@/features/vocabulary/pages/VocabularyNotebookDetailPage';
 import { ROUTES } from '@/constants/routes';
-import '@/features/vocabulary/components/vocabulary.css';
+import '@/features/vocabulary/components/dictionary.css';
+import '@/features/vocabulary/components/vocabulary-notebook.css';
 
 const PAGE_SIZE = 20;
-const SCROLL_STORAGE_KEY = 'hola:notebook-scroll';
 
 function readPositiveInt(value) {
   const num = Number(value);
   return Number.isInteger(num) && num >= 0 ? num : 0;
 }
 
-function saveScrollSnapshot(searchKey) {
-  if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') return;
-  try {
-    sessionStorage.setItem(
-      SCROLL_STORAGE_KEY,
-      JSON.stringify({
-        search: searchKey || '',
-        windowY: window.scrollY || 0,
-        mainY: document.getElementById('main-content')?.scrollTop || 0,
-      }),
-    );
-  } catch {
-    // Ignore storage quota errors cleanly.
-  }
-}
-
 export function VocabularyNotebookPage() {
   const label = useBilingualLabel();
+  const textLanguage = useTextLanguage();
+  const isVi = textLanguage === 'vi';
+  const { id: routeId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
   const search = params.get('search') || '';
@@ -60,14 +50,22 @@ export function VocabularyNotebookPage() {
   const page = readPositiveInt(params.get('page'));
 
   const [searchInput, setSearchInput] = useState(search);
-  const [editing, setEditing] = useState(null);
-  const [deleting, setDeleting] = useState(null);
+  // Single active modal state machine: 'ADD' | 'EDIT' | 'DELETE' | null (when null & routeId -> 'DETAIL')
+  const [modalState, setModalState] = useState(null);
+  const [entryOverrides, setEntryOverrides] = useState({});
   const [statusMessage, setStatusMessage] = useState(location.state?.vocabularyMessage || '');
 
   // Dong bo input tim kiem khi URL thay doi tu Reset/Back ma khong ghi de luc nguoi dung dang go.
   useEffect(() => {
     setSearchInput(search);
   }, [search]);
+
+  // Huy modal con neu nguoi dung bam Back thoat khoi URL chi tiet.
+  useEffect(() => {
+    if (!routeId) {
+      setModalState(prev => (prev?.returnToDetailId ? null : prev));
+    }
+  }, [routeId]);
 
   // Debounce 250ms tim kiem va reset trang ve 0 chi khi tu khoa thay doi thuc su.
   useEffect(() => {
@@ -89,7 +87,6 @@ export function VocabularyNotebookPage() {
     useCallback(signal => vocabularyService.summary({ signal }), []),
   );
 
-  const reloadAllRef = useRef(null);
   const pageStateRef = useRef({ page, countOnPage: 0 });
   pageStateRef.current = {
     page,
@@ -122,33 +119,48 @@ export function VocabularyNotebookPage() {
 
   const resetFilters = () => {
     setSearchInput('');
-    const next = new URLSearchParams();
-    setParams(next);
+    setParams(new URLSearchParams());
   };
 
-  // Chong trung reload khi su kien va callback cung kich hoat trong mot thao tac.
-  const reloadTokenRef = useRef(0);
-  const triggerSyncReload = useCallback((action) => {
-    const token = ++reloadTokenRef.current;
-    queueMicrotask(() => {
-      if (token !== reloadTokenRef.current) return;
-      summaryResource.reload();
-      const { page: currentPage, countOnPage } = pageStateRef.current;
-      if (action === 'delete' && countOnPage <= 1 && currentPage > 0) {
-        applyFilterUpdates({ page: currentPage - 1 > 0 ? String(currentPage - 1) : '' }, false, true);
-      } else {
-        resource.reload();
-      }
-    });
+  // Chong trung reload khi thao tac them/sua/xoa phat su kien dong bo VOCABULARY_NOTEBOOK_CHANGED_EVENT.
+  const reloadRef = useRef(null);
+  const lastSyncRef = useRef({ key: '', ts: 0 });
+  const syncAfterChange = useCallback((detail) => {
+    const action = detail?.action || 'update';
+    const targetId = detail?.entry?.id ?? detail?.id ?? '';
+    const key = `${action}:${targetId}`;
+    const now = Date.now();
+    if (lastSyncRef.current.key === key && now - lastSyncRef.current.ts < 200) {
+      return;
+    }
+    lastSyncRef.current = { key, ts: now };
+
+    if ((action === 'update' || action === 'add') && detail?.entry?.id != null) {
+      setEntryOverrides(prev => ({ ...prev, [detail.entry.id]: detail.entry }));
+    } else if (action === 'delete' && detail?.id != null) {
+      setEntryOverrides(prev => {
+        if (!(detail.id in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[detail.id];
+        return copy;
+      });
+    }
+
+    summaryResource.reload();
+    const { page: currentPage, countOnPage } = pageStateRef.current;
+    if (action === 'delete' && countOnPage <= 1 && currentPage > 0) {
+      applyFilterUpdates({ page: currentPage - 1 > 0 ? String(currentPage - 1) : '' }, false, true);
+    } else {
+      resource.reload();
+    }
   }, [summaryResource, resource, applyFilterUpdates]);
 
-  reloadAllRef.current = triggerSyncReload;
+  reloadRef.current = syncAfterChange;
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const handleChanged = (event) => {
-      const action = event?.detail?.action || 'update';
-      reloadAllRef.current?.(action);
+      reloadRef.current?.(event?.detail);
     };
     window.addEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleChanged);
     return () => window.removeEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleChanged);
@@ -164,34 +176,9 @@ export function VocabularyNotebookPage() {
     }
   }, [resource.data, page, applyFilterUpdates]);
 
-  // Khoi phuc vi tri cuon sau khi dong modal chi tiet.
-  const restoredForSearchRef = useRef(false);
-  useLayoutEffect(() => {
-    if (restoredForSearchRef.current || !resource.data) return;
-    let snapshot = location.state?.restoreScroll || null;
-    if (!snapshot && typeof sessionStorage !== 'undefined') {
-      try {
-        const raw = sessionStorage.getItem(SCROLL_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.search === (location.search || '')) {
-            snapshot = parsed;
-          }
-          sessionStorage.removeItem(SCROLL_STORAGE_KEY);
-        }
-      } catch {
-        // Ignore storage read errors cleanly.
-      }
-    }
-    if (!snapshot) return;
-    restoredForSearchRef.current = true;
-    const windowY = Number(snapshot.windowY) || 0;
-    const mainY = Number(snapshot.mainY) || 0;
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: windowY, left: 0, behavior: 'instant' });
-      document.getElementById('main-content')?.scrollTo({ top: mainY, left: 0, behavior: 'instant' });
-    });
-  }, [resource.data, location.state, location.search]);
+  const closeDetailRoute = useCallback((replace = false) => {
+    navigate(`${ROUTES.VOCABULARY_NOTEBOOK}${location.search || ''}`, { replace });
+  }, [navigate, location.search]);
 
   const summary = summaryResource.data;
   const summaryUnavailable = Boolean(summaryResource.error && !summary);
@@ -210,159 +197,143 @@ export function VocabularyNotebookPage() {
 
   const hasActiveFilters = Boolean(searchInput.trim() || search.trim() || courseId || lessonId);
 
-  return (
-    <section className="vocabulary-page vocabulary-ui vocabulary-notebook-page">
-      {/* 1. Header gon gang, dong nhat */}
-      <header className="vn-nb-header">
-        <div className="vn-nb-header__nav">
-          <Link className="vn-nb-back-link" to={ROUTES.VOCABULARY}>
-            <ArrowLeft size={15} aria-hidden="true" />
-            <BilingualText vi="Kho từ vựng" en="Vocabulary dictionary" />
-          </Link>
-          <span className="vn-nb-nav-sep" aria-hidden="true">/</span>
-          <Link className="vn-nb-secondary-link" to={`${ROUTES.MY_LEARNING}?tab=vocabulary`}>
-            <BilingualText vi="Góc học tập" en="My learning" />
-          </Link>
-        </div>
+  const visibleEntries = (resource.data?.content || []).map(item => entryOverrides[item.id] ?? item);
+  const cachedDetailEntry = routeId
+    ? (entryOverrides[routeId]
+      || visibleEntries.find(item => String(item.id) === String(routeId))
+      || (location.state?.entry && String(location.state.entry.id) === String(routeId) ? location.state.entry : null))
+    : null;
 
-        <div className="vn-nb-header__main">
-          <div className="vn-nb-header__copy">
-            <h1><BilingualText vi="Sổ tay từ vựng" en="Vocabulary notebook" /></h1>
-            <p className="vn-nb-subtitle">
-              <BilingualText
-                vi="Lưu giữ từ mới, ôn tập và ghi nhớ mỗi ngày."
-                en="Save new words, review, and remember every day."
-              />
-            </p>
-          </div>
-          <div className="actions vn-nb-header__actions">
-            <button type="button" className="secondary vn-nb-add-btn" onClick={() => setEditing({})}>
-              <Plus size={16} aria-hidden="true" />
+  // Quan ly duy nhat 1 modal dang hoat dong tai mot thoi diem: DETAIL | ADD | EDIT | DELETE
+  const activeModalType = modalState?.type || (routeId ? 'DETAIL' : null);
+
+  return (
+    <section className="vocabulary-ui dictionary-page vocabulary-notebook-page">
+      {/* 1. Header ke thua .dictionary-intro .dictionary-intro-framed cua Catalog */}
+      <header className="dictionary-intro dictionary-intro-framed dictionary-intro--notebook">
+        <div>
+          <p className="eyebrow">
+            <BilingualText vi="SỔ TAY TỪ VỰNG" en="VOCABULARY NOTEBOOK" />
+          </p>
+          <h1>
+            <BilingualText
+              vi={<>Sổ tay <em>từ vựng.</em></>}
+              en={<>Vocabulary <em>notebook.</em></>}
+            />
+          </h1>
+          <p>
+            <BilingualText
+              vi="Lưu giữ từ mới, ôn tập ngắt quãng và ghi nhớ từ vựng mỗi ngày."
+              en="Save new words, review with spaced repetition, and remember vocabulary every day."
+            />
+          </p>
+          <div className="dictionary-intro-actions">
+            <Link className="button secondary" to={ROUTES.VOCABULARY}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              <BilingualText vi="Kho từ vựng" en="Dictionary" />
+            </Link>
+            <button type="button" className="secondary vocab-action-btn" onClick={() => setModalState({ type: 'ADD' })}>
+              <Plus size={15} aria-hidden="true" />
               <BilingualText vi="Thêm từ" en="Add word" />
             </button>
-            <Link to={ROUTES.VOCABULARY_REVIEW} className="button vn-nb-review-btn">
-              <RotateCcw size={15} aria-hidden="true" />
+            <Link className="button" to={ROUTES.VOCABULARY_REVIEW}>
               <BilingualText vi="Ôn tập ngay" en="Review now" />
-              <ArrowRight size={15} aria-hidden="true" />
+              <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>
       </header>
 
-      {/* 2. Bon card thong ke tong quan SRS */}
-      <section className="vn-nb-stats-section" aria-label={label('Thống kê sổ tay từ vựng', 'Vocabulary notebook summary')}>
+      {/* 2. Thong ke tu vung dong bo .dictionary-learning-hub & .dictionary-mastery-grid */}
+      <section className="dictionary-learning-hub" aria-label={label('Thống kê sổ tay từ vựng', 'Vocabulary notebook summary')}>
+        <div className="dictionary-hub-heading">
+          <div>
+            <p className="eyebrow"><BilingualText vi="TIẾN ĐỘ GHI NHỚ" en="MEMORY PROGRESS" /></p>
+            <h2><BilingualText vi="Từ vựng trong sổ tay" en="Vocabulary in your notebook" /></h2>
+            <p>
+              <BilingualText
+                vi="Theo dõi số từ đã lưu và ôn lại đúng lúc theo lịch nhắc SRS."
+                en="Track your saved words and review them at the right time."
+              />
+            </p>
+          </div>
+        </div>
+
         {summaryUnavailable ? (
-          <div className="vn-nb-stats-error" role="alert">
+          <div className="dictionary-hub-warning dictionary-saved-warning" role="alert">
             <span>
               <BilingualText
                 vi="Chưa thể tải thống kê ghi nhớ lúc này. Dữ liệu từ vựng bên dưới vẫn hoạt động bình thường."
                 en="Could not load mastery statistics right now. Your saved vocabulary list remains available below."
               />
             </span>
-            <button type="button" className="secondary" onClick={summaryResource.reload}>
+            <button type="button" className="secondary vocab-action-btn" onClick={summaryResource.reload}>
               <BilingualText vi="Thử lại" en="Try again" />
             </button>
           </div>
         ) : (
-          <div className="vn-nb-stats-grid">
-            <article className="vn-nb-stat-card">
-              <div className="vn-nb-stat-icon is-total">
-                <Bookmark size={18} aria-hidden="true" />
-              </div>
-              <div className="vn-nb-stat-body">
-                <span><BilingualText vi="Tổng số từ đã lưu" en="Total saved" /></span>
-                <strong>{summaryLoading ? '—' : totalSavedCount}</strong>
-                {!summaryLoading && summary && (
-                  <small>
-                    <BilingualText
-                      vi={`${summary.newWords ?? 0} từ mới chưa ôn`}
-                      en={`${summary.newWords ?? 0} new words`}
-                    />
-                  </small>
-                )}
-              </div>
+          <div className="dictionary-mastery-grid">
+            <article>
+              <Bookmark size={20} aria-hidden="true" />
+              <strong>{summaryLoading ? '—' : totalSavedCount}</strong>
+              <span><BilingualText vi="Tổng số từ đã lưu" en="Saved words" /></span>
             </article>
-
-            <article className="vn-nb-stat-card is-due">
-              <div className="vn-nb-stat-icon is-due">
-                <Clock3 size={18} aria-hidden="true" />
-              </div>
-              <div className="vn-nb-stat-body">
-                <span><BilingualText vi="Cần ôn hôm nay" en="Due today" /></span>
-                <strong>{summaryLoading ? '—' : (summary?.dueWords ?? 0)}</strong>
-                <small>
-                  <BilingualText
-                    vi="Bao gồm từ mới & từ đến hạn"
-                    en="Includes new & due entries"
-                  />
-                </small>
-              </div>
+            <article>
+              <Clock3 size={20} aria-hidden="true" />
+              <strong>{summaryLoading ? '—' : (summary?.dueWords ?? 0)}</strong>
+              <span><BilingualText vi="Cần ôn hôm nay" en="Due today" /></span>
             </article>
-
-            <article className="vn-nb-stat-card">
-              <div className="vn-nb-stat-icon is-learning">
-                <BookOpen size={18} aria-hidden="true" />
-              </div>
-              <div className="vn-nb-stat-body">
-                <span><BilingualText vi="Đang học" en="Learning" /></span>
-                <strong>{summaryLoading ? '—' : learningCount}</strong>
-                {!summaryLoading && summary && (
-                  <small>
-                    <BilingualText
-                      vi={`Đang ôn: ${summary.reviewingWords ?? 0}`}
-                      en={`Reviewing: ${summary.reviewingWords ?? 0}`}
-                    />
-                  </small>
-                )}
-              </div>
+            <article>
+              <BookOpen size={20} aria-hidden="true" />
+              <strong>{summaryLoading ? '—' : learningCount}</strong>
+              <span><BilingualText vi="Đang học" en="Learning" /></span>
             </article>
-
-            <article className="vn-nb-stat-card">
-              <div className="vn-nb-stat-icon is-mastered">
-                <Brain size={18} aria-hidden="true" />
-              </div>
-              <div className="vn-nb-stat-body">
-                <span><BilingualText vi="Đã thuộc" en="Mastered" /></span>
-                <strong>{summaryLoading ? '—' : (summary?.masteredWords ?? 0)}</strong>
-                {!summaryLoading && summary?.masteryRate != null && (
-                  <small>
-                    <BilingualText
-                      vi={`Tỷ lệ ghi nhớ ${summary.masteryRate}%`}
-                      en={`${summary.masteryRate}% mastery rate`}
-                    />
-                  </small>
-                )}
-              </div>
+            <article>
+              <Brain size={20} aria-hidden="true" />
+              <strong>{summaryLoading ? '—' : (summary?.masteredWords ?? 0)}</strong>
+              <span><BilingualText vi="Đã thuộc" en="Mastered" /></span>
+            </article>
+            <article className="dictionary-mastery-rate">
+              <strong>{summaryLoading ? '—' : `${summary?.masteryRate ?? 0}%`}</strong>
+              <span><BilingualText vi="Tỷ lệ ghi nhớ" en="Mastery rate" /></span>
             </article>
           </div>
         )}
       </section>
 
-      {/* 3. Thanh tim kiem & bo loc: O tim kiem -> Khoa hoc -> Bai hoc -> Dat lai */}
-      <div className="filters vn-nb-toolbar" role="search" aria-label={label('Tìm kiếm và lọc sổ tay', 'Search and filter notebook')}>
-        <VocabularySearch value={searchInput} onChange={setSearchInput} />
-        <VocabularyFilter
-          courses={options.data?.courses || []}
-          lessons={options.data?.lessons || []}
-          courseId={courseId}
-          lessonId={lessonId}
-          onCourseChange={setCourseId}
-          onLessonChange={setLessonId}
-        />
-        <button
-          type="button"
-          className="secondary vn-nb-reset-btn"
-          disabled={!hasActiveFilters}
-          onClick={resetFilters}
-        >
-          <BilingualText vi="Đặt lại" en="Reset" />
-        </button>
+      {/* 3. Thanh tim kiem & bo loc ke thua .dictionary-lookup cua Catalog */}
+      <div className="dictionary-lookup" role="search" aria-label={label('Tìm kiếm và lọc sổ tay', 'Search and filter notebook')}>
+        <label htmlFor="vn-nb-search-input">
+          <BilingualText vi="Bạn muốn tìm từ nào trong sổ tay?" en="Which saved word are you looking for?" />
+        </label>
+        <div className="dictionary-search-tools">
+          <VocabularySearch value={searchInput} onChange={setSearchInput} />
+          <div className="dictionary-learning-filters dictionary-learning-filters--notebook">
+            <VocabularyFilter
+              courses={options.data?.courses || []}
+              lessons={options.data?.lessons || []}
+              courseId={courseId}
+              lessonId={lessonId}
+              onCourseChange={setCourseId}
+              onLessonChange={setLessonId}
+            />
+            <button
+              type="button"
+              className="secondary vocab-action-btn dictionary-reset-filter"
+              disabled={!hasActiveFilters}
+              onClick={resetFilters}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <BilingualText vi="Đặt lại" en="Reset" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {options.error && (
-        <div className="vn-nb-inline-error" role="alert">
+        <div className="dictionary-hub-warning dictionary-saved-warning" role="alert">
           <span><BilingualText vi="Không thể tải bộ lọc khóa học và bài học." en="Could not load course and lesson filters." /></span>
-          <button type="button" className="secondary" onClick={options.reload}>
+          <button type="button" className="secondary vocab-action-btn" onClick={options.reload}>
             <BilingualText vi="Thử lại" en="Try again" />
           </button>
         </div>
@@ -375,59 +346,56 @@ export function VocabularyNotebookPage() {
         </div>
       )}
 
-      {/* 4. Danh sach tu vựng 2 cot */}
+      {/* 4. Danh sach tu vung dùng chung .dictionary-entry-grid-container & .dictionary-entry-grid */}
       <ResourceState resource={resource}>
-        {result => result.content.length ? (
+        {result => visibleEntries.length ? (
           <>
-            <div className="vocabulary-results-heading vn-nb-results-heading">
-              <strong>
-                <BilingualText
-                  vi={hasActiveFilters ? 'Kết quả phù hợp' : 'Những từ bạn đã lưu'}
-                  en={hasActiveFilters ? 'Matching entries' : 'Your saved words'}
-                />
-              </strong>
-              <span>
-                {result.totalElements}{' '}
-                <BilingualText vi="từ" en="words" />
-              </span>
+            <div className="dictionary-results-heading">
+              <div>
+                <h2>
+                  <BilingualText
+                    vi={hasActiveFilters ? 'Kết quả phù hợp' : 'Những từ bạn đã lưu'}
+                    en={hasActiveFilters ? 'Matching entries' : 'Your saved words'}
+                  />
+                </h2>
+                <p>
+                  <BilingualText
+                    vi={`${result.totalElements.toLocaleString('vi-VN')} mục từ · Trang ${result.number + 1}/${Math.max(result.totalPages, 1)}`}
+                    en={`${result.totalElements.toLocaleString('en-US')} ${isVi ? 'entries' : 'words'} · Page ${result.number + 1}/${Math.max(result.totalPages, 1)}`}
+                  />
+                </p>
+              </div>
             </div>
 
-            <div className="card-grid vn-nb-card-grid">
-              {result.content.map(entry => (
-                <VocabularyCard
-                  key={entry.id}
-                  entry={entry}
-                  onEdit={setEditing}
-                  onDelete={setDeleting}
-                  onBeforeOpenDetail={() => saveScrollSnapshot(location.search)}
-                />
-              ))}
+            <div className="dictionary-entry-grid-container">
+              <div className="dictionary-entry-grid">
+                {visibleEntries.map(entry => (
+                  <VocabularyCard
+                    key={entry.id}
+                    entry={entry}
+                    onEdit={target => setModalState({ type: 'EDIT', entry: target, returnToDetailId: null })}
+                    onDelete={target => setModalState({ type: 'DELETE', entry: target, returnToDetailId: null })}
+                  />
+                ))}
+              </div>
             </div>
 
-            <div className="actions vn-nb-pagination">
-              <button type="button" className="secondary" disabled={result.first} onClick={() => setPage(v => v - 1)}>
-                <BilingualText vi="← Trang trước" en="← Previous" />
-              </button>
-              <span className="vn-nb-page-indicator">
-                <BilingualText
-                  vi={`Trang ${result.number + 1} / ${Math.max(result.totalPages, 1)}`}
-                  en={`Page ${result.number + 1} / ${Math.max(result.totalPages, 1)}`}
-                />
-              </span>
-              <button type="button" className="secondary" disabled={result.last} onClick={() => setPage(v => v + 1)}>
-                <BilingualText vi="Trang sau →" en="Next →" />
-              </button>
-            </div>
+            {/* 5. Phan trang dong bo Catalog */}
+            <Pagination
+              page={result.number}
+              totalPages={result.totalPages}
+              onChange={nextPage => setPage(nextPage)}
+            />
           </>
         ) : (
-          <div className="state vn-nb-empty-state">
-            <h2>
+          <EmptyState
+            title={
               <BilingualText
                 vi={hasActiveFilters ? 'Không tìm thấy từ phù hợp' : 'Sổ tay của bạn chưa có từ nào'}
                 en={hasActiveFilters ? 'No matching words found' : 'Your vocabulary notebook is empty'}
               />
-            </h2>
-            <p>
+            }
+            description={
               <BilingualText
                 vi={hasActiveFilters
                   ? 'Thử thay đổi từ khóa, khóa học hoặc nhấn Đặt lại để xem toàn bộ từ đã lưu.'
@@ -436,52 +404,76 @@ export function VocabularyNotebookPage() {
                   ? 'Try adjusting your keyword, course filter, or reset filters to see all saved words.'
                   : 'Add your first word here or save new words from the dictionary and lessons.'}
               />
-            </p>
-            <div className="actions" style={{ marginTop: 14 }}>
-              {hasActiveFilters ? (
-                <button type="button" className="secondary" onClick={resetFilters}>
-                  <BilingualText vi="Đặt lại bộ lọc" en="Reset filters" />
-                </button>
-              ) : (
-                <button type="button" onClick={() => setEditing({})}>
-                  <Plus size={15} aria-hidden="true" />
-                  <BilingualText vi="Thêm từ đầu tiên" en="Add first word" />
-                </button>
-              )}
-            </div>
-          </div>
+            }
+          >
+            {hasActiveFilters ? (
+              <button type="button" className="secondary vocab-action-btn" onClick={resetFilters}>
+                <BilingualText vi="Đặt lại bộ lọc" en="Reset filters" />
+              </button>
+            ) : (
+              <button type="button" className="vocab-action-btn notebook-empty-cta" onClick={() => setModalState({ type: 'ADD' })}>
+                <Plus size={15} aria-hidden="true" />
+                <BilingualText vi="Thêm từ đầu tiên" en="Add first word" />
+              </button>
+            )}
+          </EmptyState>
         )}
       </ResourceState>
 
-      {editing && (
+      {/* Chi hien thi DUY NHAT mot modal hoat dong tai mot thoi diem */}
+      {activeModalType === 'DETAIL' && routeId && (
+        <VocabularyNotebookDetailModal
+          key={`detail-${routeId}`}
+          entryId={routeId}
+          initialEntry={cachedDetailEntry}
+          entryOverride={entryOverrides[routeId] || null}
+          onClose={() => closeDetailRoute(false)}
+          onEdit={target => setModalState({ type: 'EDIT', entry: target, returnToDetailId: routeId })}
+          onDelete={target => setModalState({ type: 'DELETE', entry: target, returnToDetailId: routeId })}
+        />
+      )}
+
+      {(activeModalType === 'ADD' || activeModalType === 'EDIT') && (
         <VocabularyForm
-          entry={editing.id ? editing : null}
+          key={modalState.type === 'EDIT' ? `edit-${modalState.entry?.id}` : 'add-new'}
+          entry={modalState.type === 'EDIT' ? modalState.entry : null}
           lessons={options.data?.lessons || []}
           lessonOptions={options}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            const msg = label('Đã lưu từ vựng vào sổ tay.', 'Saved vocabulary word to notebook.');
+          onClose={() => setModalState(null)}
+          onSaved={(saved) => {
+            if (saved?.id != null) {
+              setEntryOverrides(prev => ({ ...prev, [saved.id]: saved }));
+            }
+            setModalState(null);
+            const msg = label(
+              modalState.type === 'EDIT' ? 'Đã cập nhật từ vựng trong sổ tay.' : 'Đã lưu từ vựng vào sổ tay.',
+              modalState.type === 'EDIT' ? 'Updated vocabulary word.' : 'Saved vocabulary word to notebook.',
+            );
             setStatusMessage(msg);
             toast.success(msg);
-            triggerSyncReload('update');
           }}
         />
       )}
 
-      {deleting && (
+      {activeModalType === 'DELETE' && modalState?.entry && (
         <VocabularyDeleteModal
-          entry={deleting}
-          onClose={() => setDeleting(null)}
+          key={`delete-${modalState.entry.id}`}
+          entry={modalState.entry}
+          onClose={() => setModalState(null)}
           onDeleted={() => {
-            setDeleting(null);
+            const openedFromDetail = Boolean(modalState.returnToDetailId || routeId);
+            setModalState(null);
             const msg = label('Đã xóa từ vựng khỏi sổ tay.', 'Removed word from notebook.');
             setStatusMessage(msg);
             toast.success(msg);
-            triggerSyncReload('delete');
+            if (openedFromDetail) {
+              closeDetailRoute(true);
+            }
           }}
         />
       )}
+
+      <Outlet />
     </section>
   );
 }

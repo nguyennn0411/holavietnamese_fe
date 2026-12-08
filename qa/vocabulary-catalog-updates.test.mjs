@@ -114,7 +114,7 @@ test('Quick save from a multi-meaning card preserves displayed meaning and maste
   }
 });
 
-test('VocabularyCatalogPage and SaveVocabularyButton wire batch saved status, POS select, and card pill mode', async () => {
+test('VocabularyCatalogPage and SaveVocabularyButton wire batch saved status, POS select, and compact save icon', async () => {
   const catalogPage = await fs.readFile(new URL('../src/features/vocabulary/pages/VocabularyCatalogPage.jsx', import.meta.url), 'utf8');
   const saveButton = await fs.readFile(new URL('../src/features/vocabulary/components/SaveVocabularyButton.jsx', import.meta.url), 'utf8');
   const css = await fs.readFile(new URL('../src/features/vocabulary/components/dictionary.css', import.meta.url), 'utf8');
@@ -132,9 +132,11 @@ test('VocabularyCatalogPage and SaveVocabularyButton wire batch saved status, PO
   assert.match(catalogPage, /vocabularyService\.list\(\{\}/);
   assert.doesNotMatch(catalogPage, /vocabularyService\.findByMaster/);
   assert.match(catalogPage, /savedByMasterId\.get\(Number\(item\.id\)\)/);
-  assert.match(catalogPage, /<SaveVocabularyButton[\s\S]*compact[\s\S]*showLabel/);
+  assert.match(catalogPage, /<SaveVocabularyButton[\s\S]*?\bcompact\b/);
+  assert.doesNotMatch(catalogPage, /<SaveVocabularyButton[\s\S]*?\bshowLabel\b/);
 
-  // SaveVocabularyButton protects against rapid clicks, handles 409, and stops event propagation
+  // SaveVocabularyButton protects against rapid clicks, handles 409, avoids global button styles, and stops event propagation
+  assert.match(saveButton, /vocab-action-btn/);
   assert.match(saveButton, /event\?\.preventDefault\(\)/);
   assert.match(saveButton, /event\?\.stopPropagation\(\)/);
   assert.match(saveButton, /submitting\.current/);
@@ -142,8 +144,19 @@ test('VocabularyCatalogPage and SaveVocabularyButton wire batch saved status, PO
   assert.match(saveButton, /BookmarkCheck/);
   assert.match(saveButton, /Bookmark/);
 
-  // CSS enforces 3-column filter row, 2-column card grid on desktop, 1-column mobile
+  // Compact mode (both icon-only & labeled) always uses toast notifications after API confirmation and never renders inline Notice in cards
+  assert.match(saveButton, /if \(compact\) toast\.success\(text\)/);
+  assert.match(saveButton, /if \(compact\) toast\.info\(info\)/);
+  assert.match(saveButton, /if \(compact\) toast\.error\(failureMessage\)/);
+  assert.match(saveButton, /\{!compact && message &&/);
+  assert.match(saveButton, /\{!compact && error &&/);
+  assert.doesNotMatch(saveButton, /isLabeledCompact\)\s*toast\.|!isLabeledCompact\s*&&/);
+
+  // CSS enforces 3-column filter row, shared 5/4/3/2/1 responsive card grid, and save pill
   assert.match(css, /\.dictionary-learning-filters\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(css, /\.dictionary-entry-grid\{[^}]*repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /\.vocabulary-save-pill/);
+  assert.match(css, /\.dictionary-entry-grid-container\{container-type:inline-size/);
+  assert.match(css, /@container dictionary-grid \(min-width:520px\)\{\.dictionary-entry-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
+  assert.match(css, /@container dictionary-grid \(min-width:1180px\)\{\.dictionary-entry-grid\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)\}\}/);
+  assert.match(css, /\.vocabulary-save-icon\.vocab-action-btn/);
+  assert.match(css, /grid-template-rows:subgrid/);
 });

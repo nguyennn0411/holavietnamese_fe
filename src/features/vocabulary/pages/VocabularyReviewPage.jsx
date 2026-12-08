@@ -58,7 +58,7 @@ export function VocabularyReviewPage() {
         description={<BilingualText vi="Một vài phút để những từ mới trở nên quen thuộc." en="A few minutes to make new words familiar." />}
         actions={
           <>
-            <Link to={`${ROUTES.MY_LEARNING}?tab=vocabulary`} className="button secondary">
+            <Link to={ROUTES.MY_LEARNING} className="button secondary">
               <BilingualText vi="← Góc học tập" en="← My learning" />
             </Link>
             <Link to={ROUTES.VOCABULARY_NOTEBOOK} className="button secondary">
@@ -232,7 +232,7 @@ function ReviewDeck({ session, onComplete, practiceOnly = false }) {
           <Link className="button secondary" to={ROUTES.VOCABULARY_NOTEBOOK}>
             <BilingualText vi="Về sổ tay" en="Back to notebook" />
           </Link>
-          <Link className="text-link" to={`${ROUTES.MY_LEARNING}?tab=vocabulary`}>
+          <Link className="text-link" to={ROUTES.MY_LEARNING}>
             <BilingualText vi="Về góc học tập" en="Back to my learning" />
           </Link>
         </div>

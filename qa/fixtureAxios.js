@@ -6,6 +6,19 @@ const catalogWords=adminWords.map(word=>({...word,id:word.id+1000}));
 catalogWords.push({id:1009,word:'tạm biệt',pronunciation:'/taːm ɓiət/',partOfSpeech:'PHRASE',status:'PUBLISHED',meanings:[{id:10091,translationEn:'goodbye',definitionEn:'A phrase used when leaving.',usageNote:'Dùng khi kết thúc một cuộc trò chuyện.',displayOrder:0,examples:[{id:100911,exampleVi:'Tạm biệt, hẹn gặp lại!',translationEn:'Goodbye, see you again!',displayOrder:0},{id:100912,exampleVi:'Tạm biệt bạn nhé.',translationEn:'Goodbye, my friend.',displayOrder:1}]},{id:10092,translationEn:'farewell',definitionEn:'An expression of parting.',usageNote:'Cũng có thể dùng khi chia tay trong thời gian dài.',displayOrder:1,examples:[{id:100921,exampleVi:'Tôi đến để nói lời tạm biệt.',translationEn:'I came to say farewell.',displayOrder:0}]}]},{id:1010,word:'QA unpublished vocabulary',status:'DRAFT',meanings:[]});
 const fixtureMode=new URLSearchParams(globalThis.location?.search ?? '').get('fixture');
 const reviewSession={sessionId:'qa-vocabulary-review',notebookCount:words.length,entries:words.slice(0,3),results:[]};
+const notebookStatuses=['NEW','LEARNING','REVIEW','MASTERED'];
+const notebookWords=[...words,{id:9,word:'bún chả',meaning:'grilled pork with rice noodles and herbs',pronunciation:'/ɓun caː/',example:'Bún chả Hà Nội có nước mắm chua ngọt rất thơm.',topic:'Ẩm thực'},{id:10,word:'gọi món',meaning:'to order food or drinks at a restaurant',pronunciation:'/ɣɔj mɔn/',example:'Cho tôi gọi món bún bò Huế không hành.',topic:'Ẩm thực'}].map((w,idx)=>({
+  ...w,
+  exampleSentence:w.exampleSentence??(idx===6?'':w.example),
+  note:w.note??(idx%2===0?'Thường dùng trong giao tiếp hàng ngày ở miền Bắc.':''),
+  courseId:idx%3===0?courses[0]?.id:null,
+  courseTitle:idx%3===0?courses[0]?.title:null,
+  lessonId:idx%3===0?lessons[0]?.id:null,
+  lessonTitle:idx%3===0?lessons[0]?.title:null,
+  masterVocabularyId:idx%3===1?1000+w.id:null,
+  createdAt:`2026-12-0${(idx%8)+1}T08:15:00Z`,
+  review:idx===9?null:{memoryStatus:notebookStatuses[idx%notebookStatuses.length],nextReviewAt:`2026-12-${10+idx}T09:00:00Z`,lastReviewedAt:idx>0?`2026-12-0${(idx%7)+1}T19:20:00Z`:null}
+}));
 async function request(path,body,options={}){
  options.signal?.throwIfAborted();
  if(fixtureMode==='error')throw new Error('Không thể tải dữ liệu kiểm thử. Vui lòng thử lại.');
@@ -19,19 +32,52 @@ async function request(path,body,options={}){
  if(path==='/api/me/courses')return fixtureMode==='empty'?[]:courses.slice(0,2).map(course=>({...course,courseId:course.id,courseTitle:course.title,enrollmentId:course.id,completedLessons:2,totalLessons:course.totalLessons,progressPercentage:45,lastAccessedLessonId:101,enrolledAt:'2026-10-08',status:'ACTIVE'}));
  if(/^\/api\/me\/courses\/\d+\/progress$/.test(path))return {progressPercentage:45,completedLessons:2,totalLessons:6,nextLessonId:101};
  if(/^\/api\/courses\/\d+\/lessons$/.test(path))return path.split('/')[3]==='1'?lessons:[];
+ if(path==='/api/me/vocabulary/summary'){
+  if(fixtureMode==='empty')return {totalWords:0,dueWords:0,learningWords:0,reviewingWords:0,masteredWords:0,masteryRate:0};
+  const totalWords=notebookWords.length;
+  const masteredWords=notebookWords.filter(w=>w.review?.memoryStatus==='MASTERED').length;
+  const learningWords=notebookWords.filter(w=>w.review?.memoryStatus==='LEARNING').length;
+  const reviewingWords=notebookWords.filter(w=>w.review?.memoryStatus==='REVIEW').length;
+  const dueWords=notebookWords.filter(w=>!w.review||w.review.memoryStatus!=='MASTERED').length;
+  const masteryRate=totalWords?Math.round((masteredWords/totalWords)*100):0;
+  return {totalWords,dueWords,learningWords,reviewingWords,masteredWords,masteryRate};
+ }
+ if(path==='/api/me/vocabulary/page'){
+  const filters=options.params||{},search=filters.search?.toLowerCase();
+  const filtered=(fixtureMode==='empty'?[]:notebookWords).filter(word=>(!search||`${word.word} ${word.meaning}`.toLowerCase().includes(search))&&(!filters.courseId||String(word.courseId)===String(filters.courseId))&&(!filters.lessonId||String(word.lessonId)===String(filters.lessonId)));
+  const page=Number(filters.page||0),size=Number(filters.size||20);
+  const content=filtered.slice(page*size,(page+1)*size).map(item=>({...item}));
+  const totalPages=Math.max(1,Math.ceil(filtered.length/size));
+  return {content,totalElements:filtered.length,totalPages,number:page,size,first:page<=0,last:page+1>=totalPages};
+ }
+ if(/^\/api\/me\/vocabulary\/by-master\/\d+$/.test(path)){
+  const masterId=Number(path.split('/').at(-1));
+  const match=fixtureMode==='empty'?null:notebookWords.find(w=>Number(w.masterVocabularyId)===masterId);
+  if(!match){const error=new Error('Chưa lưu trong sổ tay.');error.status=404;throw error;}
+  return {...match};
+ }
  if(path==='/api/me/vocabulary'){
   if(body){
    if(fixtureMode==='save-error')throw new Error('Không thể lưu từ vựng. Vui lòng thử lại.');
-   const item={...body,id:Math.max(0,...words.map(word=>word.id))+1,createdAt:new Date().toISOString()};words.push(item);return item;
+   const linkedLesson=body.lessonId!=null?lessons.find(l=>String(l.id)===String(body.lessonId)):null;
+   const linkedCourse=linkedLesson?courses.find(c=>String(c.id)===String(linkedLesson.courseId)):null;
+   const item={...body,id:Math.max(0,...notebookWords.map(word=>word.id))+1,lessonTitle:linkedLesson?.title??null,courseId:linkedCourse?.id??null,courseTitle:linkedCourse?.title??null,review:{memoryStatus:'NEW',nextReviewAt:null,lastReviewedAt:null},createdAt:new Date().toISOString()};
+   notebookWords.unshift(item);words.push(item);return {...item};
   }
   const filters=options.params||{},search=filters.search?.toLowerCase();
-  return fixtureMode==='empty'?[]:words.filter(word=>(!search||`${word.word} ${word.meaning}`.toLowerCase().includes(search))&&(!filters.courseId||String(word.courseId)===String(filters.courseId))&&(!filters.lessonId||String(word.lessonId)===String(filters.lessonId)));
+  return fixtureMode==='empty'?[]:notebookWords.filter(word=>(!search||`${word.word} ${word.meaning}`.toLowerCase().includes(search))&&(!filters.courseId||String(word.courseId)===String(filters.courseId))&&(!filters.lessonId||String(word.lessonId)===String(filters.lessonId))).map(item=>({...item}));
  }
  if(/^\/api\/me\/vocabulary\/\d+$/.test(path)){
-  const item=words.find(word=>String(word.id)===path.split('/').at(-1));
-  if(!item){const error=new Error('Không tìm thấy từ trong sổ tay.');error.status=404;throw error;}
-  if(options.method==='DELETE'){words.splice(words.indexOf(item),1);return null;}
-  if(body)Object.assign(item,body);return item;
+  const targetId=path.split('/').at(-1);
+  const idx=notebookWords.findIndex(word=>String(word.id)===targetId);
+  if(idx<0){const error=new Error('Không tìm thấy từ trong sổ tay.');error.status=404;throw error;}
+  if(options.method==='DELETE'){notebookWords.splice(idx,1);const wIdx=words.findIndex(w=>String(w.id)===targetId);if(wIdx>=0)words.splice(wIdx,1);return null;}
+  if(body){
+   const linkedLesson=body.lessonId!=null?lessons.find(l=>String(l.id)===String(body.lessonId)):null;
+   const linkedCourse=linkedLesson?courses.find(c=>String(c.id)===String(linkedLesson.courseId)):null;
+   Object.assign(notebookWords[idx],body,{lessonTitle:linkedLesson?.title??null,courseId:linkedCourse?.id??null,courseTitle:linkedCourse?.title??null});
+  }
+  return {...notebookWords[idx]};
  }
  if(path==='/api/vocabulary/search'||path==='/api/admin/vocabulary/search'||path==='/api/vocabulary'){
   const filters=options.params||{}, keyword=String(filters.keyword||'').toLowerCase();

@@ -352,20 +352,6 @@ body .vocabulary-ui .vocabulary-topic-filters button { min-height:48px; }
 body .vocabulary-ui .vocabulary-topic-filters .active { color:var(--color-red); background:var(--color-red-soft); }
 body .vocabulary-ui .speak-button { color:var(--color-forest); background:var(--color-sage-soft); }
 body .vocabulary-ui .vocabulary-detail-hero .speak-button { background:var(--color-gold-soft); color:var(--color-ink); }
-body .vocabulary-ui.vocabulary-notebook-page .card-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0; padding:8px 24px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; box-shadow:var(--heritage-shadow); }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card { display:grid; grid-template-columns:minmax(150px,1fr) minmax(200px,2fr) auto; align-items:start; gap:10px 24px; padding:24px 0; min-height:0; border:0; border-radius:0; border-bottom:1px solid var(--color-border); box-shadow:none; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card:last-child { border-bottom:0; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>* { order:initial; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.row { grid-column:1; grid-row:1; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.meaning { grid-column:2; grid-row:1; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.eyebrow { grid-column:1; grid-row:2; position:static; margin:0; max-width:100%; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card-pronunciation { grid-column:1; grid-row:3; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>blockquote { grid-column:2; grid-row:2 / span 2; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card-note { grid-column:2; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card-lesson { grid-column:1 / span 2; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.actions { grid-column:3; grid-row:1; display:flex; flex-wrap:nowrap; align-items:center; justify-content:flex-end; gap:8px; max-width:none; margin:0; padding:0; border-top:0; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.vocabulary-saved-marker { display:none; }
-body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card h2 { font-size:24px; margin:0; }
 body .vocabulary-ui .review-flashcard { background:var(--color-gold-soft); border-color:var(--color-gold); }
 body .vocabulary-ui .review-summary { background:var(--color-surface); }
 body .vocabulary-ui .vocabulary-review-completion strong { color:var(--color-forest); }
@@ -387,8 +373,6 @@ body .vocabulary-ui .vocabulary-review-completion strong { color:var(--color-for
  .admin-topbar>.mobile-menu-button { display:inline-flex; background:var(--color-surface); }
  .admin-topbar { padding:14px 24px; }
  .dashboard-grid { grid-template-columns:minmax(0,1fr) minmax(220px,.7fr); }
- body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card { grid-template-columns:minmax(140px,1fr) minmax(150px,1.5fr); }
- body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.actions { grid-column:1 / -1; grid-row:auto; flex-wrap:wrap; justify-content:flex-start; max-width:none; padding-top:6px; }
 }
 @media(max-width:767px) {
  .layout-main { width:calc(100% - 32px); padding:24px 0 40px; }
@@ -452,10 +436,6 @@ body .vocabulary-ui .vocabulary-review-completion strong { color:var(--color-for
  body .vocabulary-ui .vocabulary-overview { align-items:flex-start; }
  body .vocabulary-ui .vocabulary-overview .actions { flex-wrap:wrap; }
  body .vocabulary-ui.vocabulary-page .card-grid { grid-template-columns:minmax(0,1fr); }
- body .vocabulary-ui.vocabulary-notebook-page .card-grid { padding:0 18px; }
- body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card { grid-template-columns:minmax(0,1fr); gap:10px; padding:22px 0; }
- body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.row,body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.meaning,body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.eyebrow,body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card-pronunciation,body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>blockquote,body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card-note,body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card-lesson,body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card-audio,body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card>.actions { grid-column:1; grid-row:auto; }
- body .vocabulary-ui.vocabulary-notebook-page .vocabulary-card-audio { justify-self:start; }
  body .vocabulary-ui .review-ratings { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .state:has(>h1) { margin-block:30px; padding:44px 22px; }
 }

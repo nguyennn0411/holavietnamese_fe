@@ -7,10 +7,11 @@ export function VocabularyFilter({ courses = [], lessons = [], courseId, lessonI
 
   return (
     <>
-      <label className="vn-nb-filter-field">
-        <span className="sr-only"><BilingualText vi="Khóa học" en="Course" /></span>
+      <label>
+        <span><BilingualText vi="Khóa học" en="Course" /></span>
         <HolaNativeSelect
           value={courseId}
+          minWidth="0"
           aria-label={label('Khóa học', 'Course')}
           onChange={e => onCourseChange(e.target.value)}
         >
@@ -21,10 +22,11 @@ export function VocabularyFilter({ courses = [], lessons = [], courseId, lessonI
         </HolaNativeSelect>
       </label>
 
-      <label className="vn-nb-filter-field">
-        <span className="sr-only"><BilingualText vi="Bài học" en="Lesson" /></span>
+      <label>
+        <span><BilingualText vi="Bài học" en="Lesson" /></span>
         <HolaNativeSelect
           value={lessonId}
+          minWidth="0"
           aria-label={label('Bài học', 'Lesson')}
           onChange={e => onLessonChange(e.target.value)}
         >

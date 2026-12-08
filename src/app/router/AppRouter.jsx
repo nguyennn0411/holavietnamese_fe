@@ -53,7 +53,6 @@ const CourseDetailPage = lazy(() => import('@/features/learning/course/pages/Cou
 const LessonLearningPage = lazy(() => import('@/features/learning/lesson/pages/LessonLearningPage').then(module => ({ default: module.LessonLearningPage })));
 const ResumeCoursePage = lazy(() => import('@/features/learning/course/pages/ResumeCoursePage').then(module => ({ default: module.ResumeCoursePage })));
 const VocabularyNotebookPage = lazy(() => import('@/features/vocabulary/pages/VocabularyNotebookPage').then(module => ({ default: module.VocabularyNotebookPage })));
-const VocabularyNotebookDetailPage = lazy(() => import('@/features/vocabulary/pages/VocabularyNotebookDetailPage').then(module => ({ default: module.VocabularyNotebookDetailPage })));
 const VocabularyCatalogPage = lazy(() => import('@/features/vocabulary/pages/VocabularyCatalogPage').then(module => ({ default: module.VocabularyCatalogPage })));
 const VocabularyDetailPage = lazy(() => import('@/features/vocabulary/pages/VocabularyDetailPage').then(module => ({ default: module.VocabularyDetailPage })));
 const RegionalVietnamesePage = lazy(() => import('@/features/explore/regional/pages/RegionalVietnamesePage').then(module => ({ default: module.RegionalVietnamesePage })));
@@ -177,8 +176,10 @@ export function AppRouter() {
                 <Route path={ROUTES.MY_COURSES} element={<Navigate to={ROUTES.MY_LEARNING} replace />} />
                 <Route path={ROUTES.VOCABULARY} element={<VocabularyCatalogPage />} />
                 <Route path={ROUTES.VOCABULARY_CATALOG_DETAIL} element={<VocabularyDetailPage />} />
-                <Route path={ROUTES.VOCABULARY_NOTEBOOK} element={<VocabularyNotebookPage />} />
-                <Route path={ROUTES.VOCABULARY_NOTEBOOK_DETAIL} element={<VocabularyNotebookDetailPage />} />
+                <Route element={<VocabularyNotebookPage />}>
+                  <Route path={ROUTES.VOCABULARY_NOTEBOOK} element={null} />
+                  <Route path={ROUTES.VOCABULARY_NOTEBOOK_DETAIL} element={null} />
+                </Route>
                 <Route path={ROUTES.VOCABULARY_REVIEW} element={<VocabularyReviewPage />} />
                 <Route path={ROUTES.REGIONAL_VIETNAMESE} element={<RegionalVietnamesePage />} />
                 <Route path={ROUTES.EXPLORE} element={<ExploreVietnamPage />} />

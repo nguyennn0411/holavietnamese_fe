@@ -17,7 +17,7 @@ export function VocabularyDeleteModal({ entry, onClose, onDeleted }) {
     setError('');
     try {
       await vocabularyService.delete(entry.id);
-      onDeleted();
+      onDeleted?.(entry.id);
     } catch (e) {
       setError(e?.message || label('Không thể xóa từ vựng.', 'Could not remove word.'));
     } finally {
@@ -29,24 +29,24 @@ export function VocabularyDeleteModal({ entry, onClose, onDeleted }) {
   return (
     <Modal
       title={label('Xóa từ khỏi sổ tay?', 'Remove word from notebook?')}
-      className="vn-nb-modal vn-nb-modal--delete"
+      className="notebook-delete-modal"
       busy={pending}
       onClose={onClose}
     >
-      <div className="vn-delete-modal">
-        <p className="vn-delete-modal__lead">
+      <div className="notebook-modal-body notebook-delete-body">
+        <p className="notebook-delete-lead">
           <BilingualText
             vi="Bạn có chắc chắn muốn xóa từ vựng sau khỏi sổ tay cá nhân?"
             en="Are you sure you want to remove this word from your personal notebook?"
           />
         </p>
 
-        <div className="vn-delete-modal__word-box">
+        <div className="notebook-delete-word-box">
           <strong lang="vi">{entry.word}</strong>
           {entry.meaning && <span>{entry.meaning}</span>}
         </div>
 
-        <div className="vn-delete-modal__warning" role="note">
+        <div className="notebook-delete-warning" role="note">
           <AlertTriangle size={17} aria-hidden="true" />
           <div>
             <p>
@@ -65,19 +65,19 @@ export function VocabularyDeleteModal({ entry, onClose, onDeleted }) {
         </div>
 
         {error && (
-          <p className="vn-nb-form-error" role="alert">
+          <p className="notebook-modal-error" role="alert">
             <BilingualText>{error}</BilingualText>
           </p>
         )}
+      </div>
 
-        <div className="actions vn-nb-form-actions">
-          <button type="button" className="secondary" disabled={pending} onClick={onClose}>
-            <BilingualText vi="Hủy" en="Cancel" />
-          </button>
-          <button type="button" className="danger" disabled={pending} onClick={remove}>
-            <BilingualText vi={pending ? 'Đang xóa…' : 'Xác nhận xóa'} en={pending ? 'Deleting…' : 'Confirm delete'} />
-          </button>
-        </div>
+      <div className="actions notebook-modal-footer notebook-form-actions">
+        <button type="button" className="secondary vocab-action-btn" disabled={pending} onClick={onClose}>
+          <BilingualText vi="Hủy" en="Cancel" />
+        </button>
+        <button type="button" className="danger vocab-action-btn" disabled={pending} onClick={remove}>
+          <BilingualText vi={pending ? 'Đang xóa…' : 'Xác nhận xóa'} en={pending ? 'Deleting…' : 'Confirm delete'} />
+        </button>
       </div>
     </Modal>
   );
