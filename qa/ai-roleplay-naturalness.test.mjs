@@ -122,3 +122,18 @@ test('RoleplayResultPage shows visible sonner popup toast, prevents duplicate sa
   assert.doesNotMatch(heritageCss, /\.ui-notice,\.auth-message,\.p4-toast/);
 });
 
+
+test('offline objective matching does not treat a shared word as the same action', () => {
+  const scenario = {
+    id: 'admin-created-family-visit',
+    objectives: [
+      { id: 'task-1', label: 'Chào hỏi bằng kính ngữ "Dạ con chào hai bác ạ"' },
+      { id: 'task-4', label: 'Cảm ơn lòng hiếu khách trước khi xin phép ra về' },
+    ],
+  };
+  assert.deepEqual(evaluateObjectives(scenario, [], 'Dạ con xin phép vào ạ'), []);
+  assert.deepEqual(
+    evaluateObjectives(scenario, [], 'Con cảm ơn lòng hiếu khách của hai bác, giờ con xin phép ra về ạ'),
+    ['task-4'],
+  );
+});

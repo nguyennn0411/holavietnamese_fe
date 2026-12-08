@@ -2,7 +2,7 @@ import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/compo
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { aiRoleplayService, evaluateObjectives } from '@/features/ai/api/aiRoleplayService';
+import { aiRoleplayService } from '@/features/ai/api/aiRoleplayService';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -148,14 +148,7 @@ export function RoleplaySessionPage() {
     setIsSending(true);
     setInputText('');
 
-    // Cập nhật tức thì tiến độ mục tiêu ngay khi học viên gửi câu thoại
-    setSession(prev => {
-      if (!prev) return prev;
-      const nextCompleted = evaluateObjectives(scenario, prev.completedTasks || [], text);
-      const optimistic = { ...prev, completedTasks: nextCompleted };
-      aiRoleplayService.saveRoleplaySession(id, optimistic);
-      return optimistic;
-    });
+    // Objectives are ticked from the reply (the backend AI judges them by meaning), not guessed here.
 
     try {
       const { session: updatedSession } = await aiRoleplayService.sendRoleplayMessage(id, text);

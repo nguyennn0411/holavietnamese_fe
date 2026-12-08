@@ -585,7 +585,9 @@ const objectiveMatched = (scenarioId, objective, normalizedText) => {
   const words = label.split(' ').filter(w => w.length >= 2 && !STOPWORDS.has(w));
   if (words.length === 0) return false;
   const hits = words.filter(w => includesPhrase(normalizedText, w)).length;
-  return hits >= Math.min(2, words.length);
+  // Offline fallback only: most of the objective's words must appear, so a shared word or two
+  // ("xin phép vào" vs "xin phép ra về") is not enough.
+  return hits >= Math.max(Math.min(2, words.length), Math.ceil(words.length * 0.6));
 };
 
 /** Returns the merged list of completed objective ids strictly from keyword/intent matches. */
@@ -603,6 +605,19 @@ export const evaluateObjectives = (scenario, previousCompleted = [], userText = 
 
   // Keep the original objective order.
   return objectives.map(o => o.id).filter(objId => completed.has(objId));
+};
+
+/**
+ * Objectives done in a session. When the backend AI judged the turns (judgedByServer), its verdicts
+ * are the only source: it judges by meaning. Keyword matching is only for the offline fallback.
+ */
+const completedObjectivesForSession = (scenario, session) => {
+  const order = (scenario?.objectives || []).map(o => o.id);
+  if (session?.judgedByServer) {
+    const judged = new Set(session.aiCompletedTasks || []);
+    return order.filter(objId => judged.has(objId));
+  }
+  return computeCompletedObjectivesFromMessages(scenario, session?.messages || [], session?.aiCompletedTasks);
 };
 
 const computeCompletedObjectivesFromMessages = (scenario, messages = [], extraCompleted = []) => {
@@ -762,7 +777,7 @@ export const aiRoleplayService = {
       const stored = localStorage.getItem(getRoleplaySessionKey(resolvedId)) || (resolvedId !== scenarioId ? localStorage.getItem(getRoleplaySessionKey(scenarioId)) : null);
       if (stored) {
         const parsed = JSON.parse(stored);
-        const completed = computeCompletedObjectivesFromMessages(scenario, parsed.messages || [], parsed.aiCompletedTasks);
+        const completed = completedObjectivesForSession(scenario, parsed);
         const prevCompleted = parsed.completedTasks || [];
         const totalObjectives = (scenario?.objectives || []).length;
         const changed = completed.length !== prevCompleted.length
@@ -1013,19 +1028,21 @@ export const aiRoleplayService = {
               explanation: response.explanation || '',
               timestamp: response.timestamp || new Date().toISOString(),
             }];
-            // The backend AI judges objectives by meaning; keep its verdicts across reloads.
+            // The backend AI judges objectives by meaning; its verdicts are the only source from now on
+            // (no keyword guessing: "xin phép vào" must not tick "xin phép ra về").
             const objectiveIds = new Set((scenario.objectives || []).map(o => o.id));
             const aiCompletedTasks = [...new Set([
-              ...(session.aiCompletedTasks || []),
+              ...(session.judgedByServer ? (session.aiCompletedTasks || []) : []),
               ...(Array.isArray(response.completedTasks) ? response.completedTasks : []),
             ])].filter(taskId => objectiveIds.has(taskId));
-            const evaluatedTasks = computeCompletedObjectivesFromMessages(scenario, nextMessages, aiCompletedTasks);
+            const judgedSession = { ...session, judgedByServer: true, aiCompletedTasks };
             const updatedSession = {
               ...session,
               backendSessionId,
               messages: nextMessages,
+              judgedByServer: true,
               aiCompletedTasks,
-              completedTasks: evaluatedTasks,
+              completedTasks: completedObjectivesForSession(scenario, judgedSession),
             };
             this.saveRoleplaySession(scenarioId, updatedSession);
             return {
@@ -1124,7 +1141,7 @@ export const aiRoleplayService = {
     };
 
     session.messages.push(userMsg, aiMsg);
-    session.completedTasks = computeCompletedObjectivesFromMessages(scenario, session.messages, session.aiCompletedTasks);
+    session.completedTasks = completedObjectivesForSession(scenario, session);
     this.saveRoleplaySession(scenarioId, session);
 
     return { userMsg, aiMsg, session };
