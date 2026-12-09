@@ -6,7 +6,7 @@ export default function AppToaster() {
       position="top-right"
       richColors
       closeButton
-      duration={5000}
+      duration={1000}
       gap={12}
       toastOptions={{
         className: 'hola-toast',
