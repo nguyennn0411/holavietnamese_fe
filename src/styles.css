@@ -659,6 +659,13 @@ button.sidebar-toggle-btn:active {
   transform: rotate(180deg) !important;
 }
 
+@media (max-width: 820px) {
+  .sidebar-toggle-btn,
+  button.sidebar-toggle-btn {
+    display: none !important;
+  }
+}
+
 /* Lesson Roadmap Collapse / Expand Toggle Button */
 .lesson-roadmap-toggle-btn,
 button.lesson-roadmap-toggle-btn {

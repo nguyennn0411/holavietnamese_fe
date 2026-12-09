@@ -89,7 +89,7 @@ export function HeroInteractiveWidget({ scenario, onScenarioChange }) {
               value={scenario}
               onChange={onScenarioChange}
               ariaLabel={t('guestLanding.changeScenario')}
-              minWidth="250px"
+              minWidth="min(100%, 250px)"
               dropdownClassName="guest-trial__dropdown"
               options={Object.keys(SCENARIOS).map((id) => ({
                 value: id,

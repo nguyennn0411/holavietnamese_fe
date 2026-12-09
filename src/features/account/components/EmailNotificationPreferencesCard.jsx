@@ -132,22 +132,22 @@ export function EmailNotificationPreferencesCard({
       )}
 
       {/* Essential security & verification notice (locked ON) */}
-      <div className="rounded-xl border border-[#e8e5df] bg-[#fffcf7] px-4 py-3 flex items-center justify-between gap-4">
-        <div className="flex items-start gap-3 min-w-0">
+      <div className="rounded-xl border border-[#e8e5df] bg-[#fffcf7] px-3.5 sm:px-4 py-3 flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-lg bg-[#fff7ed] border border-[#fed7aa] flex items-center justify-center shrink-0 mt-0.5">
             <ShieldCheck size={16} className="text-[#ea580c]" />
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="text-sm font-bold text-[#1e293b]">
                 <BilingualText vi="Email xác thực & bảo mật tài khoản" en="Account Verification & Security Emails" />
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0]">
-                <Lock size={10} />
+              <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0]">
+                <Lock size={10} className="shrink-0" />
                 <BilingualText vi="Thiết yếu · Luôn bật" en="Essential · Always On" />
               </span>
             </div>
-            <p className="text-xs text-[#64748b] m-0 mt-0.5">
+            <p className="text-xs text-[#64748b] m-0 mt-1 leading-relaxed">
               <BilingualText
                 vi="Mã OTP xác minh, đặt lại mật khẩu và cảnh báo thay đổi bảo mật luôn được gửi để bảo vệ tài khoản của bạn."
                 en="Verification OTPs, password resets, and critical security alerts are always sent to protect your account."
@@ -155,7 +155,7 @@ export function EmailNotificationPreferencesCard({
             </p>
           </div>
         </div>
-        <div className="settings-card-action">
+        <div className="shrink-0 flex items-center pt-0.5 sm:pt-0">
           <label
             className="hola-switch opacity-65 cursor-not-allowed"
             aria-label={bilingualLabel('Email bảo mật luôn bật', 'Security emails are always enabled')}
@@ -169,15 +169,15 @@ export function EmailNotificationPreferencesCard({
       </div>
 
       {/* Granular toggles: In-App + Email categories */}
-      <div className="divide-y divide-[#f1f5f9] border border-[#e8e5df] rounded-xl bg-white px-4">
-        <div className="py-3.5 flex items-center justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
+      <div className="divide-y divide-[#f1f5f9] border border-[#e8e5df] rounded-xl bg-white px-3.5 sm:px-4">
+        <div className="py-3.5 flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
             <Bell size={16} className="text-[#ea580c] shrink-0 mt-1" />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-sm font-bold text-[#1e293b]">
                 <BilingualText vi="Thông báo trong ứng dụng" en="In-App Notifications" />
               </div>
-              <div className="text-xs text-[#64748b]">
+              <div className="text-xs text-[#64748b] mt-0.5 leading-relaxed">
                 <BilingualText
                   vi="Hiển thị thông báo chuông realtime cho bài học, thành tích, nhắc học và tin nhắn hệ thống."
                   en="Receive realtime bell notifications inside HolaVietnamese for lessons, badges, reminders, and announcements."
@@ -185,7 +185,7 @@ export function EmailNotificationPreferencesCard({
               </div>
             </div>
           </div>
-          <div className="settings-card-action">
+          <div className="shrink-0 flex items-center pt-0.5 sm:pt-0">
             <label
               className={`hola-switch ${pending ? 'opacity-60 pointer-events-none' : ''}`}
               aria-label={bilingualLabel('Bật thông báo trong ứng dụng', 'Toggle in-app notifications')}
@@ -207,19 +207,19 @@ export function EmailNotificationPreferencesCard({
           const IconComponent = item.icon;
           const label = bilingualLabel(item.titleVi, item.titleEn);
           return (
-            <div key={item.key} className="py-3.5 flex items-center justify-between gap-4">
-              <div className="flex items-start gap-3 min-w-0">
+            <div key={item.key} className="py-3.5 flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 <IconComponent size={16} className="text-[#ea580c] shrink-0 mt-1" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-sm font-bold text-[#1e293b]">
                     <BilingualText vi={item.titleVi} en={item.titleEn} />
                   </div>
-                  <div className="text-xs text-[#64748b]">
+                  <div className="text-xs text-[#64748b] mt-0.5 leading-relaxed">
                     <BilingualText vi={item.descVi} en={item.descEn} />
                   </div>
                 </div>
               </div>
-              <div className="settings-card-action">
+              <div className="shrink-0 flex items-center pt-0.5 sm:pt-0">
                 <label
                   className={`hola-switch ${pending ? 'opacity-60 pointer-events-none' : ''}`}
                   aria-label={label}

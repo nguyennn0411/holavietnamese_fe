@@ -907,19 +907,42 @@ button.review-tab-btn.is-active {
   }
 }
 
+@media (max-width: 768px) {
+  .admin-user-role-badge {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
+  .admin-topbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
   .admin-breadcrumb-prefix {
     display: none;
   }
-  .admin-identity-name {
+  .admin-identity-name,
+  .admin-user-meta {
     display: none;
+  }
+  .admin-user-pill {
+    padding: 3px;
+    gap: 0;
   }
   .admin-identity .badge {
     padding: 3px 6px;
     font-size: 9px;
   }
   .admin-topbar-right {
-    gap: 8px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .admin-topbar .language-switcher button {
+    padding: 4px 7px !important;
+    font-size: 11px !important;
+  }
+  .admin-search-bar {
+    max-width: 100% !important;
   }
 }
 

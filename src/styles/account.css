@@ -1416,7 +1416,7 @@ button.settings-pill-btn.primary:hover:not(:disabled) {
   .settings-page .settings-list { gap: 14px; }
   .settings-card { padding: 18px; }
   .settings-card-header { align-items: flex-start; flex-direction: column; }
-  .settings-card-action { width: 100%; }
+  .settings-card-header > .settings-card-action { width: 100%; }
   .settings-card-action .hola-select-container { width: 100%; }
   .progress-kpis {
     grid-template-columns: 1fr;
