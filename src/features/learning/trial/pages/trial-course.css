@@ -1,7 +1,7 @@
 .trial-hub-page {
-  width: min(76rem, 100%);
+  width: 100%;
   margin-inline: auto;
-  padding-block: clamp(1rem, 2.5vw, 2rem) clamp(2.5rem, 5vw, 4rem);
+  padding-block: 0 clamp(2rem, 4vw, 3.5rem);
 }
 
 .trial-lesson-screen {

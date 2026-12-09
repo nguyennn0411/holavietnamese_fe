@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -10,32 +9,20 @@ import { useTranslation } from 'react-i18next';
 function renderHighlightedTitle(titleText) {
   if (!titleText || typeof titleText !== 'string') return titleText;
 
-  // Vietnamese: highlight "nói tiếng Việt"
-  if (titleText.includes('nói tiếng Việt')) {
-    const parts = titleText.split('nói tiếng Việt');
-    return (
-      <>
-        {parts[0]}
-        <span className="text-[#F97316] inline-block font-black tracking-tight">
-          nói tiếng Việt
-        </span>
-        {parts[1] || ''}
-      </>
-    );
-  }
-
-  // English: highlight "with confidence"
-  if (titleText.includes('with confidence')) {
-    const parts = titleText.split('with confidence');
-    return (
-      <>
-        {parts[0]}
-        <span className="text-[#F97316] inline-block font-black tracking-tight">
-          with confidence
-        </span>
-        {parts[1] || ''}
-      </>
-    );
+  const phrases = ['tiếng Việt', 'nói tiếng Việt', 'Vietnamese conversation', 'with confidence'];
+  for (const phrase of phrases) {
+    if (titleText.includes(phrase)) {
+      const parts = titleText.split(phrase);
+      return (
+        <>
+          {parts[0]}
+          <span className="text-[#F97316] inline-block font-black tracking-tight">
+            {phrase}
+          </span>
+          {parts[1] || ''}
+        </>
+      );
+    }
   }
 
   return titleText;

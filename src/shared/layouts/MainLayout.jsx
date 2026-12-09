@@ -1,5 +1,5 @@
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { AppFooter, LayoutToast } from '@/shared/components/layout';
@@ -8,7 +8,7 @@ import { learningPathService } from '@/features/learning/learning-path/api/learn
 import { PageTransition } from '@/shared/components/common/PageTransition';
 import { LearnerSidebar, LearnerTopbar } from '@/shared/components/learner/LearnerShell';
 import { AppTour } from '@/shared/components/learner/AppTour';
-import { GuestMobileDrawer, GuestSidebar, GuestTopbar } from '@/features/home/components/guest/GuestShell';
+import { GuestLandingHeader, GuestMobileDrawer } from '@/features/home/components/guest/GuestShell';
 import { AiSidebarProvider, useAiSidebar } from '@/features/ai/context/AiSidebarContext';
 import { CourseraAiSidebar } from '@/features/ai/components/ai/CourseraAiSidebar';
 import { useStudyTimeTracker } from '@/shared/hooks/useStudyTimeTracker';
@@ -49,7 +49,7 @@ function MainLayoutShell({
   const [topbarHeight, setTopbarHeight] = useState(0);
 
   useLayoutEffect(() => {
-    const topbar = bodyRef.current?.querySelector('.learner-topbar, .guest-topbar');
+    const topbar = bodyRef.current?.querySelector('.learner-topbar, .guest-topbar, .guest-landing-header');
     if (!topbar) return undefined;
 
     const updateHeight = () => setTopbarHeight(topbar.getBoundingClientRect().height);
@@ -57,11 +57,11 @@ function MainLayoutShell({
     const observer = new ResizeObserver(updateHeight);
     observer.observe(topbar);
     return () => observer.disconnect();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isGuestHome]);
 
   return (
     <div
-      className={`layout-shell ${isAuthenticated ? 'learner-app' : 'guest-app'} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''} ${isAiOpen && isAuthenticated ? 'has-ai-sidebar' : ''}`}
+      className={`layout-shell ${isAuthenticated ? 'learner-app' : 'guest-app'} ${isGuestHome ? 'is-guest-landing' : ''} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''} ${isAiOpen && isAuthenticated ? 'has-ai-sidebar' : ''}`}
       style={{
         '--ai-sidebar-width': `${aiWidth}px`,
         '--layout-topbar-height': `${topbarHeight}px`,
@@ -72,24 +72,31 @@ function MainLayoutShell({
       {isAuthenticated ? (
         <LearnerSidebar collapsed={isSidebarCollapsed} onToggle={toggleSidebar} />
       ) : (
-        <>
-          <GuestSidebar collapsed={isSidebarCollapsed} onToggle={toggleSidebar} />
-          <GuestMobileDrawer open={guestDrawerOpen} onClose={closeGuestDrawer} />
-        </>
+        <GuestMobileDrawer open={guestDrawerOpen} onClose={closeGuestDrawer} />
       )}
       <div className="layout-shell__body" ref={bodyRef}>
         {isAuthenticated ? (
           <LearnerTopbar user={user} stats={learnerStats} onLogout={logout} />
         ) : (
-          <GuestTopbar onOpenMenu={() => setGuestDrawerOpen(true)} />
+          <GuestLandingHeader onOpenMenu={() => setGuestDrawerOpen(true)} />
         )}
         <main
           className={`layout-main ${isGuestHome ? 'layout-main--full' : ''} ${isAuthenticated ? 'learner-app__main' : 'guest-app__main'}`}
           id="main-content"
         >
-
-          <PageTransition key={location.pathname}><Outlet /></PageTransition>
-
+          <Suspense
+            fallback={
+              <div className="guest-route-loading" role="status" aria-live="polite">
+                <span className="loading-spinner" aria-hidden="true" />
+              </div>
+            }
+          >
+            {isAuthenticated ? (
+              <PageTransition key={location.pathname}><Outlet /></PageTransition>
+            ) : (
+              <Outlet />
+            )}
+          </Suspense>
         </main>
         {isAuthenticated ? (
           <div className="learner-app__footer">

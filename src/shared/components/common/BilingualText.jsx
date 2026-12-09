@@ -3,38 +3,40 @@ import { UI_TRANSLATIONS } from '@/shared/components/common/uiTranslations';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 
-const TextLanguageContext = createContext('bilingual');
+const TextLanguageContext = createContext(null);
+
+function resolveI18nLang(activeI18n) {
+  const raw = activeI18n?.resolvedLanguage || activeI18n?.language || i18n.resolvedLanguage || i18n.language || 'en';
+  return String(raw).startsWith('vi') ? 'vi' : 'en';
+}
 
 export function BilingualTextProvider({ language, children }) {
   const { i18n: activeI18n } = useTranslation();
-  const [lang, setLang] = useState(() =>
-    (activeI18n?.resolvedLanguage || activeI18n?.language || i18n.language || 'en').startsWith('vi') ? 'vi' : 'en'
-  );
+  const [, setVersion] = useState(0);
 
   useEffect(() => {
-    const syncLang = (nextLang) => {
-      const raw = nextLang || activeI18n?.resolvedLanguage || activeI18n?.language || i18n.language || 'en';
-      setLang(String(raw).startsWith('vi') ? 'vi' : 'en');
-    };
-    syncLang();
-    i18n.on('languageChanged', syncLang);
+    const target = activeI18n || i18n;
+    const handleChanged = () => setVersion((v) => v + 1);
+    target.on('languageChanged', handleChanged);
+    if (target !== i18n) {
+      i18n.on('languageChanged', handleChanged);
+    }
     return () => {
-      i18n.off('languageChanged', syncLang);
+      target.off('languageChanged', handleChanged);
+      if (target !== i18n) {
+        i18n.off('languageChanged', handleChanged);
+      }
     };
   }, [activeI18n]);
 
-  const currentLang = (activeI18n?.resolvedLanguage || activeI18n?.language || lang || 'en').startsWith('vi') ? 'vi' : 'en';
-  const effectiveLanguage = language || lang || currentLang;
+  const effectiveLanguage = language === 'vi' || language === 'en' ? language : resolveI18nLang(activeI18n);
   return <TextLanguageContext.Provider value={effectiveLanguage}>{children}</TextLanguageContext.Provider>;
 }
 
 export function useTextLanguage() {
   const { i18n: activeI18n } = useTranslation();
-  const contextLanguage = useContext(TextLanguageContext);
-  if (contextLanguage === 'vi' || contextLanguage === 'en') {
-    return contextLanguage;
-  }
-  return (activeI18n?.resolvedLanguage || activeI18n?.language || i18n.language || 'en').startsWith('vi') ? 'vi' : 'en';
+  useContext(TextLanguageContext);
+  return resolveI18nLang(activeI18n);
 }
 
 const patterns = [
@@ -176,10 +178,8 @@ export function englishLabel(value) {
 
 export function useBilingualLabel() {
   const { i18n: activeI18n } = useTranslation();
-  const contextLanguage = useContext(TextLanguageContext);
-  const currentLang = contextLanguage === 'vi' || contextLanguage === 'en'
-    ? contextLanguage
-    : ((activeI18n?.resolvedLanguage || activeI18n?.language || 'en').startsWith('vi') ? 'vi' : 'en');
+  useContext(TextLanguageContext);
+  const currentLang = resolveI18nLang(activeI18n);
   return useCallback((value, enFallback) => {
     if (value && typeof value === 'object' && value.vi) {
       return currentLang === 'vi' ? value.vi : (value.en || value.vi);
@@ -196,10 +196,8 @@ export function useBilingualLabel() {
 
 export function BilingualText({ children, vi, en, className = '' }) {
   const { i18n: activeI18n } = useTranslation();
-  const contextLanguage = useContext(TextLanguageContext);
-  const currentLang = contextLanguage === 'vi' || contextLanguage === 'en'
-    ? contextLanguage
-    : ((activeI18n?.resolvedLanguage || activeI18n?.language || 'en').startsWith('vi') ? 'vi' : 'en');
+  useContext(TextLanguageContext);
+  const currentLang = resolveI18nLang(activeI18n);
 
   const pair = en ? [vi ?? children, en] : bilingualPair(vi !== undefined ? vi : children);
   if (!pair || (typeof pair[0] === 'string' && pair[0].toLowerCase() === pair[1].toLowerCase())) {

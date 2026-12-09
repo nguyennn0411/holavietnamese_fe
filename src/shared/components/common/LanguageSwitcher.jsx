@@ -62,7 +62,8 @@ export function LanguageSwitcher({ compact = false, className = '' }) {
 
   return (
     <div
-      className={`language-switcher ${compact ? 'is-compact' : ''} ${className}`.trim()}
+      className={`language-switcher notranslate ${compact ? 'is-compact' : ''} ${className}`.trim()}
+      translate="no"
       role="group"
       aria-label={language === 'vi' ? 'Chọn ngôn ngữ giao diện' : 'Choose interface language'}
     >
@@ -81,7 +82,7 @@ export function LanguageSwitcher({ compact = false, className = '' }) {
         } : undefined}
       >
         <UkFlag />
-        <b>EN</b>
+        <b className="notranslate" translate="no">EN</b>
       </button>
       <button
         type="button"
@@ -98,7 +99,7 @@ export function LanguageSwitcher({ compact = false, className = '' }) {
         } : undefined}
       >
         <VnFlag />
-        <b>VI</b>
+        <b className="notranslate" translate="no">VI</b>
       </button>
     </div>
   );
