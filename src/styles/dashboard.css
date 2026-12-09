@@ -630,21 +630,34 @@ button.user-menu__logout:active {
 @media(max-width:820px){
   .layout-shell.learner-app{display:flex!important;flex-direction:column!important;padding-bottom:72px}
   .learner-sidebar{grid-column:auto!important;position:fixed!important;inset:auto 0 0 0!important;top:auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;padding:7px 8px max(7px,env(safe-area-inset-bottom))!important;border:0!important;border-top:1px solid #E8E5DF!important;box-shadow:0 -10px 32px rgba(88,28,23,.08)!important}
-  .learner-sidebar__brand,.learner-sidebar__tip,.learner-sidebar__link:not(.is-mobile-primary),.sidebar-toggle-btn{display:none!important}
+  .learner-sidebar__brand,.learner-sidebar__tip,.learner-sidebar__link:not(.is-mobile-primary),.sidebar-toggle-btn,button.sidebar-toggle-btn{display:none!important}
   .learner-sidebar__nav{height:100%;padding:0;display:grid;grid-template-columns:repeat(5,1fr);overflow:visible}
   .learner-sidebar__link{min-height:52px;padding:3px;display:flex;flex-direction:column;justify-content:center;gap:1px;text-align:center;font-size:8px}
   .learner-sidebar__link>span,.learner-sidebar__link .sidebar-link__icon{width:27px;height:26px}
   .learner-sidebar__link svg{width:17px}
   .learner-sidebar__link:hover{transform:none}
-  .learner-topbar{min-height:66px;padding:8px 14px;grid-template-columns:1fr auto}
-  .learner-topbar__welcome>strong{font-size:12px}
+  .learner-topbar{min-height:60px;padding:8px 12px;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .learner-topbar__welcome{min-width:0;overflow:hidden}
+  .learner-topbar__welcome>strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .learner-topbar__welcome em,.learner-topbar__stats{display:none}
-  .learner-topbar__actions{gap:4px}
+  .learner-topbar__actions{gap:4px;flex-shrink:0}
   .learner-app__main{padding:12px 14px 42px!important}
   .learner-app__footer{padding-bottom:76px!important}
   .learner-topbar .user-menu__name,.learner-topbar .user-menu__chevron{display:none}
 }
-@media(max-width:440px){.learner-topbar__welcome>span{display:none}.learner-language{display:none}.learner-topbar__actions{gap:2px}.learner-app__main{padding-inline:10px!important;padding-top:10px!important}}
+@media(max-width:440px){
+  .learner-topbar{padding:8px 10px;gap:6px}
+  .learner-topbar__welcome>span{display:none}
+  .learner-language{display:none}
+  .learner-topbar__actions{gap:4px}
+  .learner-topbar .notification-menu__trigger{width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important}
+  .learner-topbar .user-menu__trigger{height:36px!important;min-height:36px!important;padding:2px!important}
+  .learner-topbar .language-switcher{padding:2px!important}
+  .learner-topbar .language-switcher button{padding:0 6px!important;height:30px!important;min-height:30px!important;font-size:10px!important}
+  .learner-topbar__ai-btn,button.learner-topbar__ai-btn{padding:0 8px!important;height:36px!important;min-height:36px!important}
+  .learner-topbar__ai-btn span,button.learner-topbar__ai-btn span{display:none!important}
+  .learner-app__main{padding-inline:10px!important;padding-top:10px!important}
+}
 @media(prefers-reduced-motion:reduce){.learner-sidebar,.learner-topbar,.learner-app__main{transition:none}.learner-topbar__stats .is-flame{animation:none}}
 
 /* Premium public application shell */
@@ -1235,12 +1248,13 @@ button.user-menu__logout:active {
 @media(max-width:1199px) and (min-width:768px){.guest-sidebar{padding-inline:10px}}
 @media(max-width:767px){
   .layout-shell.guest-app{display:flex!important;flex-direction:column!important}
-  .guest-sidebar,.sidebar-toggle-btn{display:none!important}
-  .guest-topbar{min-height:62px;padding:8px 14px}
-  .guest-topbar__menu{width:38px;height:38px;min-height:38px;padding:0;display:grid;place-items:center;border:1px solid #E8E5DF;border-radius:11px;background:#fff;color:#EA580C}
+  .guest-sidebar,.sidebar-toggle-btn,button.sidebar-toggle-btn{display:none!important}
+  .guest-topbar{min-height:60px;padding:8px 12px;gap:10px}
+  .guest-topbar__menu{width:38px;height:38px;min-height:38px;flex-shrink:0;padding:0;display:grid;place-items:center;border:1px solid #E8E5DF;border-radius:11px;background:#fff;color:#EA580C}
   .guest-topbar__menu svg{width:19px}
-  .guest-topbar__title{margin-right:auto}
-  .guest-topbar__actions{gap:5px}
+  .guest-topbar__title{min-width:0;flex:1 1 auto;overflow:hidden;margin-right:0}
+  .guest-topbar__title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .guest-topbar__actions{gap:5px;flex-shrink:0}
   .guest-topbar__language,.guest-topbar__signin{display:none}
   .guest-topbar__cta{padding:9px 12px}
   .guest-app__main:not(.layout-main--full){padding:22px 14px 44px!important}
@@ -1254,7 +1268,7 @@ button.user-menu__logout:active {
   .immersive-home{max-width:100%;overflow-x:clip}
 }
 
-@media(max-width:420px){.guest-topbar__title small{display:none}.guest-topbar__title strong{font-size:12px}.guest-topbar__crumbs a:last-child{max-width:38vw}.guest-topbar__cta{font-size:9px}}
+@media(max-width:420px){.guest-topbar{padding:8px 10px;gap:8px}.guest-topbar__title small{display:none}.guest-topbar__title strong{font-size:12px}.guest-topbar__crumbs a:last-child{max-width:34vw}.guest-topbar__cta{font-size:9px;padding:8px 10px;white-space:nowrap}.guest-topbar .language-switcher button{padding:0 6px!important;font-size:10px!important}}
 @media(prefers-reduced-motion:reduce){.guest-sidebar,.learner-sidebar,.sidebar-toggle-btn,.sidebar-toggle-btn__icon,.sidebar-link__label,.site-brand__copy{transition:none!important}}
 
 /* Learner Topbar level badge - shown after page title in the topbar */
