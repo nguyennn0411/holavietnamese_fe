@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { BANNER_PLACEMENTS } from '@/config/siteContentDefaults';
 import { ROUTES } from '@/constants/routes';
 import { localizedSiteField, resolveBannerImage, useSiteContent } from '@/features/admin/context/SiteContentContext';
 import { AmbientWatermark } from '@/features/home/components/home/common/HeritageWatermark';
 import { BannerAction } from '@/features/home/components/home/hero/HeroSlideContent';
 import { GamifiedRoadmapTeaser } from '@/features/home/components/home/guest/GamifiedRoadmapTeaser';
-import { HeroInteractiveWidget } from '@/features/home/components/home/guest/HeroInteractiveWidget';
+import { HeroInteractiveWidget, MINI_LESSON_SCENARIO_COUNT } from '@/features/home/components/home/guest/HeroInteractiveWidget';
 import { GuestTrialCoursesSection } from '@/features/home/components/home/guest/GuestTrialCoursesSection';
 import { MetricsRibbon } from '@/features/home/components/home/guest/MetricsRibbon';
 import { BentoGridSection } from '@/features/home/components/home/guest/BentoGridSection';
 import { CallToActionBanner } from '@/features/home/components/home/guest/CallToActionBanner';
+import { TRIAL_COURSE_SUMMARIES } from '@/features/learning/trial/data/trialCourseSummaries';
 import './guest-home.css';
+
+const TRIAL_COURSE_COUNT = TRIAL_COURSE_SUMMARIES.length;
+const TRIAL_LESSON_COUNT = TRIAL_COURSE_SUMMARIES.reduce((sum, course) => sum + (course.totalLessons || 0), 0);
 
 function focusGuestSection(id) {
   const section = document.getElementById(id);
@@ -37,10 +41,21 @@ function GuestCulture() {
   return (
     <section id="culture" tabIndex={-1} className="guest-home__section guest-home__culture" aria-labelledby="guest-culture-title">
       <div className="guest-home__container">
-        <p className="guest-home__eyebrow">{t('guestLanding.cultureEyebrow')}</p>
-        <h2 id="guest-culture-title">{t('guestLanding.cultureTitle')}</h2>
-        <p className="guest-home__section-lead">{t('guestLanding.cultureLead')}</p>
-        <Link className="guest-home__culture-link" to="/culture">{t('guestLanding.allCultureTopics')} →</Link>
+        <div className="guest-home__culture-head">
+          <div>
+            <p className="guest-home__eyebrow">{t('guestLanding.cultureEyebrow')}</p>
+            <h2 id="guest-culture-title">{t('guestLanding.cultureTitle')}</h2>
+            <p className="guest-home__section-lead">{t('guestLanding.cultureLead')}</p>
+          </div>
+          <div className="guest-home__culture-links">
+            <Link className="guest-home__culture-link" to="/culture">
+              {t('guestLanding.allCultureTopics')} <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+            <Link className="guest-home__culture-link guest-home__culture-link--subtle" to="/explore-vietnam">
+              {t('guestLanding.exploreVietnam')} <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
         <ul className="guest-home__culture-grid">
           {banners.slice(0, 3).map((banner, index) => {
             const image = resolveBannerImage(banner) || fallbackImages[index];
@@ -79,7 +94,7 @@ function GuestHowItWorks() {
       <div className="guest-home__container">
         <p className="guest-home__eyebrow">{t('guestLanding.howEyebrow')}</p>
         <h2 id="guest-how-title">{t('guestLanding.howTitle')}</h2>
-        <p className="guest-home__section-lead">{t('guestLanding.howLead')}</p>
+        {t('guestLanding.howLead') && <p className="guest-home__section-lead">{t('guestLanding.howLead')}</p>}
         <ol className="guest-home__steps">
           {[0, 1, 2].map((index) => (
             <li key={index}>
@@ -106,8 +121,6 @@ export function GuestHome() {
   }
 
   useEffect(() => {
-    // "Trang chủ" links to "/" without a section: go back to the top, also when the
-    // pathname did not change (already on "/" or coming from "/#learning-path").
     if (!hash) {
       window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
       document.getElementById('main-content')?.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
@@ -133,29 +146,50 @@ export function GuestHome() {
             <div className="guest-home__actions">
               <Link className="guest-home__button guest-home__button--primary" to={ROUTES.TRIAL}>
                 {t('guestLanding.tryLesson')}
+                <ArrowRight size={17} aria-hidden="true" />
               </Link>
-              <Link className="guest-home__inline-link" to="/#learning-path">
-                {t('guestLanding.viewRoadmap')}
+              <Link className="guest-home__button guest-home__button--outline" to="/#trial-courses">
+                {t('guestLanding.exploreCourses')}
               </Link>
             </div>
             <p className="guest-home__note">
               <span><Check size={15} aria-hidden="true" />{t('guestLanding.noAccount')}</span>
               <span><Check size={15} aria-hidden="true" />{t('guestLanding.beginnerFriendly')}</span>
             </p>
+            <dl className="guest-home__hero-stats">
+              <div>
+                <dt>{t('guestLanding.heroStats.courses')}</dt>
+                <dd>{TRIAL_COURSE_COUNT}</dd>
+              </div>
+              <div>
+                <dt>{t('guestLanding.heroStats.lessons')}</dt>
+                <dd>{TRIAL_LESSON_COUNT}</dd>
+              </div>
+              <div>
+                <dt>{t('guestLanding.heroStats.scenarios')}</dt>
+                <dd>{MINI_LESSON_SCENARIO_COUNT}</dd>
+              </div>
+            </dl>
           </div>
-          <HeroInteractiveWidget scenario={scenario} onScenarioChange={changeScenario} />
+          <div className="guest-home__hero-stage">
+            <div className="guest-home__hero-stage-bar">
+              <span>{t('guestLanding.heroStageEyebrow')}</span>
+              <small>{t('guestLanding.heroStageHint')}</small>
+            </div>
+            <HeroInteractiveWidget scenario={scenario} onScenarioChange={changeScenario} />
+          </div>
         </div>
       </section>
 
       <MetricsRibbon />
       <GuestTrialCoursesSection />
-      <GamifiedRoadmapTeaser />
+      <GuestCulture />
       <div id="features" tabIndex={-1} className="guest-home__section guest-home__features">
         <div className="guest-home__container">
           <BentoGridSection />
         </div>
       </div>
-      <GuestCulture />
+      <GamifiedRoadmapTeaser />
       <GuestHowItWorks />
       <CallToActionBanner />
     </div>

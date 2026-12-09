@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, LockKeyhole, Menu, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, LockKeyhole, Menu, X } from 'lucide-react';
 import { Brand } from '@/shared/components/layout/Brand';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
@@ -139,6 +139,135 @@ export function GuestTopbar({ onOpenMenu }) {
   </header>;
 }
 
+export function GuestLandingHeader({ onOpenMenu }) {
+  const { t } = useTranslation('navigation');
+  const location = useLocation();
+  const guestItems = useGuestItems();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef(null);
+
+  const navItems = useMemo(
+    () => guestItems.filter((item) => item.to && item.code !== 'GUEST_HOME' && item.to !== '/'),
+    [guestItems],
+  );
+  const primaryItems = navItems.slice(0, 4);
+  const overflowItems = navItems.slice(4);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const handlePointer = (event) => {
+      if (moreRef.current && !moreRef.current.contains(event.target)) {
+        setMoreOpen(false);
+      }
+    };
+    const handleKey = (event) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointer);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handlePointer);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [moreOpen]);
+
+  const isItemActive = (to) => {
+    const [path, hash = ''] = to.split('#');
+    if (hash) return location.pathname === path && location.hash === `#${hash}`;
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+  };
+
+  return (
+    <header className="guest-landing-header">
+      <div className="guest-landing-header__inner">
+        <div className="guest-landing-header__brand">
+          <Brand compact />
+        </div>
+
+        <nav className="guest-landing-header__nav" aria-label={t('guestNavigation')}>
+          {primaryItems.map(({ id, code, to, label, requiresSignIn }) => {
+            const active = isItemActive(to);
+            const accessibleLabel = requiresSignIn ? t('guestSignInRequired', { label }) : label;
+            return (
+              <Link
+                key={id ?? code}
+                to={to}
+                className={`guest-landing-header__link${active ? ' is-active' : ''}`}
+                aria-label={accessibleLabel}
+                aria-current={active ? (to.includes('#') ? 'location' : 'page') : undefined}
+                title={requiresSignIn ? accessibleLabel : undefined}
+              >
+                <span>{label}</span>
+                {requiresSignIn && <LockKeyhole size={12} aria-hidden="true" className="guest-landing-header__lock" />}
+              </Link>
+            );
+          })}
+
+          {overflowItems.length > 0 && (
+            <div className="guest-landing-header__more" ref={moreRef}>
+              <button
+                type="button"
+                className={`secondary guest-landing-header__link guest-landing-header__more-btn${moreOpen ? ' is-open' : ''}`}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                onClick={() => setMoreOpen((prev) => !prev)}
+              >
+                <span>{t('more', { defaultValue: 'More' })}</span>
+                <ChevronDown size={14} aria-hidden="true" className={moreOpen ? 'is-rotated' : ''} />
+              </button>
+              {moreOpen && (
+                <div className="guest-landing-header__dropdown" role="menu">
+                  {overflowItems.map(({ id, code, to, label, icon: Icon, requiresSignIn }) => {
+                    const accessibleLabel = requiresSignIn ? t('guestSignInRequired', { label }) : label;
+                    return (
+                      <Link
+                        key={id ?? code}
+                        to={to}
+                        role="menuitem"
+                        className="guest-landing-header__dropdown-item"
+                        aria-label={accessibleLabel}
+                        onClick={() => setMoreOpen(false)}
+                      >
+                        <Icon size={15} aria-hidden="true" />
+                        <span>{label}</span>
+                        {requiresSignIn && <LockKeyhole size={12} aria-hidden="true" className="guest-landing-header__lock" />}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </nav>
+
+        <div className="guest-landing-header__actions">
+          <div className="guest-landing-header__lang">
+            <LanguageSwitcher compact />
+          </div>
+          <Link to="/login" className="guest-landing-header__signin">
+            {t('signIn')}
+          </Link>
+          <Link to={ROUTES.TRIAL} className="guest-landing-header__cta">
+            {t('guestTryFree', { defaultValue: t('guestTryLesson') })}
+          </Link>
+          <button
+            type="button"
+            className="secondary guest-landing-header__menu"
+            onClick={onOpenMenu}
+            aria-label={t('guestOpenNavigation')}
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function GuestMobileDrawer({ open, onClose }) {
   const { t } = useTranslation('navigation');
   const closeRef = useRef(null);
@@ -167,7 +296,10 @@ export function GuestMobileDrawer({ open, onClose }) {
   return <AnimatePresence>{open && <>
     <motion.button type="button" className="guest-drawer__backdrop" aria-label={t('guestCloseNavigation')} onClick={onClose} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} />
     <motion.aside ref={drawerRef} className="guest-drawer" role="dialog" aria-modal="true" aria-label={t('guestNavigation')} initial={{x:'-100%'}} animate={{x:0}} exit={{x:'-100%'}} transition={{type:'spring',damping:28,stiffness:280}}>
-      <div className="guest-drawer__head"><button className="hola-close-btn" ref={closeRef} type="button" onClick={onClose} aria-label={t('guestCloseNavigation')}><X/></button></div>
+      <div className="guest-drawer__head">
+        <Brand compact />
+        <button className="hola-close-btn" ref={closeRef} type="button" onClick={onClose} aria-label={t('guestCloseNavigation')}><X/></button>
+      </div>
       <GuestNavigation onNavigate={onClose}/>
       <div className="guest-drawer__actions"><Link to="/login" onClick={onClose}>{t('signIn')}</Link><Link to={ROUTES.TRIAL} onClick={onClose}>{t('guestTryLesson')}</Link></div>
     </motion.aside>

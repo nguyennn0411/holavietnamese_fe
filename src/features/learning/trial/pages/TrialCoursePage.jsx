@@ -93,12 +93,12 @@ export function TrialCoursePage() {
   return (
     <div className="trial-hub-page w-full max-w-none space-y-8">
       {/* Hero Header */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFFDF9] via-[#FFF8EE] to-[#FCEBD7] border border-[#E5D9C8] p-6 sm:p-8 md:p-10 shadow-xs">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-[0.07] pointer-events-none overflow-hidden hidden md:block select-none">
+      <section className="relative overflow-hidden rounded-2xl bg-white border border-[#EAE0D2] p-6 sm:p-8 md:p-9 shadow-[0_2px_10px_rgba(31,42,46,0.035)]">
+        <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-[0.045] pointer-events-none overflow-hidden hidden md:block select-none">
           <Artwork kind="dong-son" className="w-full h-full object-contain object-right" />
         </div>
 
-        <div className="relative z-10 max-w-3xl space-y-4">
+        <div className="relative z-10 max-w-4xl space-y-4">
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/90 border border-[#FDBA74]/60 text-[#C2410C] text-xs font-extrabold tracking-wide shadow-2xs">
             <Sparkles size={13} className="text-[#EA580C]" />
             <BilingualText
@@ -247,22 +247,22 @@ export function TrialCoursePage() {
       </section>
 
       {/* Full Platform Unlock Banner */}
-      <section className="rounded-3xl bg-gradient-to-r from-[#24382B] to-[#2F4A39] text-[#FFFDF8] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-md">
+      <section className="rounded-2xl bg-white border border-[#EAE0D2] text-[#1F2A2E] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-[0_2px_10px_rgba(31,42,46,0.035)]">
         <div className="space-y-2 max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#F97316]">
             <Compass size={14} />
             <BilingualText vi="Khi tham gia HolaVietnamese" en="When you join HolaVietnamese" />
           </span>
-          <h2 className="text-xl sm:text-2xl font-black text-white m-0">
+          <h2 className="text-xl sm:text-2xl font-black text-[#1F2A2E] m-0">
             <BilingualText
               vi="Mở khóa toàn bộ lộ trình A1 – C2, Gia sư AI & Sổ tay từ vựng cá nhân"
               en="Unlock the full A1–C2 curriculum, AI Tutor & personal vocabulary notebook"
             />
           </h2>
-          <div className="flex flex-wrap gap-3 pt-1 text-xs text-emerald-100/90 font-semibold">
-            <span className="inline-flex items-center gap-1.5"><Bot size={14} className="text-amber-300" /><BilingualText vi="Đóng vai hội thoại AI 24/7" en="24/7 AI Roleplay Tutor" /></span>
-            <span className="inline-flex items-center gap-1.5"><Layers size={14} className="text-amber-300" /><BilingualText vi="Lưu từ & ôn tập ngắt quãng SRS" en="Save words & SRS review" /></span>
-            <span className="inline-flex items-center gap-1.5"><Award size={14} className="text-amber-300" /><BilingualText vi="Theo dõi chuỗi ngày học & XP" en="Daily streak & XP tracking" /></span>
+          <div className="flex flex-wrap gap-3 pt-1 text-xs text-[#5B5950] font-semibold">
+            <span className="inline-flex items-center gap-1.5"><Bot size={14} className="text-[#F97316]" /><BilingualText vi="Đóng vai hội thoại AI 24/7" en="24/7 AI Roleplay Tutor" /></span>
+            <span className="inline-flex items-center gap-1.5"><Layers size={14} className="text-[#F97316]" /><BilingualText vi="Lưu từ & ôn tập ngắt quãng SRS" en="Save words & SRS review" /></span>
+            <span className="inline-flex items-center gap-1.5"><Award size={14} className="text-[#F97316]" /><BilingualText vi="Theo dõi chuỗi ngày học & XP" en="Daily streak & XP tracking" /></span>
           </div>
         </div>
 
@@ -270,7 +270,7 @@ export function TrialCoursePage() {
           {isAuthenticated ? (
             <Link
               to={ROUTES.COURSES}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-sm no-underline shadow-md"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F97316] hover:bg-[#C2410C] text-white font-black text-sm no-underline"
             >
               <BilingualText vi="Khám phá tất cả khóa học" en="Browse all courses" />
               <ArrowRight size={15} />
@@ -280,14 +280,14 @@ export function TrialCoursePage() {
               <Link
                 to={ROUTES.REGISTER}
                 state={{ from: '/onboarding/reason', ...(trialAnswers ? { trialAnswers } : {}) }}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-sm no-underline shadow-md"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F97316] hover:bg-[#C2410C] text-white font-black text-sm no-underline"
               >
                 <BilingualText vi="Tạo tài khoản miễn phí" en="Create free account" />
                 <ArrowRight size={15} />
               </Link>
               <Link
                 to={ROUTES.LOGIN}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm no-underline"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-[#FFF6EA] text-[#1F2A2E] border border-[#DECBB6] font-bold text-sm no-underline"
               >
                 <BilingualText vi="Đăng nhập" en="Sign in" />
               </Link>

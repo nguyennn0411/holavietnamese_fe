@@ -65,6 +65,8 @@ const SCENARIOS = {
   ],
 };
 
+export const MINI_LESSON_SCENARIO_COUNT = Object.keys(SCENARIOS).length;
+
 export function HeroInteractiveWidget({ scenario, onScenarioChange }) {
   const { t } = useTranslation('home');
   const isCoffee = scenario === 'coffee';

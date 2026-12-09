@@ -1,4 +1,3 @@
-import React from 'react';
 import { TonePitchCard } from '@/features/home/components/home/guest/bento/TonePitchCard';
 import { AiTutorPreviewCard } from '@/features/home/components/home/guest/bento/AiTutorPreviewCard';
 import { FlashcardPreviewCard } from '@/features/home/components/home/guest/bento/FlashcardPreviewCard';
@@ -24,14 +23,14 @@ export function BentoGridSection() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-        <SpotlightCard className="h-full rounded-3xl overflow-hidden" maxTilt={3}>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pt-2">
+        <SpotlightCard className="h-full rounded-2xl overflow-hidden" maxTilt={0}>
           <TonePitchCard />
         </SpotlightCard>
-        <SpotlightCard className="h-full rounded-3xl overflow-hidden" maxTilt={3}>
+        <SpotlightCard className="h-full rounded-2xl overflow-hidden" maxTilt={0}>
           <AiTutorPreviewCard />
         </SpotlightCard>
-        <SpotlightCard className="h-full rounded-3xl overflow-hidden" maxTilt={3}>
+        <SpotlightCard className="h-full rounded-2xl overflow-hidden" maxTilt={0}>
           <FlashcardPreviewCard />
         </SpotlightCard>
       </div>
