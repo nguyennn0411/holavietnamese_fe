@@ -184,7 +184,7 @@ export function ForgotPasswordPage() {
                 className="auth-btn auth-btn-secondary"
                 onClick={() => setStep(1)}
               >
-                <BilingualText vi="← Đổi email khác" en="← Use another email" />
+                <BilingualText vi="Đổi email khác" en="Use another email" />
               </button>
             </form>
           )}

@@ -232,9 +232,7 @@ function ReviewDeck({ session, onComplete, practiceOnly = false }) {
           <Link className="button secondary" to={ROUTES.VOCABULARY_NOTEBOOK}>
             <BilingualText vi="Về sổ tay" en="Back to notebook" />
           </Link>
-          <Link className="text-link" to={ROUTES.MY_LEARNING}>
-            <BilingualText vi="Về góc học tập" en="Back to my learning" />
-          </Link>
+          
         </div>
         <ul className="vocabulary-review-results">
           {results.map(result => (
