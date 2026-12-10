@@ -1,19 +1,36 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Route, X } from 'lucide-react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { inCourseOrder } from '../utils/courseOrder';
 
 /**
  * Lets the learner pick which recommended courses go into the path (all ticked by default).
  * Courses keep the recommended order; `onConfirm` receives the ticked courses in that order.
  * Uses the shared confirm-dialog look (ConfirmDialog.jsx).
  */
-export function ApplyPathDialog({ courses, courseIdOf, titleOf, saving = false, onConfirm, onClose }) {
+export function ApplyPathDialog({
+  courses,
+  courseIdOf,
+  titleOf,
+  initialSelectedIds,
+  saving = false,
+  onConfirm,
+  onClose,
+}) {
   const language = useTextLanguage();
   const panelRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
-  const [selected, setSelected] = useState(() => new Set(courses.map(courseIdOf)));
+  const orderedCourses = useMemo(() => inCourseOrder(courses || []), [courses]);
+  const [selected, setSelected] = useState(() => {
+    const allIds = orderedCourses.map(courseIdOf);
+    if (Array.isArray(initialSelectedIds) && initialSelectedIds.length > 0) {
+      const matching = initialSelectedIds.filter((id) => allIds.includes(id));
+      if (matching.length > 0) return new Set(matching);
+    }
+    return new Set(allIds);
+  });
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -32,8 +49,8 @@ export function ApplyPathDialog({ courses, courseIdOf, titleOf, saving = false, 
     return () => { document.removeEventListener('keydown', onKeyDown); previous?.focus?.(); };
   }, [onClose]);
 
-  const chosen = courses.filter((course) => selected.has(courseIdOf(course)));
-  const allSelected = chosen.length === courses.length;
+  const chosen = orderedCourses.filter((course) => selected.has(courseIdOf(course)));
+  const allSelected = chosen.length === orderedCourses.length;
 
   const toggle = (id) => setSelected((current) => {
     const next = new Set(current);
@@ -41,7 +58,7 @@ export function ApplyPathDialog({ courses, courseIdOf, titleOf, saving = false, 
     return next;
   });
 
-  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(courses.map(courseIdOf)));
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(orderedCourses.map(courseIdOf)));
 
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -63,8 +80,8 @@ export function ApplyPathDialog({ courses, courseIdOf, titleOf, saving = false, 
             <div className="apply-path-dialog__toolbar">
               <span>
                 <BilingualText
-                  vi={`Đã chọn ${chosen.length}/${courses.length} khóa học`}
-                  en={`${chosen.length} of ${courses.length} courses selected`}
+                  vi={`Đã chọn ${chosen.length}/${orderedCourses.length} khóa học`}
+                  en={`${chosen.length} of ${orderedCourses.length} courses selected`}
                 />
               </span>
               <button type="button" className="secondary apply-path-dialog__toggle-all" onClick={toggleAll}>
@@ -74,7 +91,7 @@ export function ApplyPathDialog({ courses, courseIdOf, titleOf, saving = false, 
               </button>
             </div>
             <ol className="learning-path-confirm-list apply-path-dialog__list">
-              {courses.map((course) => {
+              {orderedCourses.map((course) => {
                 const id = courseIdOf(course);
                 const isOn = selected.has(id);
                 const order = isOn ? chosen.indexOf(course) + 1 : null;

@@ -248,6 +248,8 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
     return [];
   }, [course?.modules, course?.lessons]);
 
+  const isPathLocked = Boolean(course?.pathLocked);
+
   // Phân tích trạng thái khóa/mở khóa của toàn bộ bài học
   const {
     allLessons,
@@ -295,7 +297,7 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
       };
     }
 
-    // Khi người học ĐÃ ĐĂNG KÝ: chỉ mở bài khi tất cả bài đứng trước đã hoàn thành.
+    // Khi người học ĐÃ ĐĂNG KÝ: khóa theo thứ tự lộ trình (nếu chưa xong khóa trước) và thứ tự bài học.
     const firstIncomplete = flattened.find((l) => l.learningStatus !== 'COMPLETED');
     const currentActive = firstIncomplete || flattened[flattened.length - 1] || null;
 
@@ -304,7 +306,7 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
 
     flattened.forEach((l) => {
       const isCompleted = l.learningStatus === 'COMPLETED';
-      const isLocked = !allPreviousLessonsCompleted;
+      const isLocked = isPathLocked || Boolean(l.isLocked) || !allPreviousLessonsCompleted;
       const isNext = !isLocked && !isCompleted;
 
       map[l.uniqueKey] = {
@@ -321,11 +323,11 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
       totalLessons: total,
       completedLessons: completed,
       progressPercent: percent,
-      activeLessonId: currentActive?.id || null,
+      activeLessonId: isPathLocked ? null : (currentActive?.id || null),
       activeModuleKey: currentActive?.moduleKey || (modules[0] ? getModuleKey(modules[0], 0) : null),
       statusMap: map,
     };
-  }, [modules, isEnrolled]);
+  }, [modules, isEnrolled, isPathLocked]);
 
   const isCompleted = isEnrolled && ((totalLessons > 0 && completedLessons === totalLessons) || enrollment?.status === 'COMPLETED' || enrollment?.progressPercentage === 100);
 
@@ -381,6 +383,14 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
           `You need to enroll in this course to access "${lessonTitle}".`
         ),
         type: 'NOT_ENROLLED',
+      });
+    } else if (isPathLocked) {
+      setToastData({
+        message: bilingualLabel(
+          `Khóa học này sẽ mở sau khi bạn hoàn thành “${course?.unlockAfterTitleVi || course?.unlockAfterTitle || 'khóa học trước'}” trong lộ trình.`,
+          `This course unlocks after you complete “${course?.unlockAfterTitle || course?.unlockAfterTitleVi || 'the previous course'}” in your learning path.`
+        ),
+        type: 'PATH_LOCKED',
       });
     } else {
       setToastData({
@@ -485,10 +495,13 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
     }
   }
 
-  // Đường dẫn tiếp tục học
+  // Đường dẫn tiếp tục học hoặc quay về khóa học tiên quyết trong lộ trình
   const continueLearnUrl = activeLessonId
     ? `/courses/${targetCourseId}/lessons/${activeLessonId}`
     : `/courses/${targetCourseId}/learn`;
+  const unlockPrerequisiteUrl = course?.unlockAfterCourseId
+    ? `/courses/${course.unlockAfterCourseId}`
+    : '/learning-path';
 
   return (
     <div className="course-detail-view w-full space-y-8">
@@ -514,6 +527,15 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
               >
                 <BilingualText vi="Đăng ký ngay" en="Enroll now" />
               </button>
+            ) : toastData.type === 'PATH_LOCKED' ? (
+              <Link
+                to={unlockPrerequisiteUrl}
+                onClick={closeToast}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-bold text-xs shadow-xs transition-colors"
+              >
+                <span><BilingualText vi="Tới khóa trước" en="Previous course" /></span>
+                <ArrowRight size={12} />
+              </Link>
             ) : (
               <Link
                 to={continueLearnUrl}
@@ -551,7 +573,12 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
                 <BilingualText>{course.isFree ? 'Khóa học miễn phí' : 'Khóa học chính thức'}</BilingualText>
               </span>
 
-              {isEnrolled && (
+              {isEnrolled && isPathLocked ? (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs">
+                  <Lock size={12} className="text-slate-500" />
+                  <BilingualText vi="Chờ hoàn thành khóa trước" en="Unlocks after previous course" />
+                </span>
+              ) : isEnrolled && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs">
                   <CheckCircle2 size={13} className="text-emerald-700" />
                   <BilingualText>{"Đã tham gia học"}</BilingualText>
@@ -990,7 +1017,32 @@ function CourseDetailView({ course, courseId, enrollment, onReload }) {
 
             {/* Nút Enroll / Continue / Review (CTA Chính) */}
             <div className="space-y-2.5">
-              {isEnrolled ? (
+              {isEnrolled && isPathLocked ? (
+                <div className="space-y-2.5">
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5">
+                    <div className="flex items-center gap-1.5 font-extrabold text-slate-800">
+                      <Lock size={14} className="text-slate-500 shrink-0" />
+                      <BilingualText vi="Chưa mở khóa theo lộ trình" en="Locked in your learning path" />
+                    </div>
+                    <p className="leading-relaxed text-slate-600">
+                      <BilingualText
+                        vi={`Hoàn thành “${course.unlockAfterTitleVi || course.unlockAfterTitle || 'khóa học trước'}” (học hết bài và qua quiz cuối khóa) để mở khóa học này.`}
+                        en={`Complete “${course.unlockAfterTitle || course.unlockAfterTitleVi || 'the previous course'}” (all lessons and its final quiz) to unlock this course.`}
+                      />
+                    </p>
+                  </div>
+                  <Link
+                    to={unlockPrerequisiteUrl}
+                    className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-sm shadow-md hover:shadow-lg transition-all"
+                  >
+                    <Compass size={16} />
+                    <BilingualText
+                      vi={course.unlockAfterCourseId ? 'Học khóa trước để mở khóa →' : 'Quay lại Lộ trình học →'}
+                      en={course.unlockAfterCourseId ? 'Go to previous course →' : 'Back to Learning Path →'}
+                    />
+                  </Link>
+                </div>
+              ) : isEnrolled ? (
                 <Link
                   to={continueLearnUrl}
                   className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-sm shadow-md hover:shadow-lg transition-all"

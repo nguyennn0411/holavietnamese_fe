@@ -11,12 +11,14 @@ import {
   Compass,
   FileCheck2,
   Lock,
+  SlidersHorizontal,
   Sparkles,
   TrendingUp,
   Trophy,
 } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
+import { inCourseOrder, withSequentialPathLocks } from '../utils/courseOrder';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
@@ -39,11 +41,19 @@ export function NextLevelProgressionCard({
   language = 'vi',
   saving = false,
   onSelectCourse,
+  onCustomizePath,
   onAdvance,
   onJumpToAssessment,
 }) {
-  const nextCourses = progression?.nextCourses || [];
-  const nearestNextCourses = progression?.nearestNextCourses || [];
+  const orderedActivePath = useMemo(() => withSequentialPathLocks(activePath), [activePath]);
+  const nextCourses = useMemo(
+    () => inCourseOrder(progression?.nextCourses || []),
+    [progression?.nextCourses]
+  );
+  const nearestNextCourses = useMemo(
+    () => inCourseOrder(progression?.nearestNextCourses || []),
+    [progression?.nearestNextCourses]
+  );
   const remainingCourses = progression?.remainingCourses || [];
   const completedAssessments = progression?.completedAssessments || [];
   const levels = progression?.levels?.length ? progression.levels : LEVELS;
@@ -173,33 +183,48 @@ export function NextLevelProgressionCard({
       </ol>
 
       {/* Active Path Course & Quiz Checklist */}
-      {activePath.length > 0 && (
+      {orderedActivePath.length > 0 && (
         <div className="learning-path-active-checklist" id="learning-path-active-checklist">
           <div className="learning-path-subhead">
             <h3>
               <BookOpen size={15} />
               <BilingualText
-                vi={`Tiến độ các khóa học trong lộ trình ${currentLevel} (${activePath.filter(c => c.courseCompleted).length}/${activePath.length} khóa)`}
-                en={`${currentLevel} active path checklist (${activePath.filter(c => c.courseCompleted).length}/${activePath.length} courses)`}
+                vi={`Tiến độ các khóa học trong lộ trình ${currentLevel} (${orderedActivePath.filter(c => c.courseCompleted).length}/${orderedActivePath.length} khóa)`}
+                en={`${currentLevel} active path checklist (${orderedActivePath.filter(c => c.courseCompleted).length}/${orderedActivePath.length} courses)`}
               />
             </h3>
+            {onCustomizePath && (
+              <button
+                type="button"
+                className="secondary learning-path-customize-btn"
+                disabled={saving}
+                onClick={onCustomizePath}
+              >
+                <SlidersHorizontal size={13} />
+                <BilingualText vi="Tùy chọn khóa học lộ trình" en="Customize path courses" />
+              </button>
+            )}
           </div>
           <ol className="learning-path-active-course-grid">
-            {activePath.map((course, index) => {
+            {orderedActivePath.map((course, index) => {
               const completed = Boolean(course.courseCompleted);
+              const locked = Boolean(course.pathLocked);
               const isSelectedForRoadmap = roadmapCourseId === course.id;
               const hasQuiz = course.finalQuizId != null;
               const quizPassed = Boolean(course.finalQuizPassed);
               const lessonsDone = Boolean(course.allLessonsCompleted);
+              const unlockTitle = language === 'vi'
+                ? (course.unlockAfterTitleVi || course.unlockAfterTitle)
+                : (course.unlockAfterTitle || course.unlockAfterTitleVi);
 
               return (
                 <li
                   key={course.id}
-                  className={`learning-path-active-course-item ${completed ? 'is-completed' : ''} ${isSelectedForRoadmap ? 'is-focused' : ''}`}
+                  className={`learning-path-active-course-item ${completed ? 'is-completed' : ''} ${locked ? 'is-locked' : ''} ${isSelectedForRoadmap ? 'is-focused' : ''}`}
                 >
                   <div className="active-course-top">
                     <span className="active-course-order">
-                      {completed ? <Check size={14} /> : index + 1}
+                      {completed ? <Check size={14} /> : locked ? <Lock size={13} /> : index + 1}
                     </span>
                     <div className="active-course-title-wrap">
                       <div className="active-course-badges">
@@ -208,6 +233,11 @@ export function NextLevelProgressionCard({
                           <span className="active-course-pill is-done">
                             <CheckCircle2 size={12} />
                             <BilingualText vi="Hoàn thành" en="Completed" />
+                          </span>
+                        ) : locked ? (
+                          <span className="active-course-pill is-locked">
+                            <Lock size={11} />
+                            <BilingualText vi="Chưa mở khóa" en="Locked" />
                           </span>
                         ) : (
                           <span className="active-course-pill is-progress">
@@ -242,22 +272,37 @@ export function NextLevelProgressionCard({
                     )}
                   </div>
 
+                  {locked && (
+                    <p className="active-course-unlock-hint">
+                      <Lock size={12} />
+                      <BilingualText
+                        vi={`Mở khi hoàn thành “${unlockTitle || 'khóa học trước'}”`}
+                        en={`Opens after completing “${unlockTitle || 'the previous course'}”`}
+                      />
+                    </p>
+                  )}
+
                   <div className="active-course-actions">
-                    {onSelectCourse && activePath.length > 1 && (
+                    {onSelectCourse && orderedActivePath.length > 1 && (
                       <button
                         type="button"
-                        className={`active-course-focus-btn ${isSelectedForRoadmap ? 'is-active' : ''}`}
+                        className={`active-course-focus-btn secondary ${isSelectedForRoadmap ? 'is-active' : ''}`}
                         disabled={saving || isSelectedForRoadmap}
                         onClick={() => onSelectCourse(course.id)}
                       >
                         <BilingualText
-                          vi={isSelectedForRoadmap ? 'Đang xem roadmap' : 'Xem roadmap'}
-                          en={isSelectedForRoadmap ? 'Viewing roadmap' : 'View roadmap'}
+                          vi={isSelectedForRoadmap ? 'Đang xem roadmap' : locked ? 'Xem trước roadmap' : 'Xem roadmap'}
+                          en={isSelectedForRoadmap ? 'Viewing roadmap' : locked ? 'Preview roadmap' : 'View roadmap'}
                         />
                       </button>
                     )}
 
-                    {hasQuiz && lessonsDone && !quizPassed ? (
+                    {locked ? (
+                      <span className="active-course-locked-cta" aria-disabled="true">
+                        <Lock size={12} />
+                        <BilingualText vi="Hoàn thành khóa trước" en="Complete previous course" />
+                      </span>
+                    ) : hasQuiz && lessonsDone && !quizPassed ? (
                       <Link className="active-course-go-link is-quiz" to={`/quizzes/${course.finalQuizId}`}>
                         <FileCheck2 size={13} />
                         <BilingualText vi="Làm quiz cuối khóa" en="Take course quiz" />
