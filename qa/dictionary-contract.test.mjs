@@ -43,7 +43,9 @@ test('Admin can edit Vietnamese definitions without inventing translations or CE
     { definitionVi: 'Một nghĩa khác.' },
   ] });
   const payload=vocabularyPayload(draft);
-  assert.equal('cefrLevel' in payload, false);
+  // CEFR level and topic are editable (council feedback) but never invented: empty stays null.
+  assert.equal(payload.cefrLevel, null);
+  assert.equal(payload.topic, null);
   assert.equal('topicIds' in payload, false);
   assert.equal(payload.meanings.length, 2);
   assert.equal(payload.meanings[0].translationEn, null);
@@ -51,7 +53,10 @@ test('Admin can edit Vietnamese definitions without inventing translations or CE
   assert.deepEqual(payload.meanings[0].labels, ['figuratively']);
   assert.deepEqual(vocabularyPayload({ ...draft, meanings: [{ ...draft.meanings[0], labelsInput: 'figuratively, colloquial' }] }).meanings[0].labels, ['figuratively', 'colloquial']);
   assert.equal('source' in payload, false);
-  assert.equal('cefrLevel' in vocabularyPayload({ ...draft, cefrLevel: 'Z9' }), false);
+  assert.equal(vocabularyPayload({ ...draft, cefrLevel: 'Z9', topic: 'NOPE' }).cefrLevel, null);
+  assert.equal(vocabularyPayload({ ...draft, cefrLevel: 'Z9', topic: 'NOPE' }).topic, null);
+  assert.equal(vocabularyPayload({ ...draft, cefrLevel: 'b1', topic: 'FOOD' }).cefrLevel, 'B1');
+  assert.equal(vocabularyPayload({ ...draft, cefrLevel: 'b1', topic: 'FOOD' }).topic, 'FOOD');
   assert.throws(() => vocabularyPayload({ ...draft, meanings: [{ ...draft.meanings[0], definitionVi: '' }] }), /Mỗi nghĩa/);
 });
 

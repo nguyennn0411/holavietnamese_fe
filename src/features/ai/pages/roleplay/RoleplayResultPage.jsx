@@ -51,7 +51,7 @@ export function RoleplayResultPage() {
       const syncKey = `hola_rp_synced_${id}_${initial?.sessionId || 'default'}`;
       if (!sessionStorage.getItem(syncKey)) {
         sessionStorage.setItem(syncKey, '1');
-        aiRoleplayService.syncCompletion(resolvedScenarioId, initial?.totalScore || 85).catch(() => {});
+        aiRoleplayService.syncCompletion(resolvedScenarioId).catch(() => {});
       }
 
       if (localStorage.getItem('token')) {

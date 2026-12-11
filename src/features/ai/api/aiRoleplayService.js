@@ -1406,11 +1406,8 @@ export const aiRoleplayService = {
   },
 
   async finishRoleplayAndGetResult(scenarioId) {
-    const result = this.buildRoleplayResult(scenarioId);
-
-    // Synchronize completion with backend to update completionsCount and admin stats
-    // (deduplicated: skipped if progress already reported 100% for this session)
-    await this.reportCompletion(scenarioId, result.totalScore);
+    await this.reportCompletion(scenarioId);
+    const result = this.withOfficialScore(scenarioId, this.buildRoleplayResult(scenarioId));
 
     const reviewed = await this.reviewRoleplay(scenarioId, result);
     localStorage.setItem(getRoleplayResultKey(scenarioId), JSON.stringify(reviewed));
@@ -1547,38 +1544,49 @@ export const aiRoleplayService = {
    * Report a finished roleplay to the backend exactly once per local session,
    * so Admin "Lượt hoàn thành" increases by 1 per real completion.
    */
-  async reportCompletion(scenarioId, score) {
+  /**
+   * Ask the backend to record the completion. The backend checks the practice (real turns, every
+   * objective done), computes the score and rewards once; the client sends no score.
+   * Guests are not recorded.
+   */
+  async reportCompletion(scenarioId) {
     const session = this.getRoleplaySession(scenarioId);
     if (session.completionReported) return { alreadyReported: true };
+    if (!localStorage.getItem('token') || !session.backendSessionId) return null;
 
     // Mark first to avoid double posts from concurrent triggers (auto 100% + button).
     this.saveRoleplaySession(scenarioId, { ...session, completionReported: true, completionReportedAt: new Date().toISOString() });
-
-    const userMessages = (session.messages || []).filter(m => m.sender === 'user').length;
-    const effectiveScore = (score !== undefined && score !== null) ? score : this.buildRoleplayResult(scenarioId).totalScore;
     try {
-      let res;
-      if (session.backendSessionId) {
-        try {
-          res = await axiosClient.post(`/api/ai/roleplay/sessions/${session.backendSessionId}/finish`, { score: effectiveScore });
-        } catch {
-          res = await axiosClient.post(`/api/ai/roleplay/scenarios/${scenarioId}/complete`, { score: effectiveScore });
-        }
-      } else {
-        res = await axiosClient.post(`/api/ai/roleplay/scenarios/${scenarioId}/complete`, { score: effectiveScore });
-      }
-      return res?.result ?? res;
+      const res = await axiosClient.post(`/api/ai/roleplay/sessions/${session.backendSessionId}/finish`);
+      const official = res?.result ?? res;
+      const latest = this.getRoleplaySession(scenarioId);
+      this.saveRoleplaySession(scenarioId, { ...latest, officialResult: official });
+      return official;
     } catch (err) {
-      // Allow retry later if the backend was unreachable.
+      // Not complete yet on the backend, or unreachable: allow a later try.
       const latest = this.getRoleplaySession(scenarioId);
       this.saveRoleplaySession(scenarioId, { ...latest, completionReported: false });
-      console.warn('[AI Roleplay] Could not report completion:', err?.message);
+      console.warn('[AI Roleplay] Completion not recorded:', err?.message);
       return null;
     }
   },
 
-  async syncCompletion(scenarioId, score = 85) {
-    return this.reportCompletion(scenarioId, score);
+  /** Replace the local estimate with the score the backend recorded, when there is one. */
+  withOfficialScore(scenarioId, result) {
+    const official = this.getRoleplaySession(scenarioId)?.officialResult;
+    if (!official || typeof official.totalScore !== 'number') return { ...result, officialScore: false };
+    const totalScore = official.totalScore;
+    return {
+      ...result,
+      totalScore,
+      stats: official.stats ? { ...result.stats, ...official.stats } : result.stats,
+      rating: totalScore >= 90 ? 'Xuất sắc' : totalScore >= 80 ? 'Rất tốt' : totalScore >= 65 ? 'Khá tốt' : totalScore >= 50 ? 'Đạt yêu cầu' : 'Cần cố gắng thêm',
+      officialScore: true,
+    };
+  },
+
+  async syncCompletion(scenarioId) {
+    return this.reportCompletion(scenarioId);
   },
 };
 
