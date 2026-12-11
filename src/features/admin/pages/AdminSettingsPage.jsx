@@ -358,6 +358,13 @@ export function AdminSettingsPage() {
 
   // Update a specific field in local state
   const updateField = (prop, value) => {
+    if (prop === 'maintenanceMode' && value === true && settings.maintenanceMode !== true) {
+      const confirmed = window.confirm(bilingualLabel(
+        'Bật chế độ bảo trì? Admin và Content Creator vẫn có thể làm việc; học viên và khách sẽ bị tạm chặn.',
+        'Enable maintenance mode? Admins and Content Creators can keep working; learners and guests will be temporarily blocked.',
+      ));
+      if (!confirmed) return;
+    }
     setSettings((prev) => ({ ...prev, [prop]: value }));
   };
 
@@ -401,7 +408,7 @@ export function AdminSettingsPage() {
         });
       });
 
-      await Promise.allSettled(promises);
+      await Promise.all(promises);
 
       setFeedback({
         type: 'success',
@@ -1220,8 +1227,8 @@ export function AdminSettingsPage() {
                 'System Maintenance Mode',
               )}
               description={bilingualLabel(
-                'Khi kích hoạt, chỉ các tài khoản có vai trò Admin mới có thể đăng nhập. Học viên và khách sẽ thấy màn hình thông báo bảo trì.',
-                'When enabled, only Administrator accounts can log in. Learners will see the maintenance announcement.',
+                'Khi kích hoạt, Admin và Content Creator vẫn có thể đăng nhập để quản trị, cập nhật và kiểm duyệt nội dung. Học viên và khách sẽ tạm thời không thể sử dụng các chức năng học tập.',
+                'When enabled, Admins and Content Creators can still sign in to manage, update, and review content. Learners and guests temporarily cannot use learning features.',
               )}
             />
 

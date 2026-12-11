@@ -19,6 +19,7 @@ const PUBLIC_API_PREFIXES = [
   '/api/users/register',
   '/api/auth/verify-email',
   '/api/auth/forgot-password',
+  '/api/system/maintenance',
   '/api/culture',
 ];
 
@@ -70,6 +71,12 @@ axiosClient.interceptors.response.use(
     const responseBody = error.response?.data;
     const originalRequest = error.config;
     const isPublic = PUBLIC_API_PREFIXES.some(prefix => originalRequest?.url?.startsWith(prefix));
+
+    if (status === 503 && Number(responseBody?.code) === 6001) {
+      window.dispatchEvent(new CustomEvent('hola:system-maintenance', {
+        detail: { active: true, notice: responseBody?.message || '' },
+      }));
+    }
 
     // A request sent with a token that is no longer the current one (the user logged out or
     // switched account meanwhile) must not refresh, clear storage or redirect to the login page:

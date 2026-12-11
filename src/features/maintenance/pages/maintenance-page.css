@@ -1,0 +1,57 @@
+.maintenance-page { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; background: #fffdf8; color: #253044; }
+.maintenance-header { border-bottom: 1px solid #e7ded0; background: rgba(255,255,255,.82); }
+.maintenance-header__inner { width: min(1180px, calc(100% - 48px)); min-height: 76px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.maintenance-brand { display: inline-flex; align-items: center; }
+.maintenance-brand img { display: block; width: auto; height: 43px; max-width: 230px; object-fit: contain; }
+.maintenance-main { display: grid; place-items: center; padding: clamp(28px, 5vw, 72px) 24px; }
+.maintenance-content { width: min(920px, 100%); display: grid; grid-template-columns: minmax(240px, .8fr) minmax(360px, 1.2fr); align-items: center; gap: clamp(36px, 6vw, 78px); }
+.maintenance-visual { position: relative; min-height: 340px; display: grid; place-items: center; border-radius: 50% 44% 48% 42%; background: #fff4e6; border: 1px solid #f2dfc4; overflow: hidden; }
+.maintenance-visual::before, .maintenance-visual::after { content: ''; position: absolute; border: 1px solid rgba(249,115,22,.18); border-radius: 50%; }
+.maintenance-visual::before { width: 270px; height: 270px; }
+.maintenance-visual::after { width: 210px; height: 210px; }
+.maintenance-visual img { position: relative; z-index: 2; width: min(300px, 86%); height: auto; object-fit: contain; }
+.maintenance-tool { position: absolute; z-index: 3; top: 34px; right: 34px; width: 46px; height: 46px; display: grid; place-items: center; color: #f97316; background: #fff; border: 1px solid #e7ded0; border-radius: 15px; box-shadow: 0 8px 24px rgba(37,48,68,.08); }
+.maintenance-eyebrow { margin: 0 0 14px; color: #c2410c; font-size: 13px; font-weight: 850; letter-spacing: .14em; }
+.maintenance-copy h1 { margin: 0; font-size: clamp(38px, 5vw, 62px); line-height: 1.04; letter-spacing: -.045em; color: #253044; }
+.maintenance-description { margin: 22px 0 0; max-width: 620px; color: #64748b; font-size: clamp(16px, 2vw, 19px); line-height: 1.7; }
+.maintenance-notice { margin-top: 22px; padding: 15px 17px; color: #7c2d12; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; background: #fff7ed; border: 1px solid #fed7aa; border-left: 4px solid #f97316; border-radius: 10px; }
+.maintenance-preserved { margin: 18px 0 0; color: #475569; font-size: 14px; font-weight: 650; }
+.maintenance-error { margin: 12px 0 0; color: #b91c1c; font-size: 14px; }
+.maintenance-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.maintenance-button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 18px; border-radius: 12px; border: 1px solid transparent; font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; transition: background-color .18s, border-color .18s, transform .18s; }
+.maintenance-button:focus-visible { outline: 3px solid rgba(249,115,22,.28); outline-offset: 3px; }
+.maintenance-button--primary { background: #f97316; color: #fff; }
+.maintenance-button--primary:hover:not(:disabled) { background: #c2410c; transform: translateY(-1px); }
+.maintenance-button--primary:disabled { opacity: .7; cursor: wait; }
+.maintenance-button--secondary { background: #fff; border-color: #e7ded0; color: #253044; }
+.maintenance-button--secondary:hover { border-color: #f97316; color: #c2410c; }
+.maintenance-footer { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 20px 0 24px; display: flex; justify-content: space-between; gap: 16px; color: #64748b; font-size: 13px; border-top: 1px solid #e7ded0; }
+.maintenance-footer a { color: #475569; text-decoration: none; }
+.maintenance-footer a:hover { color: #c2410c; text-decoration: underline; }
+.maintenance-boot { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 12px; background: #fffdf8; color: #64748b; font-weight: 700; }
+.is-spinning { animation: maintenance-spin .8s linear infinite; }
+@keyframes maintenance-spin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+  .maintenance-header__inner { width: min(100% - 32px, 1180px); min-height: 68px; }
+  .maintenance-brand img { height: 36px; max-width: 190px; }
+  .maintenance-main { place-items: start center; padding: 30px 20px 38px; }
+  .maintenance-content { grid-template-columns: 1fr; gap: 24px; text-align: center; }
+  .maintenance-visual { min-height: 210px; width: min(280px, 82vw); margin: 0 auto; }
+  .maintenance-visual img { width: min(205px, 78%); }
+  .maintenance-tool { top: 20px; right: 22px; width: 40px; height: 40px; }
+  .maintenance-copy h1 { font-size: clamp(35px, 10vw, 48px); }
+  .maintenance-description { margin-top: 16px; }
+  .maintenance-notice { text-align: left; }
+  .maintenance-actions { flex-direction: column; }
+  .maintenance-button { width: 100%; }
+  .maintenance-footer { width: min(100% - 32px, 1180px); flex-direction: column; align-items: center; text-align: center; }
+}
+@media (max-width: 380px) {
+  .maintenance-header__inner { width: calc(100% - 24px); }
+  .maintenance-brand img { height: 31px; max-width: 152px; }
+  .maintenance-main { padding-inline: 14px; }
+  .maintenance-visual { min-height: 180px; }
+  .maintenance-copy h1 { font-size: 34px; }
+  .maintenance-button { padding-inline: 12px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .maintenance-button { transition: none; } .is-spinning { animation: none; } }

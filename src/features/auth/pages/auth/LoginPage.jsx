@@ -9,6 +9,7 @@ import { AuthRightPanel } from '@/features/auth/components/AuthRightPanel';
 import { clearPostVerificationPath, getUnverifiedLoginEmail, savePendingVerificationEmail, savePostVerificationPath } from '@/features/auth/emailVerificationFlow';
 import { Eye, EyeOff } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
+import { useMaintenance } from '@/features/maintenance/context/MaintenanceContext';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const MIN_GOOGLE_BTN_WIDTH = 200;
@@ -45,6 +46,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const { i18n } = useTranslation();
   const { login, loginWithGoogle, isAuthenticated, user } = useAuth();
+  const { active: maintenanceMode } = useMaintenance();
   const googleSectionRef = useRef(null);
   const googleBtnRef = useRef(null);
 
@@ -231,7 +233,12 @@ export function LoginPage() {
     if (role === 'CONTENT_CREATOR') {
       return <Navigate to={ROUTES.CONTENT_COURSES} replace />;
     }
-    return <Navigate to={user?.onboardingCompleted === true ? '/' : '/onboarding/reason'} replace />;
+    // During maintenance an existing Learner session must not bounce away from
+    // the staff login route. Keep the form visible so an authorized staff
+    // account can replace the session without deleting learner data locally.
+    if (!maintenanceMode) {
+      return <Navigate to={user?.onboardingCompleted === true ? '/' : '/onboarding/reason'} replace />;
+    }
   }
 
   const handleSubmit = async (e) => {
