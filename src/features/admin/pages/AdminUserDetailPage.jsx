@@ -1,4 +1,5 @@
-import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { formatRegistrationDate } from '@/shared/utils/dateFormat';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { adminService } from '@/features/admin/api/adminService';
@@ -14,6 +15,7 @@ const ROLE_LABELS = {
 
 export function AdminUserDetailPage() {
   const { isAdmin } = useAuth();
+  const language = useTextLanguage();
   const { id } = useParams();
   const [user, setUser] = useState(null);
   const [selectedRole, setSelectedRole] = useState('');
@@ -64,6 +66,7 @@ export function AdminUserDetailPage() {
 
   const userRole = String(user.role || '').replace(/^ROLE_/, '');
   const canEditRole = isAdmin && userRole !== 'ADMIN';
+  const created = formatRegistrationDate(user.createdAt, language);
 
   return (
     <div>
@@ -120,6 +123,23 @@ export function AdminUserDetailPage() {
             <div>
               <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)', fontWeight: 700 }}><BilingualText>{"MỤC TIÊU HỌC"}</BilingualText></span>
               <p style={{ margin: '4px 0 0 0', fontWeight: 600 }}><BilingualText>{user.learningGoal || 'Giao tiếp'}</BilingualText></p>
+            </div>
+            <div>
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+                <BilingualText vi="Ngày đăng ký" en="Registration date" />
+              </span>
+              {created.isValid ? (
+                <p style={{ margin: '4px 0 0 0', fontWeight: 600 }} title={created.full}>
+                  <time dateTime={created.iso}>
+                    {created.date}
+                    <span style={{ color: 'var(--color-muted)', fontWeight: 500, marginLeft: '6px', fontSize: '0.85rem' }}>
+                      {created.time}
+                    </span>
+                  </time>
+                </p>
+              ) : (
+                <p style={{ margin: '4px 0 0 0', fontWeight: 600, color: 'var(--color-muted)' }}>—</p>
+              )}
             </div>
           </div>
         </div>
