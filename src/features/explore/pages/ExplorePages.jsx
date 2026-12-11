@@ -59,7 +59,7 @@ export function ExploreVietnamPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#64748B] leading-relaxed max-w-3xl">
-            <BilingualText vi="Học ngôn ngữ. Gặp gỡ văn hóa. Cảm thấy gần gũi hơn mỗi ngày qua từng nẻo đường đất nước hình chữ S." en="Learn the language. Discover the culture. Feel closer to Vietnam with every destination." />
+            <BilingualText vi="Khám phá từng vùng đất, tìm hiểu văn hóa địa phương và luyện tiếng Việt qua những tình huống thực tế." en="Explore Vietnam’s destinations, discover local culture, and practice Vietnamese through real-life situations." />
           </p>
         </div>
       </div>
@@ -265,8 +265,9 @@ export function DestinationDetailPage() {
               </div>
             </section>}
 
-            <DestinationExploreContent key={destination.id} destinationId={destination.id} />
+            <h2><BilingualText vi="Học tiếng Việt theo địa phương này" en="Learn Vietnamese through this destination" /></h2>
             <RelatedCourses type="destinations" id={destination.id} />
+            <DestinationExploreContent key={destination.id} destinationId={destination.id} />
             <div className="actions pt-4">
               <Link
                 className="button secondary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] font-semibold text-xs shadow-xs transition-all"

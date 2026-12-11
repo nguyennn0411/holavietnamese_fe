@@ -18,7 +18,7 @@ const LEVEL_BADGE_STYLES = {
  * Hien thi danh sach khoa hoc lien quan o cap Course (khong trung lap theo courseId)
  * cho trang chi tiet Tu vung, Van hoa Viet Nam va Kham pha Viet Nam.
  */
-export function RelatedCourses({ type, id }) {
+export function RelatedCourses({ type, id, compact = false }) {
   const [rawCourses, setRawCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -70,6 +70,11 @@ export function RelatedCourses({ type, id }) {
     return list;
   }, [rawCourses]);
 
+  if (compact) {
+    if (loading) return <p aria-busy="true"><BilingualText vi="Đang tải khóa học liên quan…" en="Loading related courses…" /></p>;
+    if (failed) return <button className="text-link" onClick={() => setRetryToken(value => value + 1)}><BilingualText vi="Thử tải lại khóa học liên quan" en="Retry related courses" /></button>;
+    return courses.length ? <nav className="culture-course-links" aria-label="Related courses">{courses.map(course => <Link key={course.courseId ?? course.id} to={`/courses/${encodeURIComponent(course.courseId ?? course.id)}`}><BilingualText vi={course.titleVi || course.title || course.courseTitle} en={course.titleEn || course.title || course.courseTitle} /> →</Link>)}</nav> : null;
+  }
   if (loading) {
     return (
       <section

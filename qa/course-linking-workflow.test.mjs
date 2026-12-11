@@ -75,7 +75,7 @@ test('Learner detail pages use course-level RelatedCourses without duplicates', 
   assert.match(legacyWrapper, /RelatedCourses/);
 
   assert.match(destinationPage, /<RelatedCourses type="destinations" id=\{destination\.id\} \/>/);
-  assert.match(culturePage, /<RelatedCourses type="culture" id=\{article\.id\} \/>/);
+  assert.match(culturePage, /<RelatedCourses type="culture" id=\{article\.id\} compact \/>/);
   assert.match(vocabPage, /<RelatedCourses type="vocabulary" id=\{entry\.id\} \/>/);
 });
 
