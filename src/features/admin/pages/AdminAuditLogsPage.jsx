@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { adminService } from '@/features/admin/api/adminService';
 import { AdminSearchBar } from '@/shared/components/common/AdminSearchBar';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
+import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import {
   History,
   Activity,
@@ -169,39 +170,14 @@ export function AdminAuditLogsPage() {
   };
 
   return (
-    <div style={{ maxWidth: '1440px', margin: '0 auto', paddingBottom: '40px' }}>
+    <div className="admin-sys-page">
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          marginBottom: '24px',
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                backgroundColor: '#EFF6FF',
-                color: '#2563EB',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <History size={20} />
-            </div>
-            <h1 style={{ fontSize: '1.65rem', fontWeight: 800, margin: 0, color: '#0F172A', letterSpacing: '-0.02em' }}>
-              <BilingualText vi="Nhật ký hệ thống" en="Audit Logs" />
-            </h1>
-          </div>
-          <p style={{ color: '#64748B', margin: 0, fontSize: '0.92rem' }}>
+      <div className="admin-sys-header">
+        <div className="admin-sys-header__copy">
+          <h1>
+            <BilingualText vi="Nhật ký hệ thống" en="Audit Logs" />
+          </h1>
+          <p>
             <BilingualText
               vi="Ghi nhận thao tác thay đổi dữ liệu của quản trị viên, người quản lý nội dung và hệ thống."
               en="Tracks data changes made by administrators, content creators, and the system."
@@ -209,7 +185,7 @@ export function AdminAuditLogsPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="admin-sys-header__actions">
           <button
             type="button"
             onClick={loadLogs}
@@ -639,48 +615,13 @@ export function AdminAuditLogsPage() {
         )}
 
         {/* Pagination Footer */}
-        {!state.loading && !state.error && filteredLogs.length > pageSize && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '14px 20px',
-              borderTop: '1px solid #E2E8F0',
-              backgroundColor: '#F8FAFC',
-              flexWrap: 'wrap',
-              gap: '12px',
-            }}
-          >
-            <div style={{ fontSize: '0.84rem', color: '#64748B' }}>
-              <BilingualText
-                vi={`Trang ${page} trên tổng số ${totalPages}`}
-                en={`Page ${page} of ${totalPages}`}
-              />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="admin-btn admin-btn-sm admin-btn-secondary"
-                style={{ padding: '6px 12px' }}
-              >
-                <ChevronLeft size={14} />
-                <BilingualText vi="Trước" en="Previous" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="admin-btn admin-btn-sm admin-btn-secondary"
-                style={{ padding: '6px 12px' }}
-              >
-                <BilingualText vi="Sau" en="Next" />
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
+        {!state.loading && !state.error && filteredLogs.length > 0 && (
+          <AdminPagination
+            currentPage={page}
+            pageSize={pageSize}
+            totalItems={filteredLogs.length}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>

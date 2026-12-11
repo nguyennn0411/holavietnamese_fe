@@ -460,52 +460,14 @@ export function AdminSettingsPage() {
   }
 
   return (
-    <div style={{ maxWidth: '960px', margin: '0 auto', paddingBottom: '60px' }}>
+    <div className="admin-sys-page">
       {/* Page Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: '16px',
-          marginBottom: '24px',
-        }}
-      >
-        <div>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '4px 10px',
-              borderRadius: '999px',
-              backgroundColor: '#FFF7ED',
-              border: '1px solid #FFEDD5',
-              color: '#C2410C',
-              fontSize: '11px',
-              fontWeight: 800,
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              marginBottom: '8px',
-            }}
-          >
-            <Server size={13} />
-            <BilingualText vi="HỆ THỐNG · QUẢN TRỊ NỀN TẢNG" en="SYSTEM · PLATFORM GOVERNANCE" />
-          </div>
-
-          <h1
-            style={{
-              fontSize: '1.85rem',
-              fontWeight: 800,
-              margin: '0 0 6px 0',
-              color: '#1E293B',
-              letterSpacing: '-0.02em',
-            }}
-          >
+      <div className="admin-sys-header">
+        <div className="admin-sys-header__copy">
+          <h1>
             <BilingualText vi="Cấu hình Hệ thống" en="System Settings" />
           </h1>
-          <p style={{ color: '#64748B', margin: 0, fontSize: '0.92rem', lineHeight: 1.5 }}>
+          <p>
             <BilingualText
               vi="Quản lý các thông số chung của ứng dụng, dịch vụ AI và các cổng xác thực học viên."
               en="Manage global platform parameters, AI tutor services, and learner authentication."
@@ -514,34 +476,36 @@ export function AdminSettingsPage() {
         </div>
 
         {/* Status indicator */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 14px',
-            borderRadius: '10px',
-            backgroundColor: settings.maintenanceMode ? '#FEF2F2' : '#F0FDF4',
-            border: settings.maintenanceMode ? '1px solid #FECACA' : '1px solid #BBF7D0',
-            color: settings.maintenanceMode ? '#991B1B' : '#166534',
-            fontSize: '13px',
-            fontWeight: 700,
-          }}
-        >
-          <span
+        <div className="admin-sys-header__actions">
+          <div
             style={{
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              backgroundColor: settings.maintenanceMode ? '#EF4444' : '#22C55E',
-              display: 'inline-block',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 14px',
+              borderRadius: '10px',
+              backgroundColor: settings.maintenanceMode ? '#FEF2F2' : '#F0FDF4',
+              border: settings.maintenanceMode ? '1px solid #FECACA' : '1px solid #BBF7D0',
+              color: settings.maintenanceMode ? '#991B1B' : '#166534',
+              fontSize: '13px',
+              fontWeight: 700,
             }}
-          />
-          {settings.maintenanceMode ? (
-            <BilingualText vi="Đang bật chế độ bảo trì" en="Maintenance Mode Active" />
-          ) : (
-            <BilingualText vi="Hệ thống hoạt động bình thường" en="System Operational" />
-          )}
+          >
+            <span
+              style={{
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                backgroundColor: settings.maintenanceMode ? '#EF4444' : '#22C55E',
+                display: 'inline-block',
+              }}
+            />
+            {settings.maintenanceMode ? (
+              <BilingualText vi="Đang bật chế độ bảo trì" en="Maintenance Mode Active" />
+            ) : (
+              <BilingualText vi="Hệ thống hoạt động bình thường" en="System Operational" />
+            )}
+          </div>
         </div>
       </div>
 
@@ -573,7 +537,7 @@ export function AdminSettingsPage() {
       )}
 
       {/* Category Tabs */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 24, flexWrap: 'wrap', borderBottom: '1px solid #E2E8F0', paddingBottom: 14 }}>
+      <div className="admin-sys-tabs" role="tablist">
         {[
           { id: 'all', labelVi: 'Tất cả cấu hình', labelEn: 'All Settings', icon: Sliders },
           { id: 'general', labelVi: 'Chung & Thương hiệu', labelEn: 'General & Branding', icon: Globe },
@@ -587,9 +551,10 @@ export function AdminSettingsPage() {
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`admin-btn ${isActive ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
-              style={{ height: 36, padding: '0 14px', fontSize: 13 }}
+              className={`admin-sys-tab${isActive ? ' is-active' : ''}`}
             >
               <Icon size={14} />
               <span><BilingualText vi={tab.labelVi} en={tab.labelEn} /></span>

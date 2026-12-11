@@ -9,25 +9,32 @@ export function AdminPagination({
   style = {},
 }) {
   const label = useBilingualLabel();
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePageSize = Math.max(1, Number(pageSize) || 10);
+  const totalPages = Math.max(1, Math.ceil(totalItems / safePageSize));
 
   if (totalItems <= 0) return null;
 
-  const startItem = Math.min((currentPage - 1) * pageSize + 1, totalItems);
-  const endItem = Math.min(currentPage * pageSize, totalItems);
+  const safePage = Math.min(Math.max(1, Number(currentPage) || 1), totalPages);
+  const startItem = Math.min((safePage - 1) * safePageSize + 1, totalItems);
+  const endItem = Math.min(safePage * safePageSize, totalItems);
 
-  // Generate page numbers with ellipsis
+  const goToPage = (nextPage) => {
+    if (typeof onPageChange !== 'function') return;
+    if (nextPage < 1 || nextPage > totalPages || nextPage === safePage) return;
+    onPageChange(nextPage);
+  };
+
   const getPageNumbers = () => {
     if (totalPages <= 7) {
       return Array.from({ length: totalPages }, (_, i) => i + 1);
     }
     const pages = [];
-    if (currentPage <= 3) {
+    if (safePage <= 3) {
       pages.push(1, 2, 3, 4, '...', totalPages);
-    } else if (currentPage >= totalPages - 2) {
+    } else if (safePage >= totalPages - 2) {
       pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
     } else {
-      pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
+      pages.push(1, '...', safePage - 1, safePage, safePage + 1, '...', totalPages);
     }
     return pages;
   };
@@ -35,129 +42,66 @@ export function AdminPagination({
   const pageNumbers = getPageNumbers();
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '12px 20px',
-        borderTop: '1px solid rgba(15, 23, 42, 0.08)',
-        background: '#ffffff',
-        flexWrap: 'wrap',
-        gap: '12px',
-        fontSize: '13px',
-        ...style,
-      }}
+    <nav
+      className="admin-pagination"
+      aria-label={label('Phân trang', 'Pagination')}
+      style={style}
     >
-      <div style={{ color: 'var(--color-forest, #64748B)', fontSize: '13px', fontWeight: 500 }}>
+      <div className="admin-pagination__info">
         {label(
           `Hiển thị ${startItem} – ${endItem} trong tổng số ${totalItems} mục`,
           `Showing ${startItem} – ${endItem} of ${totalItems} items`
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-        {/* Previous button */}
+      <div className="admin-pagination__controls">
         <button
           type="button"
-          disabled={currentPage <= 1}
-          onClick={() => onPageChange(currentPage - 1)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            height: '32px',
-            padding: '0 10px',
-            borderRadius: '7px',
-            border: '1px solid #e2e8f0',
-            background: currentPage <= 1 ? '#f8fafc' : '#ffffff',
-            color: currentPage <= 1 ? '#94a3b8' : '#334155',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            cursor: currentPage <= 1 ? 'not-allowed' : 'pointer',
-            transition: 'all 0.15s ease',
-          }}
+          className="secondary admin-pagination__btn admin-pagination__btn--nav"
+          disabled={safePage <= 1}
+          onClick={() => goToPage(safePage - 1)}
           title={label('Trang trước', 'Previous page')}
         >
-          <ChevronLeft size={14} />
-          <span>{label('Trước', 'Prev')}</span>
+          <ChevronLeft size={14} aria-hidden="true" />
+          <span>{label('Trước', 'Previous')}</span>
         </button>
 
-        {/* Number buttons */}
         {pageNumbers.map((p, idx) => {
           if (p === '...') {
             return (
-              <span
-                key={`ellipsis-${idx}`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '32px',
-                  height: '32px',
-                  color: '#94a3b8',
-                  fontSize: '13px',
-                }}
-              >
+              <span key={`ellipsis-${idx}`} className="admin-pagination__ellipsis" aria-hidden="true">
                 …
               </span>
             );
           }
 
-          const isActive = p === currentPage;
+          const isActive = p === safePage;
           return (
             <button
               key={p}
               type="button"
-              onClick={() => onPageChange(p)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minWidth: '32px',
-                height: '32px',
-                padding: '0 6px',
-                borderRadius: '7px',
-                border: isActive ? '1px solid #ea580c' : '1px solid #e2e8f0',
-                background: isActive ? '#fff7ed' : '#ffffff',
-                color: isActive ? '#ea580c' : '#334155',
-                fontSize: '12.5px',
-                fontWeight: isActive ? 800 : 600,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
+              className={`secondary admin-pagination__btn${isActive ? ' is-active' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => goToPage(p)}
             >
               {p}
             </button>
           );
         })}
 
-        {/* Next button */}
         <button
           type="button"
-          disabled={currentPage >= totalPages}
-          onClick={() => onPageChange(currentPage + 1)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            height: '32px',
-            padding: '0 10px',
-            borderRadius: '7px',
-            border: '1px solid #e2e8f0',
-            background: currentPage >= totalPages ? '#f8fafc' : '#ffffff',
-            color: currentPage >= totalPages ? '#94a3b8' : '#334155',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            cursor: currentPage >= totalPages ? 'not-allowed' : 'pointer',
-            transition: 'all 0.15s ease',
-          }}
+          className="secondary admin-pagination__btn admin-pagination__btn--nav"
+          disabled={safePage >= totalPages}
+          onClick={() => goToPage(safePage + 1)}
           title={label('Trang sau', 'Next page')}
         >
           <span>{label('Sau', 'Next')}</span>
-          <ChevronRight size={14} />
+          <ChevronRight size={14} aria-hidden="true" />
         </button>
       </div>
-    </div>
+    </nav>
   );
 }
+
+export default AdminPagination;

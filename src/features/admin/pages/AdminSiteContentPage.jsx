@@ -85,18 +85,14 @@ export function AdminSiteContentPage() {
   ];
 
   return (
-    <div className="admin-site-content-page">
+    <div className="admin-sys-page admin-site-content-page">
       {/* Page Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 20, marginBottom: 24, flexWrap: 'wrap' }}>
-        <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: '999px', background: '#FFF7ED', border: '1px solid #FFEDD5', color: '#C2410C', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', marginBottom: 8 }}>
-            <LayoutGrid size={13} />
-            <BilingualText vi="HỆ THỐNG · GIAO DIỆN & NỘI DUNG" en="SYSTEM · INTERFACE & CONTENT" />
-          </div>
-          <h1 style={{ margin: '0 0 6px', fontSize: '1.75rem', fontWeight: 800, color: '#0F172A' }}>
+      <div className="admin-sys-header">
+        <div className="admin-sys-header__copy">
+          <h1>
             <BilingualText vi="Quản lý Menu & Banner" en="Menus & Banners Management" />
           </h1>
-          <p style={{ margin: 0, color: '#64748B', fontSize: '0.92rem' }}>
+          <p>
             <BilingualText
               vi="Bật hoặc tắt menu điều hướng, banner quảng bá và các nhóm tính năng hiển thị cho học viên."
               en="Enable or disable navigation menus, home promotional banners, and active feature flags."
@@ -104,26 +100,28 @@ export function AdminSiteContentPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="admin-btn admin-btn-secondary"
-          disabled={loading || Boolean(busy)}
-          onClick={load}
-        >
-          <RefreshCw size={15} className={loading ? 'spin-animation' : ''} />
-          <BilingualText vi="Tải lại dữ liệu" en="Reload Data" />
-        </button>
+        <div className="admin-sys-header__actions">
+          <button
+            type="button"
+            className="admin-btn admin-btn-secondary"
+            disabled={loading || Boolean(busy)}
+            onClick={load}
+          >
+            <RefreshCw size={15} className={loading ? 'spin-animation' : ''} />
+            <BilingualText vi="Tải lại dữ liệu" en="Reload Data" />
+          </button>
+        </div>
       </div>
 
       {error && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', marginBottom: 20, fontSize: 13, fontWeight: 600 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', fontSize: 13, fontWeight: 600 }}>
           <AlertTriangle size={17} style={{ flexShrink: 0 }} />
           <span>{error}</span>
         </div>
       )}
 
       {/* Navigation Filter Tabs */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24, flexWrap: 'wrap', borderBottom: '1px solid #E2E8F0', paddingBottom: 14 }}>
+      <div className="admin-sys-tabs" role="tablist">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -131,26 +129,14 @@ export function AdminSiteContentPage() {
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`admin-btn ${isActive ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
-              style={{ height: 36, padding: '0 14px', fontSize: 12.5 }}
+              className={`admin-sys-tab${isActive ? ' is-active' : ''}`}
             >
               <Icon size={14} />
               <span><BilingualText vi={tab.labelVi} en={tab.labelEn} /></span>
-              <span style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '1px 6px',
-                borderRadius: '999px',
-                fontSize: 11,
-                fontWeight: 700,
-                background: isActive ? 'rgba(255, 255, 255, 0.25)' : '#F1F5F9',
-                color: isActive ? '#FFFFFF' : '#64748B',
-                marginLeft: 4,
-              }}>
-                {tab.count}
-              </span>
+              <span className="admin-sys-tab__count">{tab.count}</span>
             </button>
           );
         })}
