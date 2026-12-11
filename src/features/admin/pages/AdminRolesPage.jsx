@@ -140,41 +140,16 @@ export function AdminRolesPage() {
   }, [search, selectedRole]);
 
   return (
-    <div style={{ maxWidth: '1440px', margin: '0 auto', paddingBottom: '40px' }}>
+    <div className="admin-sys-page">
       {confirmationDialog}
 
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          marginBottom: '24px',
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                backgroundColor: '#EFF6FF',
-                color: '#2563EB',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ShieldCheck size={20} />
-            </div>
-            <h1 style={{ fontSize: '1.65rem', fontWeight: 800, margin: 0, color: '#0F172A', letterSpacing: '-0.02em' }}>
-              <BilingualText vi="Vai trò & Phân quyền" en="Roles & Permissions" />
-            </h1>
-          </div>
-          <p style={{ color: '#64748B', margin: 0, fontSize: '0.92rem' }}>
+      <div className="admin-sys-header">
+        <div className="admin-sys-header__copy">
+          <h1>
+            <BilingualText vi="Vai trò & Phân quyền" en="Roles & Permissions" />
+          </h1>
+          <p>
             <BilingualText
               vi="Mô hình kiểm soát truy cập dựa trên vai trò (RBAC). Hệ thống áp dụng nguyên tắc phân quyền tối thiểu để bảo vệ dữ liệu."
               en="Role-Based Access Control (RBAC) model. The system applies least privilege principles to safeguard platform data."
@@ -182,7 +157,7 @@ export function AdminRolesPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="admin-sys-header__actions">
           <button
             type="button"
             onClick={load}

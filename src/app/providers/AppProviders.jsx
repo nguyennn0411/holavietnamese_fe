@@ -6,6 +6,7 @@ import { AuthProvider } from '@/features/auth/context/AuthContext';
 import { SiteContentProvider } from '@/features/admin/context/SiteContentContext';
 import { OnboardingProvider } from '@/features/onboarding/context/OnboardingContext';
 import { NotificationProvider } from '@/features/account/hooks/useNotifications';
+import { MaintenanceProvider } from '@/features/maintenance/context/MaintenanceContext';
 
 const AppToaster = lazy(() => import('@/shared/components/common/AppToaster'));
 
@@ -19,9 +20,11 @@ export function AppProviders({ children }) {
         <ErrorBoundary>
           <SiteContentProvider>
             <AuthProvider>
-              <NotificationProvider>
-                <OnboardingProvider>{children}</OnboardingProvider>
-              </NotificationProvider>
+              <MaintenanceProvider>
+                <NotificationProvider>
+                  <OnboardingProvider>{children}</OnboardingProvider>
+                </NotificationProvider>
+              </MaintenanceProvider>
             </AuthProvider>
           </SiteContentProvider>
         </ErrorBoundary>

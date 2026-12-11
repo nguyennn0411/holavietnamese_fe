@@ -2,6 +2,13 @@ import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 export const VOCABULARY_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED'];
 export const VOCABULARY_TOPICS = ['FOOD', 'TRAVEL', 'DAILY_LIFE', 'WORK', 'FAMILY', 'CULTURE', 'HISTORY', 'EDUCATION', 'TRANSPORTATION', 'SHOPPING'];
+export const VOCABULARY_CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+/** Only a value from the list is sent; anything else (empty, unknown) becomes null, never a made-up level. */
+const oneOf = (value, allowed) => {
+  const text = String(value ?? '').trim().toUpperCase();
+  return allowed.includes(text) ? text : null;
+};
 
 export const newExample = () => ({ exampleVi: '', translationEn: '', audioUrl: '', displayOrder: 0 });
 export const newMeaning = () => ({ translationEn: '', definitionEn: '', definitionVi: '', labels: [], usageNote: '', displayOrder: 0, examples: [] });
@@ -52,8 +59,8 @@ export function vocabularyPayload(draft) {
     word: required(draft.word, 'Từ vựng', 200),
     pronunciation: optional(draft.pronunciation),
     partOfSpeech: required(draft.partOfSpeech, 'Từ loại', 40),
-    cefrLevel: optional(draft.cefrLevel),
-    topic: optional(draft.topic),
+    cefrLevel: oneOf(draft.cefrLevel, VOCABULARY_CEFR_LEVELS),
+    topic: oneOf(draft.topic, VOCABULARY_TOPICS),
     audioUrl: optional(draft.audioUrl),
     status: draft.status,
     meanings: draft.meanings.map((meaning) => ({

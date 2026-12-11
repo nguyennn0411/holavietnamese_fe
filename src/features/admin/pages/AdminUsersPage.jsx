@@ -1,4 +1,5 @@
-import { BilingualText, vietnameseLabel, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText, vietnameseLabel, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { formatRegistrationDate } from '@/shared/utils/dateFormat';
 import { Modal } from '@/shared/components/common/Modal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminService } from '@/features/admin/api/adminService';
@@ -207,6 +208,7 @@ function AdminFilterSelect({
 
 export function AdminUsersPage() {
   const { isAdmin } = useAuth();
+  const language = useTextLanguage();
   const [query, setQuery] = useState({ search: '', status: '', role: '', page: 0, size: PAGE_SIZE });
   const [input, setInput] = useState('');
   const [data, setData] = useState({ content: [], totalPages: 0, totalElements: 0 });
@@ -415,6 +417,7 @@ export function AdminUsersPage() {
                   <th><BilingualText>{"Thư điện tử"}</BilingualText></th>
                   <th><BilingualText>{"Vai trò"}</BilingualText></th>
                   <th><BilingualText>{"Trạng thái"}</BilingualText></th>
+                  <th><BilingualText vi="Ngày đăng ký" en="Registration date" /></th>
                   <th style={{ textAlign: 'right' }}><BilingualText>{"Thao tác"}</BilingualText></th>
                 </tr>
               </thead>
@@ -422,6 +425,7 @@ export function AdminUsersPage() {
                 {users.map((user) => {
                   const userRole = String(user.role || '').replace(/^ROLE_/, '');
                   const isActive = user.status === 'ACTIVE';
+                  const created = formatRegistrationDate(user.createdAt, language);
                   const roleBadgeClass = userRole === 'ADMIN'
                     ? 'admin-badge admin-badge-danger'
                     : userRole === 'CONTENT_CREATOR'
@@ -453,6 +457,24 @@ export function AdminUsersPage() {
                           />
                           <BilingualText>{user.status}</BilingualText>
                         </span>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {created.isValid ? (
+                          <time
+                            dateTime={created.iso}
+                            title={created.full}
+                            style={{ display: 'inline-flex', flexDirection: 'column', gap: '2px', lineHeight: 1.25 }}
+                          >
+                            <span style={{ color: '#1E293B', fontWeight: 600, fontSize: '0.85rem' }}>
+                              {created.date}
+                            </span>
+                            <small style={{ color: 'var(--color-muted)', fontSize: '0.75rem', fontWeight: 500 }}>
+                              {created.time}
+                            </small>
+                          </time>
+                        ) : (
+                          <span style={{ color: 'var(--color-muted)' }}>—</span>
+                        )}
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <AdminActionGroup>

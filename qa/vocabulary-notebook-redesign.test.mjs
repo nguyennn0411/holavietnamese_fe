@@ -211,7 +211,8 @@ test('MyLearningPage removes duplicate saved-vocabulary tab, keeps 4 KPI cards l
   // VocabularyReviewPage back-to-learning links point directly to ROUTES.MY_LEARNING without ?tab=vocabulary
   assert.doesNotMatch(reviewPage, /\?tab=vocabulary/);
   assert.match(reviewPage, /to=\{ROUTES\.MY_LEARNING\}[\s\S]*← Góc học tập/);
-  assert.match(reviewPage, /to=\{ROUTES\.MY_LEARNING\}[\s\S]*Về góc học tập/);
+  // The second "Về góc học tập" link was removed on purpose (commit "remove button from notebook").
+  assert.doesNotMatch(reviewPage, /Về góc học tập/);
 
   // Unused saved-vocabulary styles removed cleanly from account.css and design-system.css
   assert.doesNotMatch(accountCss, /\.mylearning-vocab-|\.mylearning-word-/);

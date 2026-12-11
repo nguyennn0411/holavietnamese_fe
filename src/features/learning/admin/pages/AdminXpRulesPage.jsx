@@ -169,20 +169,16 @@ export function AdminXpRulesPage() {
   }, [items, currentPage]);
 
   return (
-    <div className="admin-xp-rules-page" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div className="admin-sys-page admin-xp-rules-page">
       {confirmationDialog}
 
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 20, flexWrap: 'wrap' }}>
-        <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: '999px', background: '#FFF7ED', border: '1px solid #FFEDD5', color: '#EA580C', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', marginBottom: 8 }}>
-            <Zap size={13} />
-            <BilingualText vi="HỆ THỐNG · QUY TẮC TÍNH ĐIỂM" en="SYSTEM · SCORING RULES" />
-          </div>
-          <h1 style={{ margin: '0 0 6px', fontSize: '1.75rem', fontWeight: 800, color: '#0F172A' }}>
+      <div className="admin-sys-header">
+        <div className="admin-sys-header__copy">
+          <h1>
             <BilingualText vi="Quy tắc cộng điểm XP" en="XP Reward Rules" />
           </h1>
-          <p style={{ margin: 0, color: '#64748B', fontSize: '0.92rem' }}>
+          <p>
             <BilingualText
               vi="Quản lý cơ chế thưởng XP cho từng hoạt động học tập và cấu hình giới hạn chống cày điểm lạm phát."
               en="Manage XP reward amounts for learner activities and configure daily anti-farming caps."
@@ -190,19 +186,21 @@ export function AdminXpRulesPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={load}
-          className="admin-btn admin-btn-secondary"
-        >
-          <RefreshCw size={15} className={loading ? 'spin-animation' : ''} />
-          <BilingualText vi="Tải lại dữ liệu" en="Reload Data" />
-        </button>
+        <div className="admin-sys-header__actions">
+          <button
+            type="button"
+            onClick={load}
+            className="admin-btn admin-btn-secondary"
+          >
+            <RefreshCw size={15} className={loading ? 'spin-animation' : ''} />
+            <BilingualText vi="Tải lại dữ liệu" en="Reload Data" />
+          </button>
+        </div>
       </div>
 
       {/* KPI Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
-        <div className="admin-card" style={{ padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+      <div className="admin-sys-stats">
+        <div className="admin-card admin-sys-stat">
           <div style={{ width: 44, height: 44, borderRadius: 12, background: '#FFF7ED', color: '#EA580C', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Zap size={22} />
           </div>

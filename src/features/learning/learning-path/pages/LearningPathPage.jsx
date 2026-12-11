@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   Compass,
   Lock,
   RefreshCw,
+  SlidersHorizontal,
   Sparkles,
   Trophy,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { extractLearningPathLevel } from '@/shared/utils/userLevel';
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import { ApplyPathDialog } from '../components/ApplyPathDialog';
+import { courseIdOf, inCourseOrder, lockRoadmapStages, withSequentialPathLocks } from '../utils/courseOrder';
 import { goalOption } from '@/features/learning/learning-path/constants/goalOptions';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
 
@@ -53,20 +55,6 @@ const titleOf = (item, language = 'vi') => language === 'vi'
 const descriptionOf = (item, language = 'vi') => language === 'vi'
   ? (item?.descriptionVi || item?.description || item?.descriptionEn || '')
   : (item?.descriptionEn || item?.description || item?.descriptionVi || '');
-const courseIdOf = item => item?.courseId ?? item?.id;
-
-const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const levelIndexOf = course => {
-  const index = LEVEL_ORDER.indexOf(String(course?.levelMin || course?.level || '').toUpperCase());
-  return index < 0 ? LEVEL_ORDER.length : index;
-};
-/** Lower level first, then the number in the title ("A2.1 …" before "A2.2 …", "A2.10" after "A2.9"). */
-const inCourseOrder = courses => [...courses].sort((a, b) => (
-  levelIndexOf(a) - levelIndexOf(b)
-  || String(a?.title || '').localeCompare(String(b?.title || ''), 'en', { numeric: true, sensitivity: 'base' })
-  || String(a?.code || '').localeCompare(String(b?.code || ''), 'en', { numeric: true, sensitivity: 'base' })
-  || Number(courseIdOf(a)) - Number(courseIdOf(b))
-));
 
 function pathStatusLabel(path) {
   if (path?.pathStatus === 'COMPLETED') return ['Đã hoàn thành', 'Completed'];
@@ -246,10 +234,64 @@ export function LearningPathPage() {
     [recommendation.recommendedPath],
   );
   const [pickingPath, setPickingPath] = useState(false);
-  const exactCourses = recommendation.courses || [];
-  const nearestCourses = recommendation.nearestCourses || [];
-  const activePath = path.data?.activePath || [];
-  const roadmapCourse = path.data?.roadmapCourse;
+  const exactCourses = useMemo(
+    () => inCourseOrder(recommendation.courses || []),
+    [recommendation.courses],
+  );
+  const nearestCourses = useMemo(
+    () => inCourseOrder(recommendation.nearestCourses || []),
+    [recommendation.nearestCourses],
+  );
+  const activePath = useMemo(
+    () => withSequentialPathLocks(path.data?.activePath || []),
+    [path.data?.activePath],
+  );
+  const rawRoadmapCourse = path.data?.roadmapCourse;
+  const roadmapCourse = useMemo(() => {
+    if (!rawRoadmapCourse) return null;
+    return activePath.find(course => course.id === rawRoadmapCourse.id) || rawRoadmapCourse;
+  }, [activePath, rawRoadmapCourse]);
+  const roadmapStages = useMemo(
+    () => (roadmapCourse?.pathLocked ? lockRoadmapStages(path.data?.roadmap) : path.data?.roadmap),
+    [path.data?.roadmap, roadmapCourse?.pathLocked],
+  );
+
+  const userSelectedCourseRef = useRef(null);
+  const autoSelectedCourseRef = useRef(null);
+  useEffect(() => {
+    if (userSelectedCourseRef.current != null || path.loading || path.saving || !roadmapCourse?.pathLocked) return;
+    const firstUnlocked = activePath.find(course => !course.pathLocked && !course.courseCompleted)
+      || activePath.find(course => !course.pathLocked);
+    if (firstUnlocked && firstUnlocked.id !== roadmapCourse.id && autoSelectedCourseRef.current !== firstUnlocked.id) {
+      autoSelectedCourseRef.current = firstUnlocked.id;
+      path.selectCourse(firstUnlocked.id);
+    }
+  }, [activePath, path, roadmapCourse]);
+
+  const selectRoadmapCourse = (courseId) => {
+    userSelectedCourseRef.current = courseId;
+    return path.selectCourse(courseId);
+  };
+
+  const [selectedRecommendedIds, setSelectedRecommendedIds] = useState([]);
+  useEffect(() => {
+    const recIds = recommendedPath.map(courseIdOf);
+    if (!recIds.length) {
+      setSelectedRecommendedIds([]);
+      return;
+    }
+    const activeIdSet = new Set(activePath.map(courseIdOf));
+    const matchingActive = recIds.filter(id => activeIdSet.has(id));
+    setSelectedRecommendedIds(matchingActive.length > 0 ? matchingActive : recIds);
+  }, [recommendedPath, activePath]);
+
+  const selectedRecommendedCourses = useMemo(
+    () => recommendedPath.filter(course => selectedRecommendedIds.includes(courseIdOf(course))),
+    [recommendedPath, selectedRecommendedIds],
+  );
+  const allRecommendedSelected = recommendedPath.length > 0
+    && selectedRecommendedCourses.length === recommendedPath.length;
+
   const progress = path.data?.progress || {};
   const assessment = path.data?.finalAssessment;
   const progression = path.data?.progression;
@@ -258,7 +300,7 @@ export function LearningPathPage() {
   // Path courses are learned one by one; courses waiting for an earlier one are not "in progress".
   const lockedPathIds = new Set(activePath.filter(course => course.pathLocked).map(course => course.id));
   const continueLearning = (path.data?.continueLearning || []).filter(item => !lockedPathIds.has(item.id));
-  const nextMilestone = path.data?.roadmap?.find(module => module.milestone?.state !== 'COMPLETED');
+  const nextMilestone = roadmapStages?.find(module => module.milestone?.state !== 'COMPLETED');
   const source = SOURCE_LABELS[preferences?.levelSource] || ['Chưa xác định', 'Not determined'];
 
   const catalogPath = useMemo(() => {
@@ -339,12 +381,60 @@ export function LearningPathPage() {
   const applyChosenCourses = async (courses) => {
     if (!courses.length) return;
     setPickingPath(false);
+    userSelectedCourseRef.current = null;
+    autoSelectedCourseRef.current = null;
     await path.applyPath(courses.map(courseIdOf));
     revealActiveChecklist();
   };
 
+  const toggleRecommendedCourse = (id) => {
+    setSelectedRecommendedIds(prev => (
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    ));
+  };
+
+  const toggleAllRecommendedCourses = () => {
+    setSelectedRecommendedIds(
+      allRecommendedSelected ? [] : recommendedPath.map(courseIdOf),
+    );
+  };
+
+  const applyInlineSelectedCourses = async () => {
+    if (!selectedRecommendedCourses.length) return;
+    if (!await confirm({
+      title: bilingualLabel(
+        `Áp dụng lộ trình (${selectedRecommendedCourses.length} khóa học)?`,
+        `Apply learning path (${selectedRecommendedCourses.length} courses)?`,
+      ),
+      description: bilingualLabel(
+        'Bạn sẽ học tuần tự từng khóa theo thứ tự bên dưới — khóa sau chỉ mở khi hoàn thành khóa trước. Tiến độ đã học vẫn được giữ nguyên.',
+        'You will learn each course sequentially in the order below — later courses unlock once the previous course is completed. Existing course progress will be preserved.',
+      ),
+      details: (
+        <ol className="learning-path-confirm-list">
+          {selectedRecommendedCourses.map((course, index) => (
+            <li key={courseIdOf(course)}>
+              <span>{index + 1}</span>
+              <div>
+                <small>{course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}</small>
+                <strong>{titleOf(course, language)}</strong>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ),
+      confirmLabel: bilingualLabel(
+        `Áp dụng ${selectedRecommendedCourses.length} khóa học`,
+        `Apply ${selectedRecommendedCourses.length} ${selectedRecommendedCourses.length === 1 ? 'course' : 'courses'}`,
+      ),
+      cancelLabel: bilingualLabel('Hủy', 'Cancel'),
+      tone: 'warning',
+    })) return;
+    await applyChosenCourses(selectedRecommendedCourses);
+  };
+
   const advanceToNextPath = async (revision, chosenCourses = []) => {
-    const targetCourses = chosenCourses.length ? chosenCourses : (progression?.nextCourses || []);
+    const targetCourses = inCourseOrder(chosenCourses.length ? chosenCourses : (progression?.nextCourses || []));
     const nextLevel = progression?.nextLevel || assessment?.nextLevel || '';
     if (!targetCourses.length || !nextLevel) return;
     if (!await confirm({
@@ -460,10 +550,14 @@ export function LearningPathPage() {
                   disabled={path.saving}
                   onClick={applyRecommendedPath}
                 >
-                  <Compass size={16} />
+                  {activePath.length > 0 ? <SlidersHorizontal size={16} /> : <Compass size={16} />}
                   <BilingualText
-                    vi={`Áp dụng lộ trình ${recommendedPath.length} khóa học`}
-                    en={`Apply ${recommendedPath.length}-course path`}
+                    vi={activePath.length > 0
+                      ? `Tùy chọn khóa học lộ trình (${activePath.length}/${recommendedPath.length} khóa)`
+                      : `Chọn khóa học & áp dụng lộ trình (${recommendedPath.length} khóa)`}
+                    en={activePath.length > 0
+                      ? `Customize path courses (${activePath.length}/${recommendedPath.length})`
+                      : `Choose courses & apply path (${recommendedPath.length} courses)`}
                   />
                   <ArrowRight size={15} />
                 </button>
@@ -545,7 +639,8 @@ export function LearningPathPage() {
               roadmapCourseId={roadmapCourse?.id}
               language={language}
               saving={path.saving}
-              onSelectCourse={courseId => path.selectCourse(courseId)}
+              onSelectCourse={selectRoadmapCourse}
+              onCustomizePath={recommendedPath.length > 0 ? applyRecommendedPath : undefined}
               onAdvance={advanceToNextPath}
               onJumpToAssessment={jumpToAssessment}
             />
@@ -621,32 +716,89 @@ export function LearningPathPage() {
                   <h2><BilingualText vi="Lộ trình khóa học được đề xuất" en="Recommended course path" /></h2>
                   <p>
                     <BilingualText
-                      vi="Hoàn thành các khóa học theo thứ tự để đạt mục tiêu đã chọn."
-                      en="Complete these courses in order to reach your selected goals."
+                      vi="Chọn các khóa học bạn muốn đưa vào lộ trình. Bạn sẽ học lần lượt theo thứ tự: hoàn thành khóa trước để mở khóa tiếp theo."
+                      en="Choose which courses to apply to your path. Courses unlock sequentially once the preceding course is completed."
                     />
                   </p>
                 </div>
+                <div className="learning-path-course-path-toolbar">
+                  <span>
+                    <BilingualText
+                      vi={`Đã chọn ${selectedRecommendedCourses.length}/${recommendedPath.length} khóa học`}
+                      en={`${selectedRecommendedCourses.length}/${recommendedPath.length} selected`}
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    className="secondary learning-path-course-path-toggle"
+                    disabled={path.saving}
+                    onClick={toggleAllRecommendedCourses}
+                  >
+                    {allRecommendedSelected
+                      ? <BilingualText vi="Bỏ chọn tất cả" en="Clear all" />
+                      : <BilingualText vi="Chọn tất cả" en="Select all" />}
+                  </button>
+                </div>
               </div>
               <ol>
-                {recommendedPath.map((course, index) => (
-                  <li key={courseIdOf(course)}>
-                    <span>{index + 1}</span>
-                    <div>
-                      <small>
-                        {course.levelMin === course.levelMax ? course.level : `${course.levelMin}–${course.levelMax}`}
-                      </small>
-                      <strong>{titleOf(course, language)}</strong>
-                      <p>{descriptionOf(course, language)}</p>
-                    </div>
-                    <Link
-                      to={`/courses/${courseIdOf(course)}`}
-                      aria-label={bilingualLabel(`Xem ${titleOf(course, 'vi')}`, `View ${titleOf(course, 'en')}`)}
-                    >
-                      <ChevronRight size={18} />
-                    </Link>
-                  </li>
-                ))}
+                {recommendedPath.map((course) => {
+                  const id = courseIdOf(course);
+                  const checked = selectedRecommendedIds.includes(id);
+                  const selectedOrder = checked ? selectedRecommendedCourses.indexOf(course) + 1 : null;
+                  const inActivePath = activePath.some(activeCourse => courseIdOf(activeCourse) === id);
+                  return (
+                    <li key={id} className={checked ? 'is-selected' : 'is-off'}>
+                      <label className="course-path-select-label">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={path.saving}
+                          onChange={() => toggleRecommendedCourse(id)}
+                        />
+                        <span className="course-path-check" aria-hidden="true">
+                          {checked ? <Check size={13} strokeWidth={3} /> : null}
+                        </span>
+                        <span className="course-path-order">{selectedOrder ?? '–'}</span>
+                      </label>
+                      <div>
+                        <div className="course-path-meta">
+                          <small>
+                            {course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}
+                          </small>
+                          {inActivePath && (
+                            <span className="course-path-active-tag">
+                              <BilingualText vi="Đang trong lộ trình" en="In active path" />
+                            </span>
+                          )}
+                        </div>
+                        <strong>{titleOf(course, language)}</strong>
+                        <p>{descriptionOf(course, language)}</p>
+                      </div>
+                      <Link
+                        to={`/courses/${id}`}
+                        aria-label={bilingualLabel(`Xem ${titleOf(course, 'vi')}`, `View ${titleOf(course, 'en')}`)}
+                      >
+                        <ChevronRight size={18} />
+                      </Link>
+                    </li>
+                  );
+                })}
               </ol>
+              <div className="learning-path-course-path-actions">
+                <button
+                  type="button"
+                  className="learning-path-apply-selected-btn"
+                  disabled={path.saving || selectedRecommendedCourses.length === 0}
+                  onClick={applyInlineSelectedCourses}
+                >
+                  <Compass size={15} />
+                  <BilingualText
+                    vi={`Áp dụng lộ trình đã chọn (${selectedRecommendedCourses.length} khóa học)`}
+                    en={`Apply selected path (${selectedRecommendedCourses.length} ${selectedRecommendedCourses.length === 1 ? 'course' : 'courses'})`}
+                  />
+                  <ArrowRight size={14} />
+                </button>
+              </div>
             </section>
           )}
 
@@ -679,7 +831,7 @@ export function LearningPathPage() {
                       aria-selected={selected}
                       className={`roadmap-course-tab ${selected ? 'is-selected' : ''} ${course.courseCompleted ? 'is-done' : ''} ${course.pathLocked ? 'is-locked' : ''}`}
                       disabled={path.saving || selected}
-                      onClick={() => path.selectCourse(course.id)}
+                      onClick={() => selectRoadmapCourse(course.id)}
                       title={course.pathLocked ? bilingualLabel('Mở khi hoàn thành khóa học trước', 'Opens after the previous course') : undefined}
                     >
                       <span>{course.courseCompleted ? <Check size={12} /> : course.pathLocked ? <Lock size={11} /> : index + 1}</span>
@@ -698,7 +850,7 @@ export function LearningPathPage() {
                 />
               </div>
             )}
-            <Roadmap stages={path.data?.roadmap} courseId={roadmapCourse?.id} language={language} />
+            <Roadmap stages={roadmapStages} courseId={roadmapCourse?.id} language={language} />
           </section>
 
           {/* Recommended Courses Catalog List */}
@@ -766,6 +918,7 @@ export function LearningPathPage() {
           courses={recommendedPath}
           courseIdOf={courseIdOf}
           titleOf={titleOf}
+          initialSelectedIds={activePath.map(courseIdOf)}
           saving={path.saving}
           onConfirm={applyChosenCourses}
           onClose={() => setPickingPath(false)}

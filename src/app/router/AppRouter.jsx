@@ -10,6 +10,7 @@ import { ROUTES } from '@/constants/routes';
 // Layouts
 import { MainLayout } from '@/shared/layouts/MainLayout';
 import { BackOfficeLayout } from '@/shared/layouts/BackOfficeLayout';
+import { MaintenanceGuard } from '@/features/maintenance/components/MaintenanceGuard';
 
 // Public & Auth Pages (Người 1)
 const HomePage = lazy(() => import('@/features/home/pages/HomePage').then(module => ({ default: module.HomePage })));
@@ -118,7 +119,7 @@ export function AppRouter() {
   useTextLanguage();
   return (
     <>
-          <Suspense fallback={<div className="state loading-state" role="status"><span className="loading-spinner" aria-hidden="true"/><BilingualText>{"Đang tải trang…"}</BilingualText></div>}><Routes>
+          <Suspense fallback={<div className="state loading-state" role="status"><span className="loading-spinner" aria-hidden="true"/><BilingualText>{"Đang tải trang…"}</BilingualText></div>}><MaintenanceGuard><Routes>
             {/* Standalone Fullscreen Auth Routes (Người 1) */}
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
             <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
@@ -304,7 +305,7 @@ export function AppRouter() {
                 <Route path={ROUTES.ADMIN_AI_REVIEWS} element={<AdminAiReviewsPage />} />
               </Route>
             </Route>
-          </Routes></Suspense>
+          </Routes></MaintenanceGuard></Suspense>
     </>
   );
 }

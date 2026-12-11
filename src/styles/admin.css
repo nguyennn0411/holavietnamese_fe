@@ -1678,3 +1678,252 @@ button.admin-modal-btn-save:hover:not(:disabled) {
 .admin-table-container .admin-table td:last-child {
   padding-right: 20px;
 }
+
+/* ============================================================================
+   Standardized Admin System Management Layout (XP Rules, Roles, Audit Logs,
+   Menus & Banners, System Settings) — aligned with AdminUsersPage
+   ============================================================================ */
+.admin-sys-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 40px;
+  box-sizing: border-box;
+}
+
+.admin-sys-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.admin-sys-header__copy {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.admin-sys-header__copy h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #0F172A;
+  margin: 0 0 4px;
+}
+
+.admin-sys-header__copy p {
+  color: var(--color-muted, #64748B);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.admin-sys-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.admin-sys-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.admin-sys-stat {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.admin-sys-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.admin-sys-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.admin-sys-tab:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+.admin-sys-tab.is-active {
+  background: #FFF7ED;
+  border-color: #FDBA74;
+  color: #C2410C;
+  font-weight: 750;
+}
+
+.admin-sys-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.admin-sys-tab.is-active .admin-sys-tab__count {
+  background: #FFEDD5;
+  color: #C2410C;
+}
+
+@media (max-width: 640px) {
+  .admin-sys-header__copy h1 {
+    font-size: 1.45rem;
+  }
+}
+
+/* ============================================================================
+   Standardized Admin Pagination (shared across all Admin & Creator tables)
+   ============================================================================ */
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.admin-pagination__info {
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.admin-pagination__controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-pagination button.admin-pagination__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid #D7DEE7 !important;
+  background: #FFFFFF !important;
+  background-image: none !important;
+  color: #334155 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+  transition: none !important;
+  cursor: pointer;
+}
+
+.admin-pagination button.admin-pagination__btn--nav {
+  padding: 0 11px;
+}
+
+.admin-pagination button.admin-pagination__btn:hover:not(:disabled):not(.is-active),
+.admin-pagination button.admin-pagination__btn:active:not(:disabled):not(.is-active) {
+  background: #F8FAFC !important;
+  background-image: none !important;
+  border-color: #D7DEE7 !important;
+  color: #334155 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+.admin-pagination button.admin-pagination__btn:focus-visible {
+  outline: 2px solid #94A3B8 !important;
+  outline-offset: 2px;
+}
+
+.admin-pagination button.admin-pagination__btn.is-active,
+.admin-pagination button.admin-pagination__btn.is-active:hover,
+.admin-pagination button.admin-pagination__btn.is-active:active {
+  background: #F8FAFC !important;
+  background-image: none !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+  cursor: default;
+}
+
+.admin-pagination button.admin-pagination__btn:disabled,
+.admin-pagination button.admin-pagination__btn:disabled:hover,
+.admin-pagination button.admin-pagination__btn:disabled:active {
+  background: #F8FAFC !important;
+  background-image: none !important;
+  border-color: #E2E8F0 !important;
+  color: #94A3B8 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+  cursor: not-allowed;
+}
+
+.admin-pagination__ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 34px;
+  color: #94A3B8;
+  font-size: 13px;
+  user-select: none;
+}
+
+@media (max-width: 640px) {
+  .admin-pagination {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 14px;
+  }
+
+  .admin-pagination__controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
