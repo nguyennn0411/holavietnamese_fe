@@ -32,72 +32,57 @@ function hasComparisonValue(standardWord, standardPronunciation, variant) {
 }
 
 /**
- * Group regional variants by numeric master vocabularyId and prioritize the current destination's region.
- * Never merges distinct vocabularyIds by string word and filters out non-informative identical entries.
+ * Build display cards for destination vocabulary:
+ * - Regional comparison cards when a Master Vocabulary has meaningful regional variants.
+ * - Local cultural vocabulary cards when a linked Master Vocabulary has no distinct regional variant
+ *   (no fake self-comparisons).
+ * Preserves destination display_order from `vocabulary` and never merges distinct vocabularyIds.
  */
 export function groupRegionalVocabularyCards(regionalVariants = [], vocabulary = [], destinationRegion = null) {
-  const vocabById = new Map();
-  for (const item of vocabulary || []) {
-    if (item?.id != null) {
-      vocabById.set(String(item.id), item);
-    }
-  }
+  const variantsByMaster = new Map();
+  const orphanBuckets = new Map();
 
-  const buckets = new Map();
   for (const variant of regionalVariants || []) {
     if (!variant?.word?.trim()) continue;
     const hasMaster = variant.vocabularyId != null && /^\d+$/.test(String(variant.vocabularyId));
-    const key = hasMaster ? `master-${variant.vocabularyId}` : `variant-${variant.id ?? variant.word}`;
-    const masterId = hasMaster ? Number(variant.vocabularyId) : null;
-    const masterInfo = masterId != null ? vocabById.get(String(masterId)) : null;
-
-    if (!buckets.has(key)) {
-      buckets.set(key, {
-        key,
-        vocabularyId: masterId,
-        standardWord: (variant.masterWord || masterInfo?.word || '').trim(),
-        standardPronunciation: (masterInfo?.pronunciation || '').trim(),
-        standardAudioUrl: masterInfo?.audioUrl || '',
-        meaningVi: (variant.meaning || '').trim(),
-        meaningEn: (variant.meaningEn || '').trim(),
-        allVariants: [],
-      });
-    }
-
-    const bucket = buckets.get(key);
-    if (!bucket.standardWord && variant.masterWord) {
-      bucket.standardWord = variant.masterWord.trim();
-    }
-    if (!bucket.meaningVi && variant.meaning) {
-      bucket.meaningVi = variant.meaning.trim();
-    }
-    if (!bucket.meaningEn && variant.meaningEn) {
-      bucket.meaningEn = variant.meaningEn.trim();
-    }
-    if (!bucket.allVariants.some((existing) => existing.id != null && existing.id === variant.id)) {
-      bucket.allVariants.push(variant);
+    if (hasMaster) {
+      const mKey = String(variant.vocabularyId);
+      if (!variantsByMaster.has(mKey)) variantsByMaster.set(mKey, []);
+      const list = variantsByMaster.get(mKey);
+      if (!list.some((existing) => existing.id != null && existing.id === variant.id)) {
+        list.push(variant);
+      }
+    } else {
+      const oKey = `variant-${variant.id ?? variant.word}`;
+      if (!orphanBuckets.has(oKey)) {
+        orphanBuckets.set(oKey, {
+          key: oKey,
+          vocabularyId: null,
+          standardWord: (variant.masterWord || variant.word || '').trim(),
+          standardPronunciation: '',
+          standardAudioUrl: '',
+          meaningVi: (variant.meaning || '').trim(),
+          meaningEn: (variant.meaningEn || '').trim(),
+          usageNote: '',
+          allVariants: [],
+        });
+      }
+      orphanBuckets.get(oKey).allVariants.push(variant);
     }
   }
 
-  const cards = [];
-  for (const bucket of buckets.values()) {
-    const standardWord = bucket.standardWord || bucket.allVariants[0]?.word || '';
+  const pickLocalVariants = (standardWord, standardPronunciation, allVariants) => {
     const regionMatches = destinationRegion
-      ? bucket.allVariants.filter((item) => item.region === destinationRegion)
-      : bucket.allVariants;
-    const preferredPool = regionMatches.length > 0 ? regionMatches : bucket.allVariants;
+      ? allVariants.filter((item) => item.region === destinationRegion)
+      : allVariants;
+    const preferredPool = regionMatches.length > 0 ? regionMatches : allVariants;
     const primaryRegion = regionMatches.length > 0
       ? destinationRegion
       : (preferredPool[0]?.region || destinationRegion || 'NORTH');
 
     const meaningfulLocal = preferredPool.filter((variant) =>
-      hasComparisonValue(standardWord, bucket.standardPronunciation, variant),
+      hasComparisonValue(standardWord, standardPronunciation, variant),
     );
-    if (meaningfulLocal.length === 0) {
-      continue;
-    }
-
-    // Deduplicate variants with the same word inside the same region bucket
     const seenWords = new Set();
     const localVariants = [];
     for (const variant of meaningfulLocal) {
@@ -106,15 +91,94 @@ export function groupRegionalVocabularyCards(regionalVariants = [], vocabulary =
       seenWords.add(wKey);
       localVariants.push(variant);
     }
+    return { primaryRegion, localVariants };
+  };
 
+  const cards = [];
+  const handledMasterIds = new Set();
+
+  for (const item of vocabulary || []) {
+    if (!item?.word?.trim()) continue;
+    const masterId = item.id != null && /^\d+$/.test(String(item.id)) ? Number(item.id) : null;
+    const mKey = masterId != null ? String(masterId) : null;
+    if (mKey) handledMasterIds.add(mKey);
+
+    const standardWord = item.word.trim();
+    const standardPronunciation = (item.pronunciation || '').trim();
+    const allVariants = mKey ? (variantsByMaster.get(mKey) || []) : [];
+    const { primaryRegion, localVariants } = pickLocalVariants(standardWord, standardPronunciation, allVariants);
+
+    const firstVariant = localVariants[0] || allVariants[0] || null;
+    const meaningVi = (item.definitionVi || firstVariant?.meaning || '').trim();
+    const meaningEn = (item.translationEn || firstVariant?.meaningEn || '').trim();
+    const usageNote = (item.usageNote || '').trim();
+
+    if (localVariants.length > 0) {
+      cards.push({
+        key: mKey ? `master-${mKey}` : `word-${standardWord}`,
+        kind: 'regional',
+        vocabularyId: masterId,
+        standardWord,
+        standardPronunciation,
+        standardAudioUrl: item.audioUrl || '',
+        meaningVi,
+        meaningEn,
+        usageNote,
+        primaryRegion,
+        localVariants,
+      });
+    } else if (meaningVi || meaningEn || usageNote) {
+      cards.push({
+        key: mKey ? `master-${mKey}` : `word-${standardWord}`,
+        kind: 'cultural',
+        vocabularyId: masterId,
+        standardWord,
+        standardPronunciation,
+        standardAudioUrl: item.audioUrl || '',
+        meaningVi,
+        meaningEn,
+        usageNote,
+        primaryRegion: destinationRegion || 'NORTH',
+        localVariants: [],
+      });
+    }
+  }
+
+  // Fallback for regionalVariants whose masterId wasn't in `vocabulary`
+  for (const [mKey, allVariants] of variantsByMaster.entries()) {
+    if (handledMasterIds.has(mKey)) continue;
+    const first = allVariants[0];
+    const standardWord = (first?.masterWord || first?.word || '').trim();
+    const { primaryRegion, localVariants } = pickLocalVariants(standardWord, '', allVariants);
+    if (localVariants.length === 0) continue;
+    cards.push({
+      key: `master-${mKey}`,
+      kind: 'regional',
+      vocabularyId: Number(mKey),
+      standardWord,
+      standardPronunciation: '',
+      standardAudioUrl: '',
+      meaningVi: (first?.meaning || '').trim(),
+      meaningEn: (first?.meaningEn || '').trim(),
+      usageNote: '',
+      primaryRegion,
+      localVariants,
+    });
+  }
+
+  for (const bucket of orphanBuckets.values()) {
+    const { primaryRegion, localVariants } = pickLocalVariants(bucket.standardWord, '', bucket.allVariants);
+    if (localVariants.length === 0) continue;
     cards.push({
       key: bucket.key,
-      vocabularyId: bucket.vocabularyId,
-      standardWord,
-      standardPronunciation: bucket.standardPronunciation,
-      standardAudioUrl: bucket.standardAudioUrl,
+      kind: 'regional',
+      vocabularyId: null,
+      standardWord: bucket.standardWord,
+      standardPronunciation: '',
+      standardAudioUrl: '',
       meaningVi: bucket.meaningVi,
       meaningEn: bucket.meaningEn,
+      usageNote: '',
       primaryRegion,
       localVariants,
     });
