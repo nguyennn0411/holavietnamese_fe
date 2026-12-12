@@ -70,12 +70,18 @@ test('Scenario links trust ACTIVE records returned by the Backend',() => {
 });
 test('Explore opens vocabulary details in-place instead of navigating to the dictionary page', async () => {
   const source = await fs.readFile(new URL('../src/features/explore/components/DestinationExploreContent.jsx', import.meta.url), 'utf8');
+  // Regional words are shown by the comparison cards (feat(vocabulary): regional comparison cards).
+  const cards = await fs.readFile(new URL('../src/features/explore/regional/components/RegionalVocabularyComparisonCards.jsx', import.meta.url), 'utf8');
+  const card = await fs.readFile(new URL('../src/features/explore/regional/components/RegionalVocabularyComparisonCard.jsx', import.meta.url), 'utf8');
   assert.ok(source.includes('VocabularyEntryModal'));
   assert.ok(source.includes('setSelectedVocabularyId'));
-  assert.ok(source.includes('destination-vocabulary-link'));
+  assert.ok(source.includes('onOpenDetail={setSelectedVocabularyId}'));
   assert.ok(source.includes('regionalTotalPages'));
-  assert.ok(source.includes('alwaysVisible'));
-  assert.ok(!source.includes('Từ vựng hữu ích'));
-  assert.ok(!source.includes('Useful vocabulary'));
-  assert.ok(!source.includes('ROUTES.VOCABULARY_CATALOG_DETAIL'));
+  assert.ok(cards.includes('<Pagination'));
+  assert.ok(card.includes('onOpenDetail?.(group.vocabularyId)'));
+  for (const file of [source, cards, card]) {
+    assert.ok(!file.includes('Từ vựng hữu ích'));
+    assert.ok(!file.includes('Useful vocabulary'));
+    assert.ok(!file.includes('ROUTES.VOCABULARY_CATALOG_DETAIL'));
+  }
 });

@@ -61,7 +61,9 @@ client.defaults.adapter = async config => {
 const importService = async name => load((await fs.readFile(new URL(name === 'courseService' ? '../src/features/learning/course/api/courseService.js' : name === 'learningService' ? `../src/features/learning/api/${name}.js` : `../src/features/vocabulary/api/${name}.js`, import.meta.url), 'utf8'))
   .replace(/import axiosClient from [^;\n]+;?/, 'const axiosClient = globalThis.__vocabularyContract.client;')
   .replace(/import \{ (\w+) \} from ['"]@\/(?:models|features\/(?:vocabulary|learning)\/models)\/[^'"\n]+['"];?/g, (_, name) => `const { ${name} } = globalThis.__vocabularyContract;`)
-  .replace(/import \{ httpClient \} from [^;\n]+;?/, 'const httpClient = () => { throw new Error("UNEXPECTED_COOKIE_CLIENT"); };'));
+  .replace(/import \{ httpClient \} from [^;\n]+;?/, 'const httpClient = () => { throw new Error("UNEXPECTED_COOKIE_CLIENT"); };')
+  // saveWord looks up the Master entry through the catalog service: route it through the same mocked client.
+  .replace(/import \{ vocabularyCatalogService \} from [^;\n]+;?/, "const vocabularyCatalogService = { get: async id => { const r = await globalThis.__vocabularyContract.client.get(`/api/vocabulary/${id}`); return r?.result ?? r; } };"));
 const { vocabularyService } = await importService('vocabularyService');
 const { vocabularyCatalogService } = await importService('vocabularyCatalogService');
 const { vocabularyReviewService } = await importService('vocabularyReviewService');
@@ -139,10 +141,13 @@ test('Lesson save uses the same helper, keeps lessonId and sends no Master field
 test('A lesson word preserves its explicit Master link and lesson origin together', async () => {
   calls.length = 0;
   await vocabularyService.saveWord({ wordVi: 'tạm biệt', meaningEn: 'goodbye', masterVocabularyId: 1009, exampleVi: 'Tạm biệt!' }, 101);
-  assert.equal(calls[0].body.lessonId, 101);
-  assert.equal(calls[0].body.masterVocabularyId, 1009);
-  assert.equal(calls[0].body.word, 'tạm biệt');
-  assert.equal(calls[0].body.meaning, 'goodbye');
+  // The Master entry is read first (canonical word and meaning), then the word is saved.
+  assert.equal(calls[0].url, '/api/vocabulary/1009');
+  const saved = calls.find(call => call.method === 'post' && call.url === '/api/me/vocabulary');
+  assert.equal(saved.body.lessonId, 101);
+  assert.equal(saved.body.masterVocabularyId, 1009);
+  assert.equal(saved.body.word, 'tạm biệt');
+  assert.equal(saved.body.meaning, 'goodbye');
 });
 
 test('Catalog excerpts fit Notebook limits and lesson IDs never become Master IDs', async () => {

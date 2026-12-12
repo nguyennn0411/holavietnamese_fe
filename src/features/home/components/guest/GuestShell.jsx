@@ -251,9 +251,6 @@ export function GuestLandingHeader({ onOpenMenu }) {
           <Link to="/login" className="guest-landing-header__signin">
             {t('signIn')}
           </Link>
-          <Link to={ROUTES.TRIAL} className="guest-landing-header__cta">
-            {t('guestTryFree', { defaultValue: t('guestTryLesson') })}
-          </Link>
           <button
             type="button"
             className="secondary guest-landing-header__menu"

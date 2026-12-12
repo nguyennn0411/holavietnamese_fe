@@ -378,8 +378,18 @@ export function LearningPathPage() {
     if (recommendedPath.length) setPickingPath(true);
   };
 
+  // True when these courses are exactly the path already applied (re-applying changes nothing).
+  const isActivePathSelection = (courses) => {
+    const applied = new Set(activePath.map(courseIdOf));
+    return applied.size > 0 && courses.length === applied.size
+      && courses.every(course => applied.has(courseIdOf(course)));
+  };
+
   const applyChosenCourses = async (courses) => {
-    if (!courses.length) return;
+    if (!courses.length || isActivePathSelection(courses) || path.saving) {
+      setPickingPath(false);
+      return;
+    }
     setPickingPath(false);
     userSelectedCourseRef.current = null;
     autoSelectedCourseRef.current = null;
@@ -400,7 +410,7 @@ export function LearningPathPage() {
   };
 
   const applyInlineSelectedCourses = async () => {
-    if (!selectedRecommendedCourses.length) return;
+    if (!selectedRecommendedCourses.length || isActivePathSelection(selectedRecommendedCourses)) return;
     if (!await confirm({
       title: bilingualLabel(
         `Áp dụng lộ trình (${selectedRecommendedCourses.length} khóa học)?`,
@@ -788,14 +798,18 @@ export function LearningPathPage() {
                 <button
                   type="button"
                   className="learning-path-apply-selected-btn"
-                  disabled={path.saving || selectedRecommendedCourses.length === 0}
+                  disabled={path.saving || selectedRecommendedCourses.length === 0 || isActivePathSelection(selectedRecommendedCourses)}
                   onClick={applyInlineSelectedCourses}
                 >
                   <Compass size={15} />
-                  <BilingualText
-                    vi={`Áp dụng lộ trình đã chọn (${selectedRecommendedCourses.length} khóa học)`}
-                    en={`Apply selected path (${selectedRecommendedCourses.length} ${selectedRecommendedCourses.length === 1 ? 'course' : 'courses'})`}
-                  />
+                  {isActivePathSelection(selectedRecommendedCourses) ? (
+                    <BilingualText vi="Đã áp dụng lộ trình này" en="Path already applied" />
+                  ) : (
+                    <BilingualText
+                      vi={`Áp dụng lộ trình đã chọn (${selectedRecommendedCourses.length} khóa học)`}
+                      en={`Apply selected path (${selectedRecommendedCourses.length} ${selectedRecommendedCourses.length === 1 ? 'course' : 'courses'})`}
+                    />
+                  )}
                   <ArrowRight size={14} />
                 </button>
               </div>
@@ -919,6 +933,7 @@ export function LearningPathPage() {
           courseIdOf={courseIdOf}
           titleOf={titleOf}
           initialSelectedIds={activePath.map(courseIdOf)}
+          appliedIds={activePath.map(courseIdOf)}
           saving={path.saving}
           onConfirm={applyChosenCourses}
           onClose={() => setPickingPath(false)}

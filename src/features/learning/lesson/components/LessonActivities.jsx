@@ -1420,11 +1420,11 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
                     />
                   </div>
                 ) : (
-                  <div className="w-24 h-24 mx-auto rounded-2xl bg-gradient-to-br from-[#FFF7E8] via-[#FFF2D6] to-[#FFE8BD] border border-[#E8E5DF] flex flex-col items-center justify-center shadow-inner mb-3">
-                    <span className="font-serif text-3xl font-black text-[#EA580C]">
+                  <div className="w-fit min-w-[8.5rem] h-28 mx-auto px-5 rounded-2xl bg-gradient-to-br from-[#FFF7E8] via-[#FFF2D6] to-[#FFE8BD] border border-[#E8E5DF] flex flex-col items-center justify-center gap-1 shadow-inner mb-3">
+                    <span className="font-serif text-4xl leading-none font-black text-[#EA580C]">
                       {wordVi?.charAt(0)?.toUpperCase() || 'A'}
                     </span>
-                    <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mt-0.5">
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wide whitespace-nowrap">
                       <BilingualText vi={currentTone.nameVi} en={currentTone.nameEn} />
                     </span>
                   </div>
