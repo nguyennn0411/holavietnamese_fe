@@ -626,27 +626,39 @@ button.user-menu__logout:active {
 .learner-app__footer .site-footer{margin-top:clamp(48px,6vh,80px)!important}
 @keyframes learner-flame{50%{transform:translateY(-2px) scale(1.08)}}
 
+/* Hide mobile-only "More" button on desktop (> 820px) so desktop sidebar stays identical */
+.learner-sidebar__more-btn {
+  display: none;
+}
+
 @media(max-width:1100px){.learner-topbar__welcome em{display:none}.learner-topbar__stats>a{padding-inline:8px}.learner-topbar{grid-template-columns:1fr auto auto;gap:10px}}
 @media(max-width:820px){
-  .layout-shell.learner-app{display:flex!important;flex-direction:column!important;padding-bottom:72px}
-  .learner-sidebar{grid-column:auto!important;position:fixed!important;inset:auto 0 0 0!important;top:auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:68px!important;padding:7px 8px max(7px,env(safe-area-inset-bottom))!important;border:0!important;border-top:1px solid #E8E5DF!important;box-shadow:0 -10px 32px rgba(88,28,23,.08)!important}
+  .layout-shell.learner-app{display:flex!important;flex-direction:column!important;min-height:100dvh;padding-bottom:calc(68px + env(safe-area-inset-bottom, 0px))}
+  .learner-sidebar{grid-column:auto!important;position:fixed!important;inset:auto 0 0 0!important;top:auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:auto!important;min-height:calc(64px + env(safe-area-inset-bottom, 0px))!important;padding:6px 6px max(6px, env(safe-area-inset-bottom, 0px))!important;border:0!important;border-top:1px solid #E8E5DF!important;background:rgba(255,252,247,.98)!important;box-shadow:0 -8px 24px rgba(88,28,23,.08)!important;z-index:700!important}
   .learner-sidebar__brand,.learner-sidebar__tip,.learner-sidebar__link:not(.is-mobile-primary),.sidebar-toggle-btn,button.sidebar-toggle-btn{display:none!important}
-  .learner-sidebar__nav{height:100%;padding:0;display:grid;grid-template-columns:repeat(5,1fr);overflow:visible}
-  .learner-sidebar__link{min-height:52px;padding:3px;display:flex;flex-direction:column;justify-content:center;gap:1px;text-align:center;font-size:8px}
-  .learner-sidebar__link>span,.learner-sidebar__link .sidebar-link__icon{width:27px;height:26px}
-  .learner-sidebar__link svg{width:17px}
-  .learner-sidebar__link:hover{transform:none}
-  .learner-topbar{min-height:60px;padding:8px 12px;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .learner-sidebar__more-btn{display:flex!important;border:1.5px solid transparent!important;background:transparent!important;box-shadow:none!important;cursor:pointer;font-family:inherit;width:100%}
+  .learner-sidebar__nav{height:auto;padding:0;display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:2px;overflow:visible}
+  .learner-sidebar__link{min-height:50px;min-width:44px;padding:4px 2px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-size:10.5px;line-height:1.15;border-radius:12px;-webkit-tap-highlight-color:transparent;box-shadow:none!important;transform:none!important}
+  .learner-sidebar__link .sidebar-link__label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .learner-sidebar__link.active .sidebar-link__label,.learner-sidebar__link.is-active .sidebar-link__label{font-weight:750}
+  .learner-sidebar__link>span,.learner-sidebar__link .sidebar-link__icon{width:26px;height:26px;flex-shrink:0}
+  .learner-sidebar__link svg{width:18px;height:18px}
+  .learner-sidebar__link:hover{transform:none!important;background:transparent!important;border-color:transparent!important;color:#594841}
+  .learner-sidebar__link.active,.learner-sidebar__link.is-active,.learner-sidebar__link.active:hover,.learner-sidebar__link.is-active:hover{color:#EA580C!important;background:#FFF7ED!important;border:1.5px solid #FED7AA!important}
+  .learner-sidebar__link:active{background:#FFF7ED!important;color:#EA580C!important}
+  .learner-topbar{min-height:60px;padding:max(8px, env(safe-area-inset-top, 0px)) 12px 8px;grid-template-columns:minmax(0,1fr) auto;gap:8px}
   .learner-topbar__welcome{min-width:0;overflow:hidden}
-  .learner-topbar__welcome>strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .learner-topbar__welcome>strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .learner-topbar__welcome em,.learner-topbar__stats{display:none}
   .learner-topbar__actions{gap:4px;flex-shrink:0}
-  .learner-app__main{padding:12px 14px 42px!important}
-  .learner-app__footer{padding-bottom:76px!important}
+  .learner-app__main{padding:12px 14px 40px!important}
+  .learner-app__footer{padding-bottom:calc(74px + env(safe-area-inset-bottom, 0px))!important}
   .learner-topbar .user-menu__name,.learner-topbar .user-menu__chevron{display:none}
+  /* Keep floating "Replay Nghé guide" banner above bottom nav & below modals/bottom sheet */
+  .nghe-guide-replay-container{bottom:calc(78px + env(safe-area-inset-bottom, 0px))!important;right:12px!important;max-width:calc(100vw - 24px)!important;z-index:60!important}
 }
 @media(max-width:440px){
-  .learner-topbar{padding:8px 10px;gap:6px}
+  .learner-topbar{padding:max(8px, env(safe-area-inset-top, 0px)) 10px 8px;gap:6px}
   .learner-topbar__welcome>span{display:none}
   .learner-language{display:none}
   .learner-topbar__actions{gap:4px}
@@ -657,6 +669,7 @@ button.user-menu__logout:active {
   .learner-topbar__ai-btn,button.learner-topbar__ai-btn{padding:0 8px!important;height:36px!important;min-height:36px!important}
   .learner-topbar__ai-btn span,button.learner-topbar__ai-btn span{display:none!important}
   .learner-app__main{padding-inline:10px!important;padding-top:10px!important}
+  .learner-sidebar__link{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.learner-sidebar,.learner-topbar,.learner-app__main{transition:none}.learner-topbar__stats .is-flame{animation:none}}
 
