@@ -49,7 +49,7 @@ export function RoleplayResultPage() {
 
     if (id) {
       const syncKey = `hola_rp_synced_${id}_${initial?.sessionId || 'default'}`;
-      if (!sessionStorage.getItem(syncKey)) {
+      if (resolvedScenarioId && !sessionStorage.getItem(syncKey)) {
         sessionStorage.setItem(syncKey, '1');
         aiRoleplayService.syncCompletion(resolvedScenarioId).catch(() => {});
       }
@@ -201,9 +201,13 @@ export function RoleplayResultPage() {
   };
 
   const handleRetry = () => {
-    const resolvedId = aiRoleplayService.resolveScenarioId(id);
+    const resolvedId = result?.scenarioId || aiRoleplayService.resolveScenarioId(id);
+    if (!resolvedId) {
+      navigate('/ai-scenarios');
+      return;
+    }
     aiRoleplayService.resetRoleplaySession(resolvedId);
-    navigate(`/ai-roleplay/${resolvedId}`);
+    navigate(`/ai-roleplay/${encodeURIComponent(resolvedId)}`);
   };
 
   if (!result) return <EmptyState title={bLabel("Chưa có kết quả phiên hội thoại", "No conversation session results")} description={bLabel("Hoàn thành một cuộc trò chuyện để xem đánh giá.", "Complete a conversation to view the evaluation.")}><Link className="button" to="/ai-scenarios"><BilingualText vi="Chọn kịch bản →" en="Choose scenario →" /></Link></EmptyState>;

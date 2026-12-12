@@ -993,31 +993,37 @@ const computeCompletedObjectivesFromMessages = (scenario, messages = [], extraCo
   return (scenario?.objectives || []).map(o => o.id).filter(objId => completed.includes(objId));
 };
 
+const scenarioDetailCache = new Map();
+
 const mergeScenarioItem = (item) => {
+  const cached = item?.id ? (scenarioDetailCache.get(String(item.id)) || {}) : {};
   const existing = SCENARIOS.find(s => s.id === item.id) || {};
-  const rawObjectives = Array.isArray(item.objectives) && item.objectives.length > 0 ? item.objectives : (existing.objectives || []);
-  const normalizedObjectives = rawObjectives.map((obj, idx) => (typeof obj === 'string' ? { id: `task-${idx + 1}`, label: obj, completed: false } : { id: obj?.id || `task-${idx + 1}`, label: obj?.label || String(obj || ''), completed: Boolean(obj?.completed) }));
-  const rawHints = Array.isArray(item.vocabularyHints) && item.vocabularyHints.length > 0 ? item.vocabularyHints : (existing.vocabularyHints || []);
+  const base = { ...existing, ...cached };
+  const rawObjectives = Array.isArray(item.objectives) && item.objectives.length > 0 ? item.objectives : (base.objectives || []);
+  const normalizedObjectives = rawObjectives.map((obj, idx) => (typeof obj === 'string' ? { id: `task-${idx + 1}`, label: obj, completed: false } : { id: obj?.id || `task-${idx + 1}`, label: obj?.label || String(obj || ''), labelVi: obj?.labelVi, labelEn: obj?.labelEn, completed: Boolean(obj?.completed) }));
+  const rawHints = Array.isArray(item.vocabularyHints) && item.vocabularyHints.length > 0 ? item.vocabularyHints : (base.vocabularyHints || []);
   const normalizedHints = rawHints.map(h => (typeof h === 'string' ? { word: h, meaning: '' } : { word: h?.word || '', meaning: h?.meaning || '' }));
-  const topicObj = SCENARIO_TOPICS.find(t => t.id === (item.topic || existing.topic));
-  const levelObj = SCENARIO_LEVELS.find(l => l.id === (item.level || existing.level));
+  const topicObj = SCENARIO_TOPICS.find(t => t.id === (item.topic || base.topic));
+  const levelObj = SCENARIO_LEVELS.find(l => l.id === (item.level || base.level));
+  const resolvedCover = item.coverImage || base.coverImage || item.thumbnail || base.thumbnail || '';
+  const resolvedThumb = item.thumbnail || base.thumbnail || item.coverImage || base.coverImage || '';
   return {
-    ...existing,
+    ...base,
     ...item,
-    title: item.title || existing.title || 'Kịch bản giao tiếp',
-    overview: item.overview || existing.overview || '',
-    destination: item.destination || existing.destination || 'Việt Nam',
-    difficulty: item.difficulty || existing.difficulty || 'Trung bình',
-    duration: item.duration || existing.duration || '5-10 phút',
-    thumbnail: item.thumbnail || existing.thumbnail || SCENARIOS[0].thumbnail,
-    coverImage: item.coverImage || existing.coverImage || item.thumbnail || existing.thumbnail || SCENARIOS[0].coverImage,
-    topicLabel: existing.topicLabel || (topicObj ? topicObj.label.replace(/^[^\s]+\s/, '') : (item.topicLabel || item.topic || '')),
-    levelLabel: existing.levelLabel || (levelObj ? levelObj.label.replace(' - ', ' • ') : (item.levelLabel || item.level || '')),
-    aiRole: item.aiRole?.name ? { ...(existing.aiRole || {}), ...item.aiRole } : (existing.aiRole || { name: 'Nhân vật AI', role: 'Người bản xứ', avatar: '🎭', tone: 'Thân thiện', initialGreeting: 'Xin chào bạn!' }),
-    learnerRole: item.learnerRole?.role ? { ...(existing.learnerRole || {}), ...item.learnerRole } : (existing.learnerRole || { role: 'Người học tiếng Việt', context: '' }),
+    title: item.title || item.titleVi || base.title || 'Kịch bản giao tiếp',
+    overview: item.overview || item.overviewVi || base.overview || '',
+    destination: item.destination || item.destinationVi || base.destination || 'Việt Nam',
+    difficulty: item.difficulty || item.difficultyVi || base.difficulty || 'Trung bình',
+    duration: item.duration || item.durationVi || base.duration || '5-10 phút',
+    thumbnail: resolvedThumb,
+    coverImage: resolvedCover,
+    topicLabel: item.topicLabel || base.topicLabel || (topicObj ? topicObj.label.replace(/^[^\s]+\s/, '') : (item.topic || '')),
+    levelLabel: item.levelLabel || base.levelLabel || (levelObj ? levelObj.label.replace(' - ', ' • ') : (item.level || '')),
+    aiRole: item.aiRole?.name ? { ...(base.aiRole || {}), ...item.aiRole } : (base.aiRole || { name: 'Nhân vật AI', role: 'Người bản xứ', avatar: '🎭', tone: 'Thân thiện', initialGreeting: 'Xin chào bạn!' }),
+    learnerRole: item.learnerRole?.role ? { ...(base.learnerRole || {}), ...item.learnerRole } : (base.learnerRole || { role: 'Người học tiếng Việt', context: '' }),
     objectives: normalizedObjectives,
     vocabularyHints: normalizedHints,
-    culturalTip: item.culturalTip || existing.culturalTip || '',
+    culturalTip: item.culturalTip || item.culturalTipVi || base.culturalTip || '',
   };
 };
 
@@ -1028,17 +1034,9 @@ if (typeof window !== 'undefined') {
       if (Array.isArray(list)) {
         const map = new Map();
         list.forEach(item => {
-          const existing = SCENARIOS.find(s => s.id === item.id) || {};
-          // merged via mergeScenarioItem
-          map.set(item.id, mergeScenarioItem(item));
-          void ({
-            ...existing,
-            ...item,
-            aiRole: item.aiRole || existing.aiRole,
-            learnerRole: item.learnerRole || existing.learnerRole,
-            objectives: item.objectives || existing.objectives || [],
-            vocabularyHints: item.vocabularyHints || existing.vocabularyHints || [],
-          });
+          if (!item?.id) return;
+          const merged = mergeScenarioItem(item);
+          map.set(item.id, merged);
         });
         dynamicScenarios = Array.from(map.values()).filter(s => s.status === 'ACTIVE');
       }
@@ -1080,26 +1078,67 @@ export const aiRoleplayService = {
   },
 
   resolveScenarioId(id) {
-    if (!id || typeof id !== 'string') return 'goi-mon-pho-ha-noi';
-    const direct = dynamicScenarios.find(s => s.id === id) || SCENARIOS.find(s => s.id === id);
+    if (!id || typeof id !== 'string') return '';
+    const trimmed = id.trim();
+    if (!trimmed) return '';
+    if (scenarioDetailCache.has(trimmed)) return trimmed;
+    const direct = dynamicScenarios.find(s => s.id === trimmed) || SCENARIOS.find(s => s.id === trimmed);
     if (direct) return direct.id;
-    if (id.startsWith('roleplay-')) {
-      const stripped = id.replace(/^roleplay-/, '');
+    // Keep compatibility with legacy roleplay-<scenarioId>-<hash> session identifiers only
+    if (trimmed.startsWith('roleplay-')) {
+      const stripped = trimmed.replace(/^roleplay-/, '');
       const candidate1 = stripped.replace(/-[a-f0-9]{8}$/i, '');
-      const match1 = dynamicScenarios.find(s => s.id === candidate1) || SCENARIOS.find(s => s.id === candidate1);
+      const match1 = scenarioDetailCache.get(candidate1) || dynamicScenarios.find(s => s.id === candidate1) || SCENARIOS.find(s => s.id === candidate1);
       if (match1) return match1.id;
       const candidate2 = stripped.replace(/-[^-]+$/, '');
-      const match2 = dynamicScenarios.find(s => s.id === candidate2) || SCENARIOS.find(s => s.id === candidate2);
+      const match2 = scenarioDetailCache.get(candidate2) || dynamicScenarios.find(s => s.id === candidate2) || SCENARIOS.find(s => s.id === candidate2);
       if (match2) return match2.id;
     }
-    const anyMatch = [...dynamicScenarios, ...SCENARIOS].find(s => id.includes(s.id));
-    if (anyMatch) return anyMatch.id;
-    return id;
+    return trimmed;
+  },
+
+  getScenarioExact(id) {
+    if (!id || typeof id !== 'string') return null;
+    const key = id.trim();
+    if (!key) return null;
+    if (scenarioDetailCache.has(key)) return scenarioDetailCache.get(key);
+    return dynamicScenarios.find(s => s.id === key) || SCENARIOS.find(s => s.id === key) || null;
   },
 
   getScenario(id) {
     const resolvedId = this.resolveScenarioId(id);
-    return dynamicScenarios.find(s => s.id === resolvedId) || SCENARIOS.find(s => s.id === resolvedId) || SCENARIOS.find(s => s.id === id) || SCENARIOS[0];
+    if (!resolvedId) return null;
+    return this.getScenarioExact(resolvedId);
+  },
+
+  async fetchScenarioDetail(id, options = {}) {
+    const trimmedId = typeof id === 'string' ? id.trim() : '';
+    if (!trimmedId) {
+      const err = new Error('Scenario ID is required');
+      err.status = 400;
+      throw err;
+    }
+    const res = await axiosClient.get(
+      `/api/ai/scenarios/${encodeURIComponent(trimmedId)}`,
+      options,
+    );
+    const data = res?.result ?? res;
+    if (!data || String(data.id) !== String(trimmedId)) {
+      const err = new Error('Scenario not found');
+      err.status = 404;
+      throw err;
+    }
+    const normalized = mergeScenarioItem(data);
+    scenarioDetailCache.set(String(normalized.id), normalized);
+    if (normalized.status === 'ACTIVE') {
+      const idx = dynamicScenarios.findIndex(s => s.id === normalized.id);
+      if (idx >= 0) {
+        dynamicScenarios = dynamicScenarios.map((item, i) => (i === idx ? normalized : item));
+      } else {
+        dynamicScenarios = [...dynamicScenarios, normalized];
+      }
+    }
+    return normalized;
   },
 
   async fetchScenarios() {
@@ -1113,17 +1152,8 @@ export const aiRoleplayService = {
       if (Array.isArray(list)) {
         const map = new Map();
         list.forEach(item => {
-          const existing = SCENARIOS.find(s => s.id === item.id) || {};
-          // merged via mergeScenarioItem
+          if (!item?.id) return;
           map.set(item.id, mergeScenarioItem(item));
-          void ({
-            ...existing,
-            ...item,
-            aiRole: item.aiRole || existing.aiRole,
-            learnerRole: item.learnerRole || existing.learnerRole,
-            objectives: item.objectives || existing.objectives || [],
-            vocabularyHints: item.vocabularyHints || existing.vocabularyHints || [],
-          });
         });
         dynamicScenarios = Array.from(map.values()).filter(s => s.status === 'ACTIVE');
       }
@@ -1140,43 +1170,56 @@ export const aiRoleplayService = {
       const stored = localStorage.getItem(getRoleplaySessionKey(resolvedId)) || (resolvedId !== scenarioId ? localStorage.getItem(getRoleplaySessionKey(scenarioId)) : null);
       if (stored) {
         const parsed = JSON.parse(stored);
-        const completed = completedObjectivesForSession(scenario, parsed);
-        const prevCompleted = parsed.completedTasks || [];
-        const totalObjectives = (scenario?.objectives || []).length;
-        const changed = completed.length !== prevCompleted.length
-          || completed.some((id, idx) => id !== prevCompleted[idx]);
-        if (changed || (parsed.completionReported && totalObjectives > 0 && completed.length < totalObjectives)) {
-          parsed.completedTasks = completed;
-          if (totalObjectives > 0 && completed.length < totalObjectives) {
-            parsed.completionReported = false;
+        const userTurns = (parsed.messages || []).filter(m => m?.sender === 'user').length;
+        const isCorruptedUntouchedGreeting = Boolean(
+          scenario &&
+          userTurns === 0 &&
+          parsed.messages?.length === 1 &&
+          parsed.messages[0]?.sender === 'ai' &&
+          (parsed.scenarioId !== resolvedId || (resolvedId !== 'goi-mon-pho-ha-noi' && parsed.scenarioTitle && scenario.title && parsed.scenarioTitle !== scenario.title)),
+        );
+        if (!isCorruptedUntouchedGreeting) {
+          const completed = completedObjectivesForSession(scenario, parsed);
+          const prevCompleted = parsed.completedTasks || [];
+          const totalObjectives = (scenario?.objectives || []).length;
+          const changed = completed.length !== prevCompleted.length
+            || completed.some((objId, idx) => objId !== prevCompleted[idx]);
+          if (changed || (parsed.completionReported && totalObjectives > 0 && completed.length < totalObjectives)) {
+            parsed.completedTasks = completed;
+            if (totalObjectives > 0 && completed.length < totalObjectives) {
+              parsed.completionReported = false;
+            }
+            this.saveRoleplaySession(resolvedId, parsed);
           }
-          this.saveRoleplaySession(resolvedId, parsed);
+          return parsed;
         }
-        return parsed;
       }
     } catch {
       // fallback
     }
 
+    const aiRole = scenario?.aiRole || { name: 'Nhân vật AI', avatar: '🎭', initialGreeting: 'Xin chào bạn!' };
+    const title = scenario?.title || resolvedId || 'Kịch bản giao tiếp';
+
     // Default new session
-    const defaultGreetingTranslation = scenario.id === 'goi-mon-pho-ha-noi'
+    const defaultGreetingTranslation = resolvedId === 'goi-mon-pho-ha-noi'
       ? 'Hello! Our stall has an empty table in the corner, please take a seat! Would you like rare, cooked, or brisket beef pho today?'
-      : (scenario.aiRole.initialGreetingTranslation || '');
-    const defaultGreetingExplanation = scenario.id === 'goi-mon-pho-ha-noi'
+      : (aiRole.initialGreetingTranslation || '');
+    const defaultGreetingExplanation = resolvedId === 'goi-mon-pho-ha-noi'
       ? 'Cô Mai chào đón niềm nở và hỏi bạn muốn ăn loại phở bò nào. Bạn có thể chọn loại phở mình thích và yêu cầu lượng hành/ớt.'
-      : (scenario.aiRole.initialGreetingExplanation || `${scenario.aiRole.name} mở đầu cuộc trò chuyện theo đúng ngữ cảnh "${scenario.title}".`);
+      : (aiRole.initialGreetingExplanation || `${aiRole.name} mở đầu cuộc trò chuyện theo đúng ngữ cảnh "${title}".`);
 
     const session = {
       scenarioId: resolvedId,
-      scenarioTitle: scenario.title,
+      scenarioTitle: title,
       startTime: new Date().toISOString(),
       messages: [
         {
           id: `rp-${Date.now()}-ai-0`,
           sender: 'ai',
-          name: scenario.aiRole.name,
-          avatar: scenario.aiRole.avatar,
-          text: scenario.aiRole.initialGreeting,
+          name: aiRole.name,
+          avatar: aiRole.avatar,
+          text: aiRole.initialGreeting || 'Xin chào bạn!',
           translation: defaultGreetingTranslation,
           explanation: defaultGreetingExplanation,
           timestamp: new Date().toISOString(),
@@ -1184,7 +1227,9 @@ export const aiRoleplayService = {
       ],
       completedTasks: [],
     };
-    this.saveRoleplaySession(scenarioId, session);
+    if (scenario) {
+      this.saveRoleplaySession(resolvedId, session);
+    }
     return session;
   },
 
@@ -1454,9 +1499,9 @@ export const aiRoleplayService = {
     const session = this.getRoleplaySession(resolvedId);
     const scenario = this.getScenario(resolvedId);
 
-    const userMessages = session.messages.filter(m => m.sender === 'user');
-    const taskCount = scenario.objectives.length;
-    const completedCount = Math.min(taskCount, (session.completedTasks || []).length);
+    const userMessages = (session?.messages || []).filter(m => m.sender === 'user');
+    const taskCount = (scenario?.objectives || []).length;
+    const completedCount = Math.min(taskCount, (session?.completedTasks || []).length);
     const objectiveRatio = taskCount > 0 ? completedCount / taskCount : 0;
     const allTexts = userMessages.map(m => String(m.text || '').trim()).filter(Boolean);
     const joinedNormalized = normalizeVi(allTexts.join(' '));
@@ -1465,7 +1510,7 @@ export const aiRoleplayService = {
     const avgWordsPerTurn = userMessages.length > 0 ? words.length / userMessages.length : 0;
 
     const fluencyScore = userMessages.length === 0 ? 0 : Math.min(98, Math.max(35, Math.min(35, userMessages.length * 8) + Math.min(30, Math.round(avgWordsPerTurn * 3)) + Math.round(objectiveRatio * 35)));
-    const hints = scenario.vocabularyHints || [];
+    const hints = scenario?.vocabularyHints || [];
     const matchedHints = hints.filter(h => normalizeVi(h.word).split(' ').filter(w => w.length >= 2 && !STOPWORDS.has(w)).some(hw => includesPhrase(joinedNormalized, hw))).length;
     const hintRatio = hints.length > 0 ? matchedHints / hints.length : objectiveRatio;
     const vocabScore = userMessages.length === 0 ? 0 : Math.min(98, Math.max(35, 30 + Math.round(hintRatio * 30) + Math.min(40, uniqueWords.size * 2)));
@@ -1476,12 +1521,13 @@ export const aiRoleplayService = {
     const usedPoliteCount = politeTokens.filter(tok => includesPhrase(joinedNormalized, tok)).length;
     const cultureScore = userMessages.length === 0 ? 0 : Math.min(99, Math.max(40, 42 + Math.min(35, usedPoliteCount * 7) + Math.round(objectiveRatio * 22)));
     const totalScore = Math.round((fluencyScore + vocabScore + grammarScore + cultureScore) / 4);
+    const scenarioTitle = scenario?.title || session?.scenarioTitle || resolvedId || 'Kịch bản Roleplay';
 
     const result = {
       sessionId: `session-${scenarioId}-${Date.now()}`,
-      scenarioId,
-      scenarioTitle: scenario.title,
-      level: scenario.levelLabel,
+      scenarioId: resolvedId || scenarioId,
+      scenarioTitle,
+      level: scenario?.levelLabel || '',
       completedDate: new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }),
       totalScore,
       rating: totalScore >= 90 ? 'Xuất sắc' : totalScore >= 80 ? 'Rất tốt' : totalScore >= 65 ? 'Khá tốt' : totalScore >= 50 ? 'Đạt yêu cầu' : 'Cần cố gắng thêm',
@@ -1493,8 +1539,8 @@ export const aiRoleplayService = {
       },
       completedTasksRatio: `${completedCount}/${taskCount}`,
       aiFeedback: userMessages.length === 0
-        ? `Bạn chưa gửi câu nào trong kịch bản "${scenario.title}".`
-        : `Trong kịch bản "${scenario.title}", bạn đã nói ${userMessages.length} lượt và hoàn thành ${completedCount}/${taskCount} mục tiêu.`,
+        ? `Bạn chưa gửi câu nào trong kịch bản "${scenarioTitle}".`
+        : `Trong kịch bản "${scenarioTitle}", bạn đã nói ${userMessages.length} lượt và hoàn thành ${completedCount}/${taskCount} mục tiêu.`,
       // Corrections only ever come from the backend review of the learner's real messages
       // (see reviewRoleplay). Never fill this with sample sentences.
       corrections: [],
@@ -1502,7 +1548,7 @@ export const aiRoleplayService = {
       practicedExpressions: hints
         .filter(h => normalizeVi(h.word).split(' ').filter(w => w.length >= 2 && !STOPWORDS.has(w)).some(hw => includesPhrase(joinedNormalized, hw)))
         .map(vh => ({ phrase: vh.word, meaning: vh.meaning })),
-      nextScenario: SCENARIOS.find(s => s.id !== scenarioId) || SCENARIOS[1],
+      nextScenario: dynamicScenarios.find(s => s.id !== resolvedId) || SCENARIOS.find(s => s.id !== resolvedId) || null,
     };
 
     return result;
