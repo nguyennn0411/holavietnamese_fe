@@ -25,23 +25,26 @@ export function RegionalVocabularyComparisonCard({
   const { i18n } = useTranslation();
   const isVi = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('vi');
 
+  const isCulturalOnly = group.kind === 'cultural' || (group.localVariants || []).length === 0;
   const primaryRegionMeta = regionLabelFor(group.primaryRegion);
   const meaningText = isVi
     ? (group.meaningVi || group.meaningEn || '')
     : (group.meaningEn || group.meaningVi || '');
 
-  const primaryVariant = group.localVariants[0] || null;
+  const primaryVariant = (group.localVariants || [])[0] || null;
   const rawNote = primaryVariant
     ? (isVi
         ? (primaryVariant.usageNote || primaryVariant.usageNoteEn || '')
         : (primaryVariant.usageNoteEn || primaryVariant.usageNote || ''))
-    : '';
+    : (group.usageNote || '');
   const usageNoteText = rawNote && rawNote.trim().toLowerCase() !== meaningText.trim().toLowerCase()
     ? rawNote.trim()
     : '';
 
-  const localWordsSummary = group.localVariants.map((v) => v.word).filter(Boolean).join(', ');
-  const regionalNote = localWordsSummary ? `${primaryRegionMeta.vi}: ${localWordsSummary}` : '';
+  const localWordsSummary = (group.localVariants || []).map((v) => v.word).filter(Boolean).join(', ');
+  const regionalNote = localWordsSummary
+    ? `${primaryRegionMeta.vi}: ${localWordsSummary}`
+    : (group.usageNote || '');
 
   const saveEntryPayload = {
     id: group.vocabularyId ?? `reg-${group.key}`,
@@ -73,7 +76,11 @@ export function RegionalVocabularyComparisonCard({
       {/* Row 1: Header badge + Bookmark */}
       <header className="regional-vocabulary-card__header">
         <span className="regional-vocabulary-card__badge">
-          <BilingualText vi="Từ vựng vùng miền" en="Regional vocabulary" />
+          {isCulturalOnly ? (
+            <BilingualText vi="Văn hóa địa phương" en="Local culture" />
+          ) : (
+            <BilingualText vi="Từ vựng vùng miền" en="Regional vocabulary" />
+          )}
         </span>
         <div className="regional-vocabulary-card__bookmark">
           <SaveVocabularyButton
@@ -87,11 +94,11 @@ export function RegionalVocabularyComparisonCard({
         </div>
       </header>
 
-      {/* Row 2: Two clean columns on white surface (Standard <-> Local) */}
-      <div className="regional-vocabulary-card__comparison">
-        <div className="regional-vocabulary-card__side regional-vocabulary-card__standard">
-          <span className="regional-vocabulary-card__region-label">
-            <BilingualText vi="Phổ thông" en="Standard" />
+      {/* Row 2: Two-column comparison for regional variants OR single-term header for local culture */}
+      {isCulturalOnly ? (
+        <div className="regional-vocabulary-card__single">
+          <span className="regional-vocabulary-card__region-label regional-vocabulary-card__region-label--local">
+            <BilingualText vi={primaryRegionMeta.vi} en={primaryRegionMeta.en} />
           </span>
           {group.vocabularyId != null ? (
             <button
@@ -111,29 +118,54 @@ export function RegionalVocabularyComparisonCard({
             <span className="regional-vocabulary-card__ipa">{group.standardPronunciation}</span>
           )}
         </div>
+      ) : (
+        <div className="regional-vocabulary-card__comparison">
+          <div className="regional-vocabulary-card__side regional-vocabulary-card__standard">
+            <span className="regional-vocabulary-card__region-label">
+              <BilingualText vi="Phổ thông" en="Standard" />
+            </span>
+            {group.vocabularyId != null ? (
+              <button
+                type="button"
+                className="regional-vocabulary-card__word-btn vocab-action-btn"
+                lang="vi"
+                onClick={() => onOpenDetail?.(group.vocabularyId)}
+              >
+                {group.standardWord}
+              </button>
+            ) : (
+              <h3 className="regional-vocabulary-card__word-text" lang="vi">
+                {group.standardWord}
+              </h3>
+            )}
+            {group.standardPronunciation && (
+              <span className="regional-vocabulary-card__ipa">{group.standardPronunciation}</span>
+            )}
+          </div>
 
-        <span className="regional-vocabulary-card__arrow" aria-hidden="true">
-          <ArrowLeftRight size={15} />
-        </span>
-
-        <div className="regional-vocabulary-card__side regional-vocabulary-card__local">
-          <span className="regional-vocabulary-card__region-label regional-vocabulary-card__region-label--local">
-            <BilingualText vi={primaryRegionMeta.vi} en={primaryRegionMeta.en} />
+          <span className="regional-vocabulary-card__arrow" aria-hidden="true">
+            <ArrowLeftRight size={15} />
           </span>
-          <div className="regional-vocabulary-card__local-list">
-            {group.localVariants.map((variant) => (
-              <div key={variant.id ?? variant.word} className="regional-vocabulary-card__local-item">
-                <span className="regional-vocabulary-card__local-word" lang="vi">
-                  {variant.word}
-                </span>
-                {variant.pronunciation && (
-                  <span className="regional-vocabulary-card__ipa">{variant.pronunciation}</span>
-                )}
-              </div>
-            ))}
+
+          <div className="regional-vocabulary-card__side regional-vocabulary-card__local">
+            <span className="regional-vocabulary-card__region-label regional-vocabulary-card__region-label--local">
+              <BilingualText vi={primaryRegionMeta.vi} en={primaryRegionMeta.en} />
+            </span>
+            <div className="regional-vocabulary-card__local-list">
+              {group.localVariants.map((variant) => (
+                <div key={variant.id ?? variant.word} className="regional-vocabulary-card__local-item">
+                  <span className="regional-vocabulary-card__local-word" lang="vi">
+                    {variant.word}
+                  </span>
+                  {variant.pronunciation && (
+                    <span className="regional-vocabulary-card__ipa">{variant.pronunciation}</span>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Row 3: Meaning & concise usage note */}
       {(meaningText || usageNoteText) && (
