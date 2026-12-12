@@ -4,12 +4,14 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Clock, Eye, FileSpreadsheet, FileText, Globe, MapPin, MessageSquare, Pencil, Plus, Search, Send, ShieldCheck, Trash2, X } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Clock, Eye, FileSpreadsheet, FileText, Globe, MapPin, MessageSquare, Pencil, Plus, Search, Send, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CultureArticleWorkbookPanel } from '@/features/culture/management/CultureArticleWorkbookPanel';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { destinationExploreService } from '@/features/explore/api/destinationExploreService';
+import { courseLinkService } from '@/features/learning/api/courseLinkService';
+import { RelatedCoursesManager } from '@/features/learning/management/components/RelatedCoursesManager';
 
 const tabClass = (active) => `!min-h-0 !min-w-0 h-9 px-3.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer !border-0 ${
   active ? '!bg-[#EA580C] !text-white shadow-sm' : '!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-white/60'
@@ -74,6 +76,8 @@ export function CultureManagementEditPage() {
   const [articleOptions, setArticleOptions] = useState([]);
   const [comparisonSearch, setComparisonSearch] = useState('');
   const [linkedDestinations, setLinkedDestinations] = useState([]);
+  const [linkedCourses, setLinkedCourses] = useState([]);
+  const [inferredCourses, setInferredCourses] = useState([]);
 
   useEffect(() => {
     let mounted = true;
@@ -126,6 +130,20 @@ export function CultureManagementEditPage() {
             })),
         );
       });
+      courseLinkService.getCultureCourses(id)
+        .then((links) => {
+          if (!mounted || !links) return;
+          setLinkedCourses(links.directCourses || []);
+          setInferredCourses(links.inferredCourses || []);
+        })
+        .catch(() => {
+          if (!mounted) return;
+          setLinkedCourses([]);
+          setInferredCourses([]);
+        });
+    } else {
+      setLinkedCourses([]);
+      setInferredCourses([]);
     }
 
     return () => {
@@ -275,6 +293,14 @@ export function CultureManagementEditPage() {
     try {
       const saved = await backOfficeCultureAiService.saveArticle(payload);
       const savedId = saved?.id || formData.id || (!isNew ? id : '');
+      if (savedId) {
+        await courseLinkService.saveCultureCourses(
+          savedId,
+          linkedCourses
+            .map((c) => Number(c.courseId ?? c.id))
+            .filter((cid) => Number.isInteger(cid) && cid > 0),
+        );
+      }
       if (submitForReview) {
         await backOfficeCultureAiService.submitArticleReview(savedId);
       }
@@ -1117,6 +1143,25 @@ export function CultureManagementEditPage() {
             </div>
           </div>
           </fieldset>
+          <RelatedCoursesManager
+            selectedCourses={linkedCourses}
+            inferredCourses={inferredCourses}
+            onChange={setLinkedCourses}
+            editable={canEdit && !isSubmitting}
+            disabled={isSubmitting}
+            titleVi="Khóa học liên quan (cấp Course)"
+            titleEn="Related courses (Course level)"
+            subtitleVi="Chọn khóa học phù hợp với bài văn hóa này. Danh sách khóa học liên kết được lưu cùng khi bạn lưu bản nháp hoặc gửi duyệt."
+            subtitleEn="Select courses related to this culture article. Course links are saved when you save Draft or Submit for Review."
+            readOnlyNote={bilingualLabel(
+              isAdmin
+                ? 'Admin xem danh sách khóa học liên kết ở chế độ chỉ đọc để tách biệt biên soạn và kiểm duyệt.'
+                : 'Chỉ bài viết Bản nháp (DRAFT) hoặc Cần chỉnh sửa (REJECTED) mới được cập nhật khóa học liên kết.',
+              isAdmin
+                ? 'Admins view course links read-only to separate authoring from review.'
+                : 'Only Draft or Needs Revision culture articles can edit linked courses.',
+            )}
+          />
         </form>
       ) : (
         /* Live Preview Mode */
@@ -1150,6 +1195,20 @@ export function CultureManagementEditPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {!isNew && (
+            <div style={{ marginTop: '36px' }}>
+              <RelatedCoursesManager
+                selectedCourses={linkedCourses}
+                inferredCourses={inferredCourses}
+                editable={false}
+                titleVi="Khóa học liên quan"
+                titleEn="Related courses"
+                subtitleVi="Các khóa học được liên kết trực tiếp hoặc có bài học gắn với bài viết văn hóa này."
+                subtitleEn="Courses directly linked to or teaching this culture article in lessons."
+              />
             </div>
           )}
         </div>

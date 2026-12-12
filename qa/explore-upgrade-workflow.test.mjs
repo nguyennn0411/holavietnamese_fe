@@ -56,7 +56,8 @@ test('Content Creator DestinationStudioEditor & DestinationContentEditor preserv
   assert.match(studioSource, /id:\s*'content'/);
   assert.match(studioSource, /id:\s*'links'/);
   assert.match(studioSource, /id:\s*'preview'/);
-  assert.match(studioSource, /serializeEditorState\(draft, linksState\)/);
+  // Landmarks joined the dirty-state check (feat(explore): destination management).
+  assert.match(studioSource, /serializeEditorState\(draft, linksState(, landmarks)?\)/);
   assert.match(studioSource, /linksStatus !== 'ready'/);
   assert.match(studioSource, /maxLength=\{500\}/);
   assert.match(studioSource, /previewLang/);

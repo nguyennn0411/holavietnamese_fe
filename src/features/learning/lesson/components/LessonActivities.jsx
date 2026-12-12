@@ -15,6 +15,7 @@ import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { Modal } from '@/shared/components/common/Modal';
 import { mediaSource } from '@/shared/components/common/mediaSource';
+import { distinctIllustrations } from '@/features/learning/lesson/utils/illustrations';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import alphabetData from '@/features/alphabet/alphabet.json';
 import { MessageCircle, BookOpen, FileText, CheckSquare, Award, Layers, LayoutGrid, Languages, Bookmark, CheckCircle2, ArrowLeft, ArrowRight, RotateCcw, Headphones, Check, Pause, Play, Lightbulb, AlertCircle, ZoomIn, X } from 'lucide-react';
@@ -670,9 +671,7 @@ function ActivityWorkspace({
  */
 function ActivityBody(props) {
   const content = activityContent(props.activity);
-  const illustrations = Array.isArray(content.illustrations)
-    ? content.illustrations.filter(image => image?.placement === 'inline' && image.imageUrl)
-    : [];
+  const illustrations = distinctIllustrations(content, 'inline');
   if (!illustrations.length) return <ActivityContent {...props} />;
 
   return <ActivityIllustrationLayout illustrations={illustrations}>
@@ -692,12 +691,13 @@ function ActivityIllustrationLayout({ illustrations, children }) {
     <div className="illustrated-activity-grid">
       <div className="illustrated-activity-content">{children}</div>
       <aside className="illustrated-activity-images" aria-label={bilingualLabel('Ảnh minh họa', 'Lesson illustrations')}>
-        {illustrations.map((image, index) => <figure key={`${image.imageUrl}-${index}`}>
-          <button type="button" className="illustrated-activity-zoom"
+        {illustrations.map((image, index) => <figure key={`${image.imageUrl || image.captionVi || index}-${index}`}>
+          <button type="button" className="illustrated-activity-zoom" disabled={!image.imageUrl}
             aria-label={bilingualLabel(`Phóng to: ${title(image)}`, `Enlarge: ${title(image)}`)}
             onClick={() => setSelected(image)}>
             <ContentImage src={image.imageUrl} alt={title(image)} />
           </button>
+          <figcaption><BilingualText vi={image.captionVi || image.captionEn} en={image.captionEn || image.captionVi} /></figcaption>
         </figure>)}
       </aside>
     </div>
@@ -721,9 +721,7 @@ function ActivityContent({
 }) {
   useTextLanguage();
   const content = activityContent(activity);
-  const textbookIllustrations = Array.isArray(content.illustrations)
-    ? content.illustrations.filter(image => image && image.placement !== 'inline')
-    : [];
+  const textbookIllustrations = distinctIllustrations(content, 'textbook');
 
   const type = activity.activityType;
 
@@ -1420,11 +1418,11 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
                     />
                   </div>
                 ) : (
-                  <div className="w-24 h-24 mx-auto rounded-2xl bg-gradient-to-br from-[#FFF7E8] via-[#FFF2D6] to-[#FFE8BD] border border-[#E8E5DF] flex flex-col items-center justify-center shadow-inner mb-3">
-                    <span className="font-serif text-3xl font-black text-[#EA580C]">
+                  <div className="w-fit min-w-[8.5rem] h-28 mx-auto px-5 rounded-2xl bg-gradient-to-br from-[#FFF7E8] via-[#FFF2D6] to-[#FFE8BD] border border-[#E8E5DF] flex flex-col items-center justify-center gap-1 shadow-inner mb-3">
+                    <span className="font-serif text-4xl leading-none font-black text-[#EA580C]">
                       {wordVi?.charAt(0)?.toUpperCase() || 'A'}
                     </span>
-                    <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mt-0.5">
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wide whitespace-nowrap">
                       <BilingualText vi={currentTone.nameVi} en={currentTone.nameEn} />
                     </span>
                   </div>

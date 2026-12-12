@@ -9,6 +9,7 @@ import { ContentImage } from '@/shared/components/common/ContentImage';
 import { EmptyState, Pagination, SpeakButton } from '@/shared/components/common/Ui';
 import { RichText } from '@/shared/components/common/RichText';
 import { cultureService } from '@/features/culture/api/cultureService';
+import { RelatedCourses } from '@/features/explore/components/RelatedCourses';
 import { SaveVocabularyButton } from '@/features/vocabulary/components/SaveVocabularyButton';
 import { vocabularyService, VOCABULARY_NOTEBOOK_CHANGED_EVENT } from '@/features/vocabulary/api/vocabularyService';
 import { aiTutorService } from '@/features/ai/api/aiTutorService';
@@ -427,6 +428,8 @@ export function CultureDetailPage() {
               </div>
             </section>
           )}
+
+          <RelatedCourses type="culture" id={article.id} compact />
 
           <section className="culture-ai-cta">
             <MessageCircle/>

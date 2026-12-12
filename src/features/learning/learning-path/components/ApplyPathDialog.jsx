@@ -14,6 +14,7 @@ export function ApplyPathDialog({
   courseIdOf,
   titleOf,
   initialSelectedIds,
+  appliedIds = [],
   saving = false,
   onConfirm,
   onClose,
@@ -51,6 +52,10 @@ export function ApplyPathDialog({
 
   const chosen = orderedCourses.filter((course) => selected.has(courseIdOf(course)));
   const allSelected = chosen.length === orderedCourses.length;
+  // Same courses as the path already applied: applying again would change nothing.
+  const applied = new Set(appliedIds);
+  const alreadyApplied = applied.size > 0 && chosen.length === applied.size
+    && chosen.every((course) => applied.has(courseIdOf(course)));
 
   const toggle = (id) => setSelected((current) => {
     const next = new Set(current);
@@ -124,13 +129,18 @@ export function ApplyPathDialog({
             data-confirm
             className="confirm-dialog__confirm is-warning"
             type="button"
-            disabled={!chosen.length || saving}
-            onClick={() => onConfirm(chosen)}
+            disabled={!chosen.length || saving || alreadyApplied}
+            title={alreadyApplied ? bilingualLabel('Bạn đang học đúng lộ trình này. Thay đổi lựa chọn để áp dụng lộ trình khác.', 'You are already on this path. Change the selection to apply a different one.') : undefined}
+            onClick={() => { if (!alreadyApplied) onConfirm(chosen); }}
           >
-            <BilingualText
-              vi={allSelected ? 'Áp dụng toàn bộ lộ trình' : `Áp dụng ${chosen.length} khóa học`}
-              en={allSelected ? 'Apply full path' : `Apply ${chosen.length} ${chosen.length === 1 ? 'course' : 'courses'}`}
-            />
+            {alreadyApplied ? (
+              <BilingualText vi="Đã áp dụng lộ trình này" en="Path already applied" />
+            ) : (
+              <BilingualText
+                vi={allSelected ? 'Áp dụng toàn bộ lộ trình' : `Áp dụng ${chosen.length} khóa học`}
+                en={allSelected ? 'Apply full path' : `Apply ${chosen.length} ${chosen.length === 1 ? 'course' : 'courses'}`}
+              />
+            )}
           </button>
         </div>
       </section>
