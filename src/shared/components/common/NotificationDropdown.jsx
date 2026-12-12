@@ -154,7 +154,7 @@ export function NotificationDropdown() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="notification-dropdown absolute right-0 top-[calc(100%+10px)] z-[1050] flex w-[min(420px,calc(100vw-24px))] max-h-[min(620px,calc(100vh-100px))] flex-col overflow-hidden rounded-[24px] border border-[#E8E5DF] bg-white text-left shadow-[0_22px_60px_-10px_rgba(37,48,68,0.18),0_8px_22px_-6px_rgba(37,48,68,0.08)]"
+            className="notification-dropdown fixed left-3 right-3 top-[calc(var(--layout-topbar-height,64px)+6px)] sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+10px)] z-[1050] flex w-auto sm:w-[min(420px,calc(100vw-24px))] max-h-[calc(100dvh-var(--layout-topbar-height,64px)-96px)] sm:max-h-[min(620px,calc(100vh-100px))] flex-col overflow-hidden rounded-[20px] sm:rounded-[24px] border border-[#E8E5DF] bg-white text-left shadow-[0_22px_60px_-10px_rgba(37,48,68,0.18),0_8px_22px_-6px_rgba(37,48,68,0.08)]"
           >
             {/* Header */}
             <header className="flex flex-shrink-0 items-center justify-between border-b border-[#F0ECE4] bg-white px-5 py-4">
