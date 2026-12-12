@@ -1,4 +1,3 @@
-
 name: Deploy Frontend to VPS
 
 on:
@@ -18,7 +17,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     environment: production
 
     steps:
@@ -48,7 +47,22 @@ jobs:
         run: npm run build
 
       - name: Package Frontend
-        run: tar -czf dist.tar.gz -C dist .
+        run: |
+          set -euo pipefail
+
+          mkdir -p release
+
+          tar -czf release/dist.tar.gz -C dist .
+
+          cd release
+
+          gzip -t dist.tar.gz
+
+          sha256sum dist.tar.gz > SHA256SUMS
+
+          sha256sum -c SHA256SUMS
+
+          ls -lh
 
       - name: Deploy Frontend to VPS
         env:
@@ -69,19 +83,73 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           chmod 600 ~/.ssh/known_hosts
 
-          scp -i ~/.ssh/deploy_key \
-            -o StrictHostKeyChecking=yes \
-            -o IdentitiesOnly=yes \
-            -P "$VPS_PORT" \
-            dist.tar.gz \
-            "$VPS_USER@$VPS_HOST:/home/hola-deploy/releases/frontend/dist.tar.gz.next"
+          SSH_OPTIONS=(
+            -i "$HOME/.ssh/deploy_key"
+            -o StrictHostKeyChecking=yes
+            -o IdentitiesOnly=yes
+            -o BatchMode=yes
+            -o ConnectTimeout=30
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=4
+            -p "$VPS_PORT"
+          )
 
-          ssh -i ~/.ssh/deploy_key \
-            -o StrictHostKeyChecking=yes \
-            -o IdentitiesOnly=yes \
-            -p "$VPS_PORT" \
-            "$VPS_USER@$VPS_HOST" \
-            "mv /home/hola-deploy/releases/frontend/dist.tar.gz.next /home/hola-deploy/releases/frontend/dist.tar.gz && /usr/local/bin/hola-deploy-frontend"
+          REMOTE="$VPS_USER@$VPS_HOST"
+          RELEASE="/home/hola-deploy/releases/frontend"
+          INCOMING="$RELEASE/.incoming-${GITHUB_RUN_ID}"
+
+          ssh "${SSH_OPTIONS[@]}" "$REMOTE" \
+            "mkdir -p '$INCOMING'"
+
+          SUCCESS=false
+
+          for ATTEMPT in 1 2 3; do
+            echo "Upload attempt: $ATTEMPT"
+
+            if rsync -rt \
+              --partial \
+              --checksum \
+              --timeout=120 \
+              --chmod=F600 \
+              --info=progress2 \
+              -e "ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -p $VPS_PORT" \
+              release/ \
+              "$REMOTE:$INCOMING/"; then
+
+              SUCCESS=true
+              break
+            fi
+
+            if [ "$ATTEMPT" -lt 3 ]; then
+              sleep 15
+            fi
+          done
+
+          if [ "$SUCCESS" != true ]; then
+            echo "Frontend upload failed"
+            exit 1
+          fi
+
+          ssh "${SSH_OPTIONS[@]}" "$REMOTE" \
+            "set -e;
+             cd '$INCOMING';
+             sha256sum -c SHA256SUMS;
+             gzip -t dist.tar.gz;
+             mv dist.tar.gz '$RELEASE/dist.tar.gz';
+             mv SHA256SUMS '$RELEASE/SHA256SUMS';
+             /usr/local/bin/hola-deploy-frontend;
+             rmdir '$INCOMING'"
 
       - name: Verify website
-        run: curl --fail --silent --show-error https://holavietnamese.online/
+        run: |
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --retry-delay 5 \
+            --max-time 20 \
+            --output /tmp/deployed-index.html \
+            https://holavietnamese.online/
+
+          cmp dist/index.html /tmp/deployed-index.html
+
+          echo "Frontend website verification successful"
+
