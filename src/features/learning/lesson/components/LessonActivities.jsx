@@ -15,6 +15,7 @@ import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { Modal } from '@/shared/components/common/Modal';
 import { mediaSource } from '@/shared/components/common/mediaSource';
+import { distinctIllustrations } from '@/features/learning/lesson/utils/illustrations';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import alphabetData from '@/features/alphabet/alphabet.json';
 import { MessageCircle, BookOpen, FileText, CheckSquare, Award, Layers, LayoutGrid, Languages, Bookmark, CheckCircle2, ArrowLeft, ArrowRight, RotateCcw, Headphones, Check, Pause, Play, Lightbulb, AlertCircle, ZoomIn, X } from 'lucide-react';
@@ -670,9 +671,7 @@ function ActivityWorkspace({
  */
 function ActivityBody(props) {
   const content = activityContent(props.activity);
-  const illustrations = Array.isArray(content.illustrations)
-    ? content.illustrations.filter(image => image?.placement === 'inline' && image.imageUrl)
-    : [];
+  const illustrations = distinctIllustrations(content, 'inline');
   if (!illustrations.length) return <ActivityContent {...props} />;
 
   return <ActivityIllustrationLayout illustrations={illustrations}>
@@ -692,12 +691,13 @@ function ActivityIllustrationLayout({ illustrations, children }) {
     <div className="illustrated-activity-grid">
       <div className="illustrated-activity-content">{children}</div>
       <aside className="illustrated-activity-images" aria-label={bilingualLabel('Ảnh minh họa', 'Lesson illustrations')}>
-        {illustrations.map((image, index) => <figure key={`${image.imageUrl}-${index}`}>
-          <button type="button" className="illustrated-activity-zoom"
+        {illustrations.map((image, index) => <figure key={`${image.imageUrl || image.captionVi || index}-${index}`}>
+          <button type="button" className="illustrated-activity-zoom" disabled={!image.imageUrl}
             aria-label={bilingualLabel(`Phóng to: ${title(image)}`, `Enlarge: ${title(image)}`)}
             onClick={() => setSelected(image)}>
             <ContentImage src={image.imageUrl} alt={title(image)} />
           </button>
+          <figcaption><BilingualText vi={image.captionVi || image.captionEn} en={image.captionEn || image.captionVi} /></figcaption>
         </figure>)}
       </aside>
     </div>
@@ -721,9 +721,7 @@ function ActivityContent({
 }) {
   useTextLanguage();
   const content = activityContent(activity);
-  const textbookIllustrations = Array.isArray(content.illustrations)
-    ? content.illustrations.filter(image => image && image.placement !== 'inline')
-    : [];
+  const textbookIllustrations = distinctIllustrations(content, 'textbook');
 
   const type = activity.activityType;
 

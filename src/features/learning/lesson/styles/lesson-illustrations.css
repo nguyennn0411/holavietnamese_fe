@@ -82,6 +82,17 @@
   border-radius: inherit;
 }
 
+.illustrated-activity-zoom:disabled {
+  cursor: default;
+}
+
+.illustrated-activity-images figcaption {
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
 .illustrated-activity-modal {
   width: min(1080px, calc(100vw - 32px));
 }
