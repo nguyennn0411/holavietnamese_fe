@@ -64,6 +64,7 @@ test('Learner detail pages use course-level RelatedCourses without duplicates', 
   const related = await read('src/features/explore/components/RelatedCourses.jsx');
   const legacyWrapper = await read('src/features/explore/components/RelatedLessons.jsx');
   const destinationPage = await read('src/features/explore/pages/ExplorePages.jsx');
+  const destinationContent = await read('src/features/explore/components/DestinationExploreContent.jsx');
   const culturePage = await read('src/features/culture/pages/culture/CultureDetailPage.jsx');
   const vocabPage = await read('src/features/vocabulary/pages/VocabularyDetailPage.jsx');
 
@@ -74,7 +75,8 @@ test('Learner detail pages use course-level RelatedCourses without duplicates', 
   assert.match(related, /Related courses/);
   assert.match(legacyWrapper, /RelatedCourses/);
 
-  assert.match(destinationPage, /<RelatedCourses type="destinations" id=\{destination\.id\} \/>/);
+  assert.match(destinationPage, /<DestinationExploreContent/);
+  assert.match(destinationContent, /<RelatedCourses type="destinations" id=\{destinationId\} \/>/);
   assert.match(culturePage, /<RelatedCourses type="culture" id=\{article\.id\} compact \/>/);
   assert.match(vocabPage, /<RelatedCourses type="vocabulary" id=\{entry\.id\} \/>/);
 });
