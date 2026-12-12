@@ -86,3 +86,573 @@
     max-height: calc(100dvh - 24px) !important;
   }
 }
+
+/* ==========================================================================
+   Destination Detail – Regional Vocabulary Comparison Cards
+   Unified with Vocabulary Catalog & Vocabulary Notebook (dictionary-entry)
+   ========================================================================== */
+.destination-regional-vocabulary {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.destination-regional-vocabulary__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.destination-regional-vocabulary__heading {
+  min-width: 0;
+}
+
+.destination-regional-vocabulary__heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.destination-regional-vocabulary__heading p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.destination-regional-vocabulary__compare-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #EA580C;
+  text-decoration: none;
+  white-space: nowrap;
+  padding-top: 2px;
+}
+
+.destination-regional-vocabulary__compare-link:hover,
+.destination-regional-vocabulary__compare-link:focus-visible {
+  color: #EA580C;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.destination-regional-vocabulary__tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FFFDF8;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.destination-regional-vocabulary__tip svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #EA580C;
+}
+
+.destination-regional-vocabulary__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.destination-regional-vocabulary__retry-btn.vocab-action-btn,
+.destination-regional-vocabulary__retry-btn.vocab-action-btn:hover,
+.destination-regional-vocabulary__retry-btn.vocab-action-btn:active {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+
+.destination-regional-vocabulary__grid-wrap {
+  container-type: inline-size;
+  container-name: regional-vocab-grid;
+  width: 100%;
+  min-width: 0;
+}
+
+.regional-vocabulary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+@container regional-vocab-grid (min-width: 520px) {
+  .regional-vocabulary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container regional-vocab-grid (min-width: 760px) {
+  .regional-vocabulary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container regional-vocab-grid (min-width: 1000px) {
+  .regional-vocabulary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container regional-vocab-grid (min-width: 1240px) {
+  .regional-vocabulary-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@supports not (container-type: inline-size) {
+  @media (min-width: 640px) {
+    .regional-vocabulary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .regional-vocabulary-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1280px) {
+    .regional-vocabulary-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1500px) {
+    .regional-vocabulary-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+}
+
+/* Card shell unified with .dictionary-entry / .notebook-word-card (5-column density) */
+.regional-vocabulary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+
+.regional-vocabulary-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.regional-vocabulary-card__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--color-sage-soft);
+  color: var(--color-forest);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.regional-vocabulary-card__bookmark {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.destination-regional-vocabulary .vocab-action-btn,
+.destination-regional-vocabulary .vocab-action-btn:hover,
+.destination-regional-vocabulary .vocab-action-btn:active {
+  box-shadow: none;
+  transform: none;
+  transition: none;
+  animation: none;
+}
+
+.destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn,
+.destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn:hover,
+.destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn:active {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: #64748B;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+
+.destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn.is-saved,
+.destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn.is-saved:hover,
+.destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn.is-saved:active {
+  border-color: #FED7AA;
+  background: #FFFDF9;
+  color: #EA580C;
+}
+
+.destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn:focus-visible {
+  outline: 2px solid rgba(234, 88, 12, 0.45);
+  outline-offset: 2px;
+}
+
+/* Row 2: Two clean columns on the same white surface (no nested orange card) */
+.regional-vocabulary-card__comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.regional-vocabulary-card__side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.regional-vocabulary-card__region-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-muted);
+}
+
+.regional-vocabulary-card__region-label--local {
+  color: #C2410C;
+}
+
+.regional-vocabulary-card__word-btn.vocab-action-btn,
+.regional-vocabulary-card__word-btn.vocab-action-btn:hover,
+.regional-vocabulary-card__word-btn.vocab-action-btn:active {
+  display: inline;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+  font-family: var(--font-editorial);
+  font-size: clamp(18px, 1.2vw, 20px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.regional-vocabulary-card__word-btn.vocab-action-btn:focus-visible {
+  outline: 2px solid rgba(234, 88, 12, 0.45);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.regional-vocabulary-card__word-text {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(18px, 1.2vw, 20px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.regional-vocabulary-card__local-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.regional-vocabulary-card__local-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.regional-vocabulary-card__local-word {
+  font-family: var(--font-editorial);
+  font-size: clamp(18px, 1.2vw, 20px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: #EA580C;
+  overflow-wrap: anywhere;
+}
+
+.regional-vocabulary-card__ipa {
+  font-size: 11.5px;
+  color: var(--color-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.regional-vocabulary-card__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 19px;
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+/* Row 3: Meaning & concise usage note */
+.regional-vocabulary-card__meaning-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.regional-vocabulary-card__meaning {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.regional-vocabulary-card__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--color-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Row 4: Dedicated pronunciation row (matching .dictionary-audio) */
+.regional-vocabulary-card__audio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding-top: 2px;
+}
+
+.regional-vocabulary-card__audio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.regional-vocabulary-card__audio-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.destination-regional-vocabulary button.speak-button.regional-vocabulary-card__audio.vocab-action-btn,
+.destination-regional-vocabulary button.speak-button.regional-vocabulary-card__audio.vocab-action-btn:hover,
+.destination-regional-vocabulary button.speak-button.regional-vocabulary-card__audio.vocab-action-btn:active {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: #64748B;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.destination-regional-vocabulary button.speak-button.regional-vocabulary-card__audio.vocab-action-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.destination-regional-vocabulary button.speak-button.regional-vocabulary-card__audio.vocab-action-btn:focus-visible {
+  outline: 2px solid rgba(234, 88, 12, 0.45);
+  outline-offset: 2px;
+}
+
+.destination-regional-vocabulary button.speak-button.regional-vocabulary-card__audio.vocab-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Row 5: Footer with divider & text button */
+.regional-vocabulary-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.regional-vocabulary-card__detail-btn.vocab-action-btn,
+.regional-vocabulary-card__detail-btn.vocab-action-btn:hover,
+.regional-vocabulary-card__detail-btn.vocab-action-btn:active {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  width: auto;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+  font-size: 12px;
+  font-weight: 650;
+  color: #EA580C;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.regional-vocabulary-card__detail-btn.vocab-action-btn:focus-visible {
+  outline: 2px solid rgba(234, 88, 12, 0.45);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Loading skeleton matching comparison cards */
+.regional-vocabulary-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.regional-vocabulary-skeleton__top,
+.regional-vocabulary-skeleton__col,
+.regional-vocabulary-skeleton__footer {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #F5F2EB 25%, #FAF7F0 50%, #F5F2EB 75%);
+  background-size: 200% 100%;
+  animation: regional-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.regional-vocabulary-skeleton__top {
+  height: 18px;
+  width: 45%;
+}
+
+.regional-vocabulary-skeleton__body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.regional-vocabulary-skeleton__col {
+  height: 54px;
+}
+
+.regional-vocabulary-skeleton__footer {
+  height: 16px;
+  width: 75%;
+}
+
+@keyframes regional-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (max-width: 767px) {
+  .destination-regional-vocabulary {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn,
+  .destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn:hover,
+  .destination-regional-vocabulary .regional-vocabulary-card__bookmark button.vocabulary-save-icon.vocab-action-btn:active {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .vocab-section-pagination {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .regional-vocabulary-card__comparison {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .regional-vocabulary-card__arrow {
+    padding-top: 0;
+    justify-self: start;
+    transform: rotate(90deg);
+  }
+}
