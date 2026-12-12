@@ -447,6 +447,52 @@ function DestinationReviewConsole({ entry, mayReview, actionBusy, linksResource,
           </div>
         </section>
 
+        {/* Landmarks Read-only Review Card */}
+        <section className="dest-studio__card">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+            <h2 className="m-0"><BilingualText vi="Địa danh nổi bật" en="Notable Landmarks" /></h2>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FFF0DC] text-[#EA580C]">
+              {(entry.landmarks || []).length}
+            </span>
+          </div>
+          {(entry.landmarks || []).length > 0 ? (
+            <ul className="m-0 p-0 list-none space-y-3">
+              {[...(entry.landmarks || [])]
+                .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+                .map((lm, idx) => (
+                  <li key={lm.id ?? idx} className="flex flex-col sm:flex-row gap-3.5 p-3 rounded-xl border border-slate-200 bg-slate-50/50">
+                    <div className="w-[120px] h-[90px] rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+                      <ContentImage
+                        src={lm.imageUrl}
+                        alt={lm.nameVi || lm.nameEn}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 text-xs font-bold">
+                          #{lm.displayOrder ?? idx + 1}
+                        </span>
+                        <strong className="text-sm text-slate-900" lang="vi">{lm.nameVi || '—'}</strong>
+                        {lm.nameEn && <span className="text-xs text-slate-500" lang="en">· {lm.nameEn}</span>}
+                      </div>
+                      {lm.descriptionVi && (
+                        <p className="m-0 text-xs text-slate-700" lang="vi">{lm.descriptionVi}</p>
+                      )}
+                      {lm.descriptionEn && (
+                        <p className="m-0 text-xs text-slate-500" lang="en">{lm.descriptionEn}</p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="muted text-sm m-0">
+              <BilingualText vi="Chưa có địa danh nổi bật nào." en="No landmarks added yet." />
+            </p>
+          )}
+        </section>
+
         {/* Linked Content Review Card */}
         <section className="dest-studio__card">
           <h2><BilingualText vi="Kiểm tra nội dung liên kết" en="Linked Content Inspection" /></h2>

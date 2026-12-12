@@ -8,7 +8,6 @@ import { ContentImage } from '@/shared/components/common/ContentImage';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { DestinationRegion } from '@/features/explore/components/DestinationMetadata';
 import { DestinationExploreContent } from '@/features/explore/components/DestinationExploreContent';
-import { RelatedCourses } from '@/features/explore/components/RelatedCourses';
 import { VietnamDiscoveryMap } from '@/features/explore/components/VietnamDiscoveryMap';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { DESTINATION_REGIONS } from '@/features/explore/models/Destination';
@@ -59,7 +58,7 @@ export function ExploreVietnamPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#64748B] leading-relaxed max-w-3xl">
-            <BilingualText vi="Học ngôn ngữ. Gặp gỡ văn hóa. Cảm thấy gần gũi hơn mỗi ngày qua từng nẻo đường đất nước hình chữ S." en="Learn the language. Discover the culture. Feel closer to Vietnam with every destination." />
+            <BilingualText vi="Khám phá từng vùng đất, tìm hiểu văn hóa địa phương và luyện tiếng Việt qua những tình huống thực tế." en="Explore Vietnam’s destinations, discover local culture, and practice Vietnamese through real-life situations." />
           </p>
         </div>
       </div>
@@ -230,50 +229,96 @@ export function DestinationDetailPage() {
       {destination => {
         if (!destination || destination.status !== 'PUBLISHED') return missing;
         return (
-          <section className="destination-detail-page w-full max-w-full px-0 py-6 space-y-8">
+          <section className="destination-detail-page w-full max-w-full px-0 py-4 space-y-7">
+            {/* 1. Breadcrumb */}
             <Breadcrumb items={[{ label: <BilingualText vi="Khám phá Việt Nam" en="Explore Vietnam" />, to: backRoute }, { label: <BilingualText vi={destination.nameVi} en={destination.nameEn} /> }]} />
 
-            {/* Destination Hero Banner */}
-            <div className="destination-hero card rounded-3xl bg-white border border-[#E8E5DF] p-8 sm:p-12 shadow-sm overflow-hidden">
-              <div className="space-y-4">
-                <p className="eyebrow text-xs font-bold text-[#EA580C] uppercase tracking-wider">
-                  <DestinationRegion value={destination.region} />
-                </p>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#253044] tracking-tight">
-                  <BilingualText vi={destination.nameVi} en={destination.nameEn} />
-                </h1>
-                {(destination.shortDescriptionVi || destination.shortDescriptionEn) && (
-                  <p className="lead text-sm sm:text-base text-[#64748B] leading-relaxed" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                    <BilingualText vi={destination.shortDescriptionVi || destination.shortDescriptionEn} en={destination.shortDescriptionEn || destination.shortDescriptionVi} />
-                  </p>
-                )}
-              </div>
-              <div className="rounded-2xl overflow-hidden shadow-md mt-4 lg:mt-0">
+            {/* 2-5. Destination Hero (Landscape banner on top → Title + Region → Short description & Overview) */}
+            <header className="destination-editorial-hero rounded-2xl bg-white border border-[#E8E5DF] overflow-hidden shadow-2xs">
+              <div className="destination-editorial-hero__media">
                 <ContentImage
                   src={destination.imageUrl}
                   alt={isVi ? destination.nameVi : (destination.nameEn || destination.nameVi)}
-                  className="figma-art w-full h-full object-cover"
+                  className="w-full h-full object-cover"
                   loading="eager"
                 />
               </div>
-            </div>
-
-            {(destination.descriptionVi || destination.descriptionEn) && <section className="card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-xs space-y-4">
-              <h2><BilingualText vi="Khám phá điểm đến" en="Explore the destination" /></h2>
-              <div className="rich-text" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                <BilingualText vi={destination.descriptionVi || destination.descriptionEn} en={destination.descriptionEn || destination.descriptionVi} />
+              <div className="destination-editorial-hero__body">
+                <div className="destination-editorial-hero__title-row">
+                  <h1>
+                    <BilingualText vi={destination.nameVi} en={destination.nameEn} />
+                  </h1>
+                  <span className="destination-editorial-hero__region">
+                    <DestinationRegion value={destination.region} />
+                  </span>
+                </div>
+                {(destination.shortDescriptionVi || destination.shortDescriptionEn) && (
+                  <p className="destination-editorial-hero__lead">
+                    <BilingualText
+                      vi={destination.shortDescriptionVi || destination.shortDescriptionEn}
+                      en={destination.shortDescriptionEn || destination.shortDescriptionVi}
+                    />
+                  </p>
+                )}
+                {(destination.descriptionVi || destination.descriptionEn) && (
+                  <div className="destination-editorial-hero__overview">
+                    <BilingualText
+                      vi={destination.descriptionVi || destination.descriptionEn}
+                      en={destination.descriptionEn || destination.descriptionVi}
+                    />
+                  </div>
+                )}
               </div>
-            </section>}
+            </header>
 
-            <DestinationExploreContent key={destination.id} destinationId={destination.id} />
-            <RelatedCourses type="destinations" id={destination.id} />
-            <div className="actions pt-4">
+            {/* 6. Notable Landmarks */}
+            {Array.isArray(destination.landmarks) && destination.landmarks.length > 0 && (
+              <section className="destination-landmarks space-y-3.5">
+                <h2 className="destination-section-title">
+                  <BilingualText vi="Địa danh nổi bật" en="Notable landmarks" />
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[...destination.landmarks]
+                    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+                    .map((landmark, idx) => (
+                      <article
+                        key={landmark.id ?? landmark.slug ?? idx}
+                        className="destination-landmark-card rounded-2xl border border-[#E8E5DF] bg-white overflow-hidden flex flex-col"
+                      >
+                        <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                          <ContentImage
+                            src={landmark.imageUrl}
+                            alt={isVi ? (landmark.nameVi || landmark.nameEn) : (landmark.nameEn || landmark.nameVi)}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="p-3.5 space-y-1 flex-1">
+                          <h3 className="text-[15px] font-bold text-[#253044] m-0 leading-snug">
+                            <BilingualText vi={landmark.nameVi || landmark.nameEn} en={landmark.nameEn || landmark.nameVi} />
+                          </h3>
+                          {(landmark.descriptionVi || landmark.descriptionEn) && (
+                            <p className="text-[13px] text-[#64748B] m-0 leading-relaxed line-clamp-2">
+                              <BilingualText
+                                vi={landmark.descriptionVi || landmark.descriptionEn}
+                                en={landmark.descriptionEn || landmark.descriptionVi}
+                              />
+                            </p>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                </div>
+              </section>
+            )}
+
+            <DestinationExploreContent key={destination.id} destinationId={destination.id} destinationRegion={destination.region} />
+            <div className="actions pt-2">
               <Link
-                className="button secondary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] font-semibold text-xs shadow-xs transition-all"
+                className="button secondary inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#FFF7E8] text-[#253044] border border-[#E8E5DF] font-semibold text-xs transition-all"
                 to={backRoute}
               >
                 <ArrowLeft size={14} />
-                <BilingualText vi="Khám phá Việt Nam" en="← Explore Vietnam" />
+                <BilingualText vi="Khám phá Việt Nam" en="Explore Vietnam" />
               </Link>
             </div>
           </section>

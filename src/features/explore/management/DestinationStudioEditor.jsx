@@ -2,22 +2,29 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   BookOpen,
   CheckCircle2,
   Eye,
   FileText,
   Globe,
+  Landmark,
   Link2,
   MapPin,
   MessageSquare,
+  Pencil,
+  Plus,
   RotateCcw,
   Save,
   Send,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
+import { Modal } from '@/shared/components/common/Modal';
 import { Breadcrumb, Notice } from '@/shared/components/common/Ui';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
@@ -38,6 +45,7 @@ import { cultureService } from '@/features/culture/api/cultureService';
 const STUDIO_TABS = [
   { id: 'general', vi: 'Thông tin chung', en: 'General info', icon: MapPin },
   { id: 'content', vi: 'Nội dung giới thiệu', en: 'Introduction', icon: FileText },
+  { id: 'landmarks', vi: 'Địa danh nổi bật', en: 'Landmarks', icon: Landmark },
   { id: 'links', vi: 'Nội dung liên kết', en: 'Linked content', icon: Link2 },
   { id: 'preview', vi: 'Xem trước', en: 'Preview', icon: Eye },
 ];
@@ -80,9 +88,63 @@ function validateDestinationDraft(draft) {
   return errors;
 }
 
-const serializeEditorState = (draft, linksState) =>
+function validateHttpImageUrl(raw) {
+  const value = String(raw ?? '').trim();
+  if (!value) return null;
+  if (value.length > 2048) {
+    return { vi: 'URL ảnh tối đa 2048 ký tự.', en: 'Image URL max 2048 chars.' };
+  }
+  const lower = value.toLowerCase();
+  if (/^(javascript|data|file|blob):/.test(lower) || !/^https?:\/\//.test(lower)) {
+    return { vi: 'URL ảnh chỉ chấp nhận http:// hoặc https://.', en: 'Image URL must start with http:// or https://.' };
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { vi: 'URL ảnh chỉ chấp nhận http:// hoặc https://.', en: 'Image URL must use http:// or https://.' };
+    }
+  } catch {
+    return { vi: 'URL ảnh không hợp lệ.', en: 'Invalid image URL.' };
+  }
+  return null;
+}
+
+function normalizeLandmarks(items) {
+  if (!Array.isArray(items)) return [];
+  return [...items]
+    .map((item, idx) => ({
+      id: item?.id ?? null,
+      _clientKey: item?._clientKey || (item?.id != null ? `id-${item.id}` : `new-${idx}-${Date.now()}`),
+      slug: item?.slug || '',
+      nameVi: item?.nameVi || '',
+      nameEn: item?.nameEn || '',
+      descriptionVi: item?.descriptionVi || '',
+      descriptionEn: item?.descriptionEn || '',
+      imageUrl: item?.imageUrl || '',
+      imageAttribution: item?.imageAttribution || '',
+      displayOrder: Number.isFinite(Number(item?.displayOrder)) ? Number(item.displayOrder) : idx + 1,
+    }))
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+}
+
+function landmarksPayload(items) {
+  return (items || []).map((item, idx) => ({
+    id: item.id ?? null,
+    slug: item.slug?.trim() || undefined,
+    nameVi: String(item.nameVi ?? '').trim(),
+    nameEn: String(item.nameEn ?? '').trim(),
+    descriptionVi: String(item.descriptionVi ?? '').trim(),
+    descriptionEn: String(item.descriptionEn ?? '').trim(),
+    imageUrl: String(item.imageUrl ?? '').trim(),
+    imageAttribution: String(item.imageAttribution ?? '').trim() || undefined,
+    displayOrder: Number.isFinite(Number(item.displayOrder)) ? Number(item.displayOrder) : idx + 1,
+  }));
+}
+
+const serializeEditorState = (draft, linksState, landmarks = []) =>
   JSON.stringify({
     draft,
+    landmarks: landmarksPayload(landmarks),
     vocabularyIds: (linksState.words || []).map((w) => w.id),
     cultureIds: (linksState.cultures || []).map((c) => c.id),
     scenarioIds: (linksState.scenarios || []).map((s) => s.id),
@@ -100,6 +162,10 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
 
   const [activeTab, setActiveTab] = useState('general');
   const [draft, setDraft] = useState(() => destinationDraft(entry));
+  const [landmarks, setLandmarks] = useState(() => normalizeLandmarks(entry?.landmarks));
+  const [landmarkModal, setLandmarkModal] = useState(null); // { mode: 'add' | 'edit', index?: number, form: {...} }
+  const [landmarkFormErrors, setLandmarkFormErrors] = useState({});
+  const [landmarkImgState, setLandmarkImgState] = useState('idle'); // 'idle' | 'loading' | 'loaded' | 'error'
   const [linksState, setLinksState] = useState({
     words: [],
     cultures: [],
@@ -119,6 +185,7 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
 
   useEffect(() => {
     setDraft(destinationDraft(entry));
+    setLandmarks(normalizeLandmarks(entry?.landmarks));
   }, [entry?.id, entry?.updatedAt]);
 
   // Tai du lieu lien ket mot lan len state cha de chuyen tab khong bi mat du lieu.
@@ -143,7 +210,7 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
           courses: content?.courses || [],
         };
         setLinksState(nextLinks);
-        setBaseline(serializeEditorState(destinationDraft(entry), nextLinks));
+        setBaseline(serializeEditorState(destinationDraft(entry), nextLinks, normalizeLandmarks(entry?.landmarks)));
         setLinksStatus('ready');
       })
       .catch((err) => {
@@ -155,7 +222,7 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
     return () => controller.abort();
   }, [entry, linksReloadToken, label]);
 
-  const currentSerialized = useMemo(() => serializeEditorState(draft, linksState), [draft, linksState]);
+  const currentSerialized = useMemo(() => serializeEditorState(draft, linksState, landmarks), [draft, linksState, landmarks]);
   const isDirty = Boolean(baseline && currentSerialized !== baseline);
 
   useEffect(() => {
@@ -217,8 +284,15 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
           .filter((cid) => Number.isInteger(cid) && cid > 0),
       };
 
-      const saved = await destinationManagementService.updateManagement(entry.id, payload, exploreContent);
+      const saved = await destinationManagementService.updateManagement(
+        entry.id,
+        payload,
+        exploreContent,
+        landmarksPayload(landmarks),
+      );
       const savedEntry = saved?.destination || entry;
+      const refreshedLandmarks = normalizeLandmarks(saved?.landmarks ?? savedEntry?.landmarks ?? landmarks);
+      const mergedEntry = { ...savedEntry, landmarks: refreshedLandmarks };
       const refreshedLinks = {
         words: saved?.exploreContent?.vocabulary || linksState.words,
         cultures: linksState.cultures,
@@ -226,12 +300,13 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
         courses: saved?.exploreContent?.courses || linksState.courses,
       };
       setDraft(destinationDraft(savedEntry));
+      setLandmarks(refreshedLandmarks);
       setLinksState(refreshedLinks);
-      setBaseline(serializeEditorState(destinationDraft(savedEntry), refreshedLinks));
-      onEntryUpdated?.(savedEntry);
-      return savedEntry;
+      setBaseline(serializeEditorState(destinationDraft(savedEntry), refreshedLinks, refreshedLandmarks));
+      onEntryUpdated?.(mergedEntry);
+      return mergedEntry;
     },
-    [draft, linksState, linksStatus, entry, label, onEntryUpdated],
+    [draft, landmarks, linksState, linksStatus, entry, label, onEntryUpdated],
   );
 
   const handleSaveDraft = async () => {
@@ -245,11 +320,11 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
         toast.success(label('Đã lưu bản nháp và toàn bộ nội dung liên kết.', 'Draft and linked content saved.'));
       }
     } catch (err) {
-      setSaveError(
-        err?.status === 409
-          ? label('Slug đã tồn tại. Vui lòng nhập slug khác.', 'This slug already exists. Please use another slug.')
-          : err?.message || label('Không thể lưu điểm đến.', 'Failed to save destination.'),
-      );
+      const msg = err?.status === 409
+        ? label('Slug đã tồn tại. Vui lòng nhập slug khác.', 'This slug already exists. Please use another slug.')
+        : err?.message || label('Không thể lưu điểm đến.', 'Failed to save destination.');
+      setSaveError(msg);
+      toast.error(msg);
     } finally {
       submittingRef.current = false;
       setBusyAction('');
@@ -295,7 +370,9 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
       toast.success(label('Đã lưu thay đổi và gửi điểm đến đi kiểm duyệt.', 'Saved changes and submitted destination for review.'));
       onExitEdit?.(true);
     } catch (err) {
-      setSaveError(err?.message || label('Gửi duyệt thất bại.', 'Failed to submit for review.'));
+      const msg = err?.message || label('Gửi duyệt thất bại.', 'Failed to submit for review.');
+      setSaveError(msg);
+      toast.error(msg);
     } finally {
       submittingRef.current = false;
       setBusyAction('');
@@ -361,6 +438,124 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
       });
     return () => controller.abort();
   }, [activeTab, draft.region, previewWordIdsKey]);
+
+  const openAddLandmarkModal = () => {
+    const nextOrder = landmarks.length
+      ? Math.max(...landmarks.map((l) => Number(l.displayOrder) || 0)) + 1
+      : 1;
+    setLandmarkFormErrors({});
+    setLandmarkImgState('idle');
+    setLandmarkModal({
+      mode: 'add',
+      form: {
+        id: null,
+        _clientKey: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        slug: '',
+        nameVi: '',
+        nameEn: '',
+        descriptionVi: '',
+        descriptionEn: '',
+        imageUrl: '',
+        imageAttribution: '',
+        displayOrder: nextOrder,
+      },
+    });
+  };
+
+  const openEditLandmarkModal = (index) => {
+    const item = landmarks[index];
+    if (!item) return;
+    setLandmarkFormErrors({});
+    setLandmarkImgState(item.imageUrl?.trim() ? 'loading' : 'idle');
+    setLandmarkModal({
+      mode: 'edit',
+      index,
+      form: { ...item },
+    });
+  };
+
+  const updateLandmarkField = (field, value) => {
+    setLandmarkModal((prev) => (prev ? { ...prev, form: { ...prev.form, [field]: value } } : prev));
+    if (field === 'imageUrl') {
+      const trimmed = String(value ?? '').trim();
+      const urlErr = validateHttpImageUrl(trimmed);
+      setLandmarkImgState(!trimmed ? 'idle' : urlErr ? 'error' : 'loading');
+    }
+    setLandmarkFormErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const saveLandmarkModal = (event) => {
+    event.preventDefault();
+    if (!landmarkModal) return;
+    const { form, mode, index } = landmarkModal;
+    const errors = {};
+    if (!String(form.nameVi ?? '').trim()) {
+      errors.nameVi = { vi: 'Tên tiếng Việt không được để trống.', en: 'Vietnamese name is required.' };
+    }
+    if (!String(form.nameEn ?? '').trim()) {
+      errors.nameEn = { vi: 'Tên tiếng Anh không được để trống.', en: 'English name is required.' };
+    }
+    const urlError = validateHttpImageUrl(form.imageUrl);
+    if (urlError) {
+      errors.imageUrl = urlError;
+    }
+    if (Object.keys(errors).length > 0) {
+      setLandmarkFormErrors(errors);
+      return;
+    }
+
+    const normalizedItem = {
+      ...form,
+      nameVi: String(form.nameVi).trim(),
+      nameEn: String(form.nameEn).trim(),
+      descriptionVi: String(form.descriptionVi ?? '').trim(),
+      descriptionEn: String(form.descriptionEn ?? '').trim(),
+      imageUrl: String(form.imageUrl ?? '').trim(),
+      displayOrder: Number.isFinite(Number(form.displayOrder)) ? Number(form.displayOrder) : landmarks.length + 1,
+    };
+
+    setLandmarks((prev) => {
+      const next = mode === 'edit' && index != null
+        ? prev.map((item, idx) => (idx === index ? normalizedItem : item))
+        : [...prev, normalizedItem];
+      return [...next].sort((a, b) => a.displayOrder - b.displayOrder);
+    });
+    setLandmarkModal(null);
+    setLandmarkFormErrors({});
+  };
+
+  const moveLandmark = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= landmarks.length) return;
+    setLandmarks((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(target, 0, moved);
+      return copy.map((item, idx) => ({ ...item, displayOrder: idx + 1 }));
+    });
+  };
+
+  const removeLandmark = async (index) => {
+    const item = landmarks[index];
+    if (!item) return;
+    const ok = await confirm({
+      tone: 'danger',
+      title: label('Xóa địa danh nổi bật?', 'Remove landmark?'),
+      description: label(
+        `Bạn có chắc muốn xóa "${item.nameVi || item.nameEn}" khỏi danh sách địa danh nổi bật? Thay đổi sẽ có hiệu lực khi lưu bản nháp.`,
+        `Remove "${item.nameEn || item.nameVi}" from landmarks? Changes take effect when you save draft.`,
+      ),
+      confirmLabel: label('Xóa', 'Remove'),
+      cancelLabel: label('Hủy', 'Cancel'),
+    });
+    if (!ok) return;
+    setLandmarks((prev) => prev.filter((_, idx) => idx !== index).map((l, idx) => ({ ...l, displayOrder: idx + 1 })));
+  };
 
   const busy = Boolean(busyAction);
 
@@ -665,7 +860,118 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
         </div>
       )}
 
-      {/* Tab 3: Linked Content (4 focused sub-tabs) */}
+      {/* Tab 3: Landmarks */}
+      {activeTab === 'landmarks' && (
+        <section className="dest-studio__card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+            <div className="flex items-center gap-2.5">
+              <h2 className="m-0"><BilingualText vi="Địa danh nổi bật" en="Landmarks" /></h2>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FFF0DC] text-[#EA580C]">
+                {landmarks.length}
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={openAddLandmarkModal}
+              className="inline-flex items-center gap-1.5"
+            >
+              <Plus size={15} />
+              <BilingualText vi="Thêm địa danh" en="Add landmark" />
+            </button>
+          </div>
+
+          {landmarks.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center space-y-2">
+              <Landmark size={26} className="mx-auto text-slate-400" />
+              <p className="m-0 text-sm font-semibold text-slate-700">
+                <BilingualText vi="Chưa có địa danh nổi bật nào" en="No landmarks yet" />
+              </p>
+              <p className="m-0 text-xs text-slate-500">
+                <BilingualText
+                  vi="Thêm các địa điểm tiêu biểu kèm hình ảnh và mô tả song ngữ để hiển thị ở trang Khám phá."
+                  en="Add notable places with photos and bilingual descriptions to showcase on the Explore page."
+                />
+              </p>
+            </div>
+          ) : (
+            <ul className="m-0 p-0 list-none space-y-3">
+              {landmarks.map((item, idx) => (
+                <li
+                  key={item._clientKey || item.id || idx}
+                  className="flex flex-col sm:flex-row sm:items-center gap-4 p-3.5 rounded-xl border border-slate-200 bg-white"
+                >
+                  <div className="w-[120px] h-[90px] rounded-lg overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
+                    <ContentImage
+                      src={item.imageUrl}
+                      alt={item.nameVi || item.nameEn}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold">
+                        #{item.displayOrder}
+                      </span>
+                      <strong className="text-sm text-slate-900" lang="vi">{item.nameVi || '—'}</strong>
+                      {item.nameEn && (
+                        <span className="text-xs text-slate-500" lang="en">· {item.nameEn}</span>
+                      )}
+                    </div>
+                    {(item.descriptionVi || item.descriptionEn) && (
+                      <p className="m-0 text-xs text-slate-600 line-clamp-2">
+                        {label({ vi: item.descriptionVi || item.descriptionEn, en: item.descriptionEn || item.descriptionVi })}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      className="secondary !px-2 !py-1.5"
+                      disabled={busy || idx === 0}
+                      aria-label={label('Di chuyển lên', 'Move up')}
+                      title={label('Di chuyển lên', 'Move up')}
+                      onClick={() => moveLandmark(idx, -1)}
+                    >
+                      <ArrowUp size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary !px-2 !py-1.5"
+                      disabled={busy || idx === landmarks.length - 1}
+                      aria-label={label('Di chuyển xuống', 'Move down')}
+                      title={label('Di chuyển xuống', 'Move down')}
+                      onClick={() => moveLandmark(idx, 1)}
+                    >
+                      <ArrowDown size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary !px-2.5 !py-1.5 inline-flex items-center gap-1 text-xs"
+                      disabled={busy}
+                      onClick={() => openEditLandmarkModal(idx)}
+                    >
+                      <Pencil size={13} />
+                      <BilingualText vi="Sửa" en="Edit" />
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary !px-2.5 !py-1.5 inline-flex items-center gap-1 text-xs text-red-600"
+                      disabled={busy}
+                      onClick={() => removeLandmark(idx)}
+                    >
+                      <Trash2 size={13} />
+                      <BilingualText vi="Xóa" en="Remove" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* Tab 4: Linked Content (4 focused sub-tabs) */}
       {activeTab === 'links' && (
         <section className="dest-studio__card">
           {linksStatus === 'loading' ? (
@@ -772,6 +1078,37 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
                   {previewLang === 'vi'
                     ? (draft.descriptionVi || draft.descriptionEn)
                     : (draft.descriptionEn || draft.descriptionVi)}
+                </div>
+              </section>
+            )}
+
+            {landmarks.length > 0 && (
+              <section className="space-y-3">
+                <h3 className="text-lg font-bold text-[#253044] m-0">
+                  {previewLang === 'vi' ? `Địa danh nổi bật (${landmarks.length})` : `Notable landmarks (${landmarks.length})`}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {landmarks.map((lm, idx) => (
+                    <article key={lm._clientKey || lm.id || idx} className="rounded-2xl border border-[#E8E5DF] bg-white overflow-hidden">
+                      <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
+                        <ContentImage
+                          src={lm.imageUrl}
+                          alt={previewLang === 'vi' ? (lm.nameVi || lm.nameEn) : (lm.nameEn || lm.nameVi)}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="p-3.5 space-y-1">
+                        <strong className="text-sm font-bold text-[#253044] block">
+                          {previewLang === 'vi' ? (lm.nameVi || lm.nameEn) : (lm.nameEn || lm.nameVi)}
+                        </strong>
+                        {(lm.descriptionVi || lm.descriptionEn) && (
+                          <p className="m-0 text-xs text-[#64748B] line-clamp-3">
+                            {previewLang === 'vi' ? (lm.descriptionVi || lm.descriptionEn) : (lm.descriptionEn || lm.descriptionVi)}
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  ))}
                 </div>
               </section>
             )}
@@ -902,6 +1239,166 @@ export function DestinationStudioEditor({ entry, listPath, onExitEdit, onEntryUp
           </button>
         </div>
       </footer>
+      {landmarkModal && (
+        <Modal
+          title={landmarkModal.mode === 'edit'
+            ? label('Chỉnh sửa địa danh nổi bật', 'Edit landmark')
+            : label('Thêm địa danh nổi bật', 'Add landmark')}
+          onClose={() => setLandmarkModal(null)}
+          busy={busy}
+        >
+          <form className="space-y-4 mt-3" onSubmit={saveLandmarkModal}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="dest-studio__field">
+                <label htmlFor="lm-nameVi">
+                  <span><BilingualText vi="Tên tiếng Việt" en="Vietnamese name" /> <span className="dest-studio__required">*</span></span>
+                </label>
+                <input
+                  id="lm-nameVi"
+                  lang="vi"
+                  maxLength={150}
+                  className={`dest-studio__input${landmarkFormErrors.nameVi ? ' is-invalid' : ''}`}
+                  value={landmarkModal.form.nameVi}
+                  onChange={(e) => updateLandmarkField('nameVi', e.target.value)}
+                  placeholder="Ví dụ: Hồ Hoàn Kiếm"
+                />
+                {landmarkFormErrors.nameVi && (
+                  <p className="dest-studio__error"><BilingualText vi={landmarkFormErrors.nameVi.vi} en={landmarkFormErrors.nameVi.en} /></p>
+                )}
+              </div>
+
+              <div className="dest-studio__field">
+                <label htmlFor="lm-nameEn">
+                  <span><BilingualText vi="Tên tiếng Anh" en="English name" /> <span className="dest-studio__required">*</span></span>
+                </label>
+                <input
+                  id="lm-nameEn"
+                  lang="en"
+                  maxLength={150}
+                  className={`dest-studio__input${landmarkFormErrors.nameEn ? ' is-invalid' : ''}`}
+                  value={landmarkModal.form.nameEn}
+                  onChange={(e) => updateLandmarkField('nameEn', e.target.value)}
+                  placeholder="e.g. Hoan Kiem Lake"
+                />
+                {landmarkFormErrors.nameEn && (
+                  <p className="dest-studio__error"><BilingualText vi={landmarkFormErrors.nameEn.vi} en={landmarkFormErrors.nameEn.en} /></p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="dest-studio__field">
+                <label htmlFor="lm-descVi">
+                  <BilingualText vi="Mô tả ngắn tiếng Việt" en="Vietnamese description" />
+                </label>
+                <textarea
+                  id="lm-descVi"
+                  lang="vi"
+                  rows={3}
+                  maxLength={500}
+                  className="dest-studio__input"
+                  value={landmarkModal.form.descriptionVi}
+                  onChange={(e) => updateLandmarkField('descriptionVi', e.target.value)}
+                  placeholder="Mô tả ngắn gọn về địa danh..."
+                />
+              </div>
+
+              <div className="dest-studio__field">
+                <label htmlFor="lm-descEn">
+                  <BilingualText vi="Mô tả ngắn tiếng Anh" en="English description" />
+                </label>
+                <textarea
+                  id="lm-descEn"
+                  lang="en"
+                  rows={3}
+                  maxLength={500}
+                  className="dest-studio__input"
+                  value={landmarkModal.form.descriptionEn}
+                  onChange={(e) => updateLandmarkField('descriptionEn', e.target.value)}
+                  placeholder="Short description of the landmark..."
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="dest-studio__field sm:col-span-2">
+                <label htmlFor="lm-imageUrl">
+                  <BilingualText vi="Đường dẫn ảnh (URL)" en="Image URL" />
+                </label>
+                <input
+                  id="lm-imageUrl"
+                  type="url"
+                  maxLength={2048}
+                  className={`dest-studio__input${landmarkFormErrors.imageUrl ? ' is-invalid' : ''}`}
+                  value={landmarkModal.form.imageUrl}
+                  onChange={(e) => updateLandmarkField('imageUrl', e.target.value)}
+                  placeholder="https://..."
+                />
+                {landmarkFormErrors.imageUrl && (
+                  <p className="dest-studio__error"><BilingualText vi={landmarkFormErrors.imageUrl.vi} en={landmarkFormErrors.imageUrl.en} /></p>
+                )}
+              </div>
+
+              <div className="dest-studio__field">
+                <label htmlFor="lm-order">
+                  <BilingualText vi="Thứ tự hiển thị" en="Display order" />
+                </label>
+                <input
+                  id="lm-order"
+                  type="number"
+                  min={1}
+                  className="dest-studio__input"
+                  value={landmarkModal.form.displayOrder}
+                  onChange={(e) => updateLandmarkField('displayOrder', e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-slate-600 block">
+                <BilingualText vi="Xem trước ảnh" en="Image preview" />
+              </span>
+              <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 h-[170px] flex items-center justify-center">
+                {landmarkModal.form.imageUrl?.trim() && !validateHttpImageUrl(landmarkModal.form.imageUrl) ? (
+                  <>
+                    <ContentImage
+                      src={landmarkModal.form.imageUrl.trim()}
+                      alt={landmarkModal.form.nameVi || landmarkModal.form.nameEn || 'Landmark preview'}
+                      className="w-full h-full object-cover"
+                      loading="eager"
+                      onLoad={() => setLandmarkImgState('loaded')}
+                      onError={() => setLandmarkImgState('error')}
+                    />
+                    {landmarkImgState === 'loading' && (
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-900/70 text-white text-[11px]">
+                        <BilingualText vi="Đang tải ảnh…" en="Loading image…" />
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-xs text-slate-400">
+                    {landmarkModal.form.imageUrl?.trim()
+                      ? label('URL ảnh không hợp lệ (chỉ hỗ trợ http:// hoặc https://).', 'Invalid image URL (http:// or https:// only).')
+                      : label('Nhập URL ảnh để xem trước.', 'Enter an image URL to preview.')}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="actions justify-end pt-2" style={{ margin: 0 }}>
+              <button type="button" className="secondary" onClick={() => setLandmarkModal(null)}>
+                <BilingualText vi="Hủy" en="Cancel" />
+              </button>
+              <button type="submit">
+                <BilingualText
+                  vi={landmarkModal.mode === 'edit' ? 'Cập nhật địa danh' : 'Thêm địa danh'}
+                  en={landmarkModal.mode === 'edit' ? 'Update landmark' : 'Add landmark'}
+                />
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
       {confirmationDialog}
     </div>
   );

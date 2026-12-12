@@ -54,8 +54,11 @@ export const destinationManagementService = {
   async update(id, payload, options = {}) {
     return resultOf(await axiosClient.put(destinationManagementPath(`/${encodeURIComponent(id)}`), payload, options));
   },
-  async updateManagement(id, destination, exploreContent, options = {}) {
-    return resultOf(await axiosClient.put(destinationManagementPath(`/${encodeURIComponent(id)}/management`), { destination, exploreContent }, options));
+  async updateManagement(id, destination, exploreContent, landmarks, options = {}) {
+    const hasLandmarks = Array.isArray(landmarks);
+    const reqOptions = hasLandmarks ? options : (landmarks || {});
+    const body = hasLandmarks ? { destination, exploreContent, landmarks } : { destination, exploreContent };
+    return resultOf(await axiosClient.put(destinationManagementPath(`/${encodeURIComponent(id)}/management`), body, reqOptions));
   },
   async submitReview(id, options = {}) {
     return resultOf(await axiosClient.post(destinationManagementPath(`/${encodeURIComponent(id)}/submit-review`), null, options));

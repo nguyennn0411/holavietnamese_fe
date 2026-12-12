@@ -682,12 +682,7 @@ export const cultureService = {
   },
 
   async listArticles(filters = {}) {
-    try {
-      return await this.listArticlesFromApi(filters);
-    } catch (e) {
-      console.warn('Failed to fetch articles from API, using fallback:', e.message);
-    }
-    return this.listArticlesSync(filters);
+    return this.listArticlesFromApi(filters);
   },
 
   listArticlesSync({ search = '', category = 'all', destination = 'all', level = '', topic = '' } = {}) {
@@ -727,7 +722,7 @@ export const cultureService = {
     } catch (e) {
       console.warn('Failed to fetch featured articles from API, using fallback:', e.message);
     }
-    return CULTURE_ARTICLES.filter(a => a.isFeatured);
+    return [];
   },
 
   async getArticle(id) {
@@ -743,9 +738,10 @@ export const cultureService = {
           return data;
         }
       } catch (e) {
-        console.warn('Failed to fetch article from API, using fallback:', e.message);
+        if (e?.status === 404 || e?.response?.status === 404) return null;
+        throw e;
       }
-      return this.getArticleSync(id);
+      return null;
     })().finally(() => pendingArticleRequests.delete(id));
     pendingArticleRequests.set(id, request);
     return request;
@@ -766,14 +762,22 @@ export const cultureService = {
     } catch (e) {
       console.warn('Failed to fetch related articles from API, using fallback:', e.message);
     }
-    return this.getRelatedArticlesSync(id);
+    return [];
   },
 
   getRelatedArticlesSync(id) {
     const article = this.getArticleSync(id);
     if (!article) return [];
-    return CULTURE_ARTICLES.filter(
-      a => a.id !== id && (article.relatedArticles?.includes(a.id) || a.destination === article.destination || a.category === article.category)
-    ).slice(0, 3);
+    const candidates = CULTURE_ARTICLES.filter(a => a.id !== id && !['DRAFT', 'ARCHIVED'].includes(a.status));
+    const priority = new Map((article.relatedArticles || []).map((relatedId, index) => [relatedId, index]));
+    return candidates
+      .map(candidate => ({ candidate, rank: priority.has(candidate.id) ? priority.get(candidate.id)
+        : candidate.destination === article.destination ? 100
+          : candidate.category === article.category && candidate.region === article.region ? 200
+            : candidate.category === article.category ? 300 : Number.POSITIVE_INFINITY }))
+      .filter(item => Number.isFinite(item.rank))
+      .sort((left, right) => left.rank - right.rank)
+      .map(item => item.candidate)
+      .slice(0, 3);
   },
 };

@@ -56,6 +56,7 @@ export function CultureExplorePage() {
   const [articles, setArticles] = useState([]);
   const [featured, setFeatured] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [destinationOpen, setDestinationOpen] = useState(false);
   const destinationDropdownRef = useRef(null);
 
@@ -100,6 +101,7 @@ export function CultureExplorePage() {
   useEffect(() => {
     let mounted = true;
     setIsLoading(true);
+    setLoadError(false);
     const filters = {
         search,
         category: selectedCategory,
@@ -115,6 +117,8 @@ export function CultureExplorePage() {
       .catch((err) => {
         if (!mounted) return;
         console.warn('Error listing articles:', err);
+        setArticles([]);
+        setLoadError(true);
         setIsLoading(false);
       });
     return () => {
@@ -149,13 +153,13 @@ export function CultureExplorePage() {
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#253044] tracking-tight leading-tight">
-            <BilingualText>{"Khám phá văn hóa Việt Nam"}</BilingualText>
+            <BilingualText vi="Văn hóa Việt Nam" en="Vietnamese Culture" />
           </h1>
 
           <p className="text-base sm:text-lg text-[#64748B] leading-relaxed max-w-3xl">
             <BilingualText
-              vi="Ngôn ngữ trở nên gần gũi và sống động khi bạn thấu hiểu những câu chuyện phong tục, ẩm thực và nơi chốn phía sau."
-              en="Language becomes intimate and vivid when you understand the stories, customs, cuisine, and places behind it."
+              vi="Hiểu người Việt qua phong tục, ẩm thực, đời sống và những câu chuyện văn hóa từ khắp các vùng miền."
+              en="Understand Vietnamese people through traditions, cuisine, daily life, and cultural stories from across the country."
             />
           </p>
         </div>
@@ -522,7 +526,7 @@ export function CultureExplorePage() {
       </section>
 
       {/* Stories Grid */}
-      {isLoading ? (
+      {loadError ? <EmptyState title={<BilingualText vi="Không thể tải thư viện văn hóa" en="Unable to load the culture library" />} description={<BilingualText vi="Vui lòng tải lại trang để thử lại." en="Please reload the page to try again." />} /> : isLoading ? (
         <div className="flex items-center justify-center py-20 text-[#EA580C]">
           <Loader2 className="animate-spin w-8 h-8" />
         </div>

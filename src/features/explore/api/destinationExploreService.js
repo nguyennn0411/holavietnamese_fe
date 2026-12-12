@@ -8,8 +8,10 @@ const resultOf = response => {
 const path = id => managementApiPath(`/destinations/${encodeURIComponent(String(id))}/explore-content`);
 export const destinationExploreService = {
   async get(id, options = {}) {
-    const { page = 0, ...requestOptions } = options;
-    return resultOf(await axiosClient.get(`/api/destinations/${encodeURIComponent(String(id))}/content`, { ...requestOptions, params: { ...(requestOptions.params || {}), page } }));
+    const { page = 0, size, ...requestOptions } = options;
+    const params = { ...(requestOptions.params || {}), page };
+    if (size != null) params.size = size;
+    return resultOf(await axiosClient.get(`/api/destinations/${encodeURIComponent(String(id))}/content`, { ...requestOptions, params }));
   },
   async management(id, options = {}) { return resultOf(await axiosClient.get(path(id), options)); },
   async save(id, { vocabularyIds, cultureIds, scenarioIds, courseIds, lessonIds }) {

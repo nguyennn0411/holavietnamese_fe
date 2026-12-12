@@ -1,8 +1,10 @@
 import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { aiRoleplayService } from '@/features/ai/api/aiRoleplayService';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { ROUTES } from '@/constants/routes';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -21,7 +23,10 @@ import {
   Award,
   Lightbulb,
   MapPin,
-  Smile
+  Smile,
+  Loader2,
+  MessageCircle,
+  AlertTriangle
 } from 'lucide-react';
 
 export function RoleplaySessionPage() {
@@ -31,7 +36,17 @@ export function RoleplaySessionPage() {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { id } = useParams();
   const navigate = useNavigate();
-  const scenario = aiRoleplayService.getScenario(id);
+
+  const scenarioResource = useAsyncResource(
+    useCallback(
+      (signal) => aiRoleplayService.fetchScenarioDetail(id, { signal }),
+      [id],
+    ),
+  );
+  const scenario =
+    scenarioResource.data && String(scenarioResource.data.id) === String(id)
+      ? scenarioResource.data
+      : null;
 
   const [session, setSession] = useState(null);
   const [inputText, setInputText] = useState('');
@@ -48,14 +63,16 @@ export function RoleplaySessionPage() {
   const speechRecognitionRef = useRef(null);
 
   useEffect(() => {
-    if (id) {
-      const currentSession = aiRoleplayService.getRoleplaySession(id);
-      setSession(currentSession);
-      aiRoleplayService.initRoleplaySession(id).then(updated => {
-        if (updated) setSession(updated);
-      }).catch(() => {});
-    }
-  }, [id]);
+    setSession(null);
+    if (!id || !scenario || String(scenario.id) !== String(id)) return undefined;
+    let active = true;
+    const currentSession = aiRoleplayService.getRoleplaySession(scenario.id);
+    setSession(currentSession);
+    aiRoleplayService.initRoleplaySession(scenario.id).then(updated => {
+      if (active && updated) setSession(updated);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [id, scenario?.id]);
 
   // Khi learner hoàn thành 100% mục tiêu → tự báo hoàn thành lên backend
   // để Admin cập nhật "Lượt hoàn thành" (chỉ báo 1 lần mỗi phiên).
@@ -191,7 +208,71 @@ export function RoleplaySessionPage() {
     setShowExplanations(prev => ({ ...prev, [msgId]: !prev[msgId] }));
   };
 
-  if (!scenario) return null;
+  const isNotFound = Boolean(
+    scenarioResource.error &&
+    (scenarioResource.error.status === 404 ||
+      scenarioResource.error.response?.status === 404 ||
+      scenarioResource.error.status === 400 ||
+      /not found/i.test(String(scenarioResource.error.message || ''))),
+  );
+
+  if (scenarioResource.loading && !scenario) {
+    return (
+      <div className="w-full max-w-4xl mx-auto px-4 py-20 text-center space-y-3" aria-busy="true">
+        <Loader2 size={32} className="animate-spin text-[#FF7A00] mx-auto" />
+        <p className="text-sm font-semibold text-[#64748B]">
+          <BilingualText vi="Đang tải kịch bản luyện nói…" en="Loading roleplay scenario…" />
+        </p>
+      </div>
+    );
+  }
+
+  if (scenarioResource.error && !scenario && !isNotFound) {
+    return (
+      <div className="w-full max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
+        <AlertTriangle size={36} className="text-amber-500 mx-auto" />
+        <h2 className="text-xl font-black text-[#253044]">
+          <BilingualText vi="Không thể tải phiên luyện nói" en="Unable to load roleplay session" />
+        </h2>
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => scenarioResource.reload()}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#FF7A00] text-white text-xs font-bold shadow-md hover:bg-[#C2410C] transition-all cursor-pointer"
+          >
+            <RotateCcw size={14} />
+            <span><BilingualText vi="Thử lại" en="Retry" /></span>
+          </button>
+          <Link
+            to={ROUTES.AI_SCENARIOS}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl border border-[#E8E5DF] bg-white text-[#253044] text-xs font-bold hover:bg-[#FFF7E8] transition-all"
+          >
+            <span><BilingualText vi="Quay lại Danh sách kịch bản" en="Back to Scenario List" /></span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!scenario) {
+    return (
+      <div className="w-full max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
+        <MessageCircle size={36} className="text-amber-500 mx-auto" />
+        <h2 className="text-xl font-black text-[#253044]">
+          <BilingualText vi="Không tìm thấy kịch bản này" en="Scenario not found" />
+        </h2>
+        <p className="text-sm text-[#64748B]">
+          <BilingualText vi="Kịch bản này không tồn tại hoặc hiện không khả dụng." en="This scenario does not exist or is currently unavailable." />
+        </p>
+        <Link
+          to={ROUTES.AI_SCENARIOS}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#FF7A00] text-white text-xs font-bold shadow-md hover:bg-[#C2410C] transition-all"
+        >
+          <span><BilingualText vi="Quay lại Danh sách kịch bản" en="Back to Scenario List" /></span>
+        </Link>
+      </div>
+    );
+  }
 
   const suggestions = aiRoleplayService.getSuggestions(id, session?.messages?.length || 0, session?.completedTasks);
   const totalTasks = scenario.objectives?.length || 1;

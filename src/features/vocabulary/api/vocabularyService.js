@@ -1,7 +1,48 @@
 import { VocabularyEntry } from '@/features/vocabulary/models/VocabularyEntry'
 import axiosClient from '@/shared/api/axiosClient'
+import { vocabularyCatalogService } from '@/features/vocabulary/api/vocabularyCatalogService'
 
 export const VOCABULARY_NOTEBOOK_CHANGED_EVENT = 'hola:vocabulary-notebook-changed'
+
+const masterVocabularyCache = new Map()
+
+/**
+ * Match Backend VocabularyText.notebookMeaning(meaning) exactly:
+ * 1. translationEn (non-blank)
+ * 2. definitionVi (non-blank)
+ * 3. definitionEn (non-blank)
+ * Trimmed and capped at 1000 chars.
+ */
+export function notebookMeaningOf(meaning) {
+  if (!meaning) return ''
+  const raw =
+    (typeof meaning.translationEn === 'string' && meaning.translationEn.trim()) ||
+    (typeof meaning.definitionVi === 'string' && meaning.definitionVi.trim()) ||
+    (typeof meaning.definitionEn === 'string' && meaning.definitionEn.trim()) ||
+    ''
+  return raw.trim().slice(0, 1000)
+}
+
+async function resolveMasterVocabulary(masterVocabularyId, source) {
+  if (
+    source &&
+    typeof source.word === 'string' &&
+    source.word.trim() &&
+    Array.isArray(source.meanings) &&
+    source.meanings.some(m => notebookMeaningOf(m))
+  ) {
+    return source
+  }
+  const key = String(masterVocabularyId)
+  if (masterVocabularyCache.has(key)) {
+    return masterVocabularyCache.get(key)
+  }
+  const master = await vocabularyCatalogService.get(masterVocabularyId)
+  if (master?.id != null) {
+    masterVocabularyCache.set(key, master)
+  }
+  return master
+}
 
 // Phat su kien dong bo khi so tay thay doi de cac man hinh dang mo cap nhat kip thoi.
 function notifyNotebookChanged(detail) {
@@ -56,20 +97,51 @@ export const vocabularyService = {
     const response = await axiosClient.post('/api/ai/vocabulary/enrich', { word, context, lessonTitle })
     return response?.result ?? response
   },
-  saveWord(source, lessonId = null) {
+  async saveWord(source, lessonId = null) {
+    const rawMasterId =
+      source.masterVocabularyId ??
+      (lessonId == null && source.wordVi == null && Array.isArray(source.meanings) ? source.id : null)
+    const isMaster = rawMasterId != null && /^\d+$/.test(String(rawMasterId)) && Number(rawMasterId) > 0
+
+    if (isMaster) {
+      const masterVocabularyId = Number(rawMasterId)
+      const master = await resolveMasterVocabulary(masterVocabularyId, source)
+      const firstValidMeaning = (master?.meanings || []).find(m => notebookMeaningOf(m))
+      const canonicalWord = String(master?.word || '').trim()
+      const canonicalMeaning = notebookMeaningOf(firstValidMeaning)
+      if (!canonicalWord || !canonicalMeaning) {
+        const isVi = typeof localStorage !== 'undefined' && (localStorage.getItem('hola:ui-language') || 'en').startsWith('vi')
+        throw new Error(
+          isVi
+            ? 'Không thể lưu vì từ vựng chuẩn chưa có nghĩa hợp lệ.'
+            : 'Cannot save because the master vocabulary entry has no valid meaning.',
+        )
+      }
+      const exampleSentence = String(
+        source.exampleVi ?? firstValidMeaning?.examples?.[0]?.exampleVi ?? source.exampleSentence ?? '',
+      ).trim().slice(0, 2000)
+      const note = String(source.note || firstValidMeaning?.usageNote || '').trim().slice(0, 2000)
+      return vocabularyService.add({
+        lessonId,
+        masterVocabularyId,
+        word: canonicalWord,
+        meaning: canonicalMeaning,
+        pronunciation: master?.pronunciation ?? source.pronunciation ?? '',
+        exampleSentence,
+        note,
+      })
+    }
+
     const meaning = source.meanings?.[0]
-      const masterVocabularyId = source.masterVocabularyId ?? (lessonId == null && source.wordVi == null && Array.isArray(source.meanings) ? source.id : null)
-      const isMaster = masterVocabularyId != null
     const exampleSentence = source.exampleVi ?? meaning?.examples?.[0]?.exampleVi ?? source.exampleSentence ?? ''
     const note = meaning?.usageNote ?? source.note ?? ''
     return vocabularyService.add({
       lessonId,
-        ...(isMaster ? { masterVocabularyId } : {}),
       word: source.wordVi ?? source.word,
-      meaning: source.meaningEn ?? (meaning ? (meaning.translationEn || meaning.definitionVi || meaning.definitionEn || '').trim().slice(0, 1000) : source.meaning),
+      meaning: source.meaningEn ?? (meaning ? notebookMeaningOf(meaning) : source.meaning),
       pronunciation: source.pronunciation ?? '',
-      exampleSentence: isMaster ? exampleSentence.slice(0, 2000) : exampleSentence,
-      note: isMaster ? note.slice(0, 2000) : note,
+      exampleSentence,
+      note,
     })
   }
 }

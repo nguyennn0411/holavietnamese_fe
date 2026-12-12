@@ -4,12 +4,12 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { AlertCircle, CheckCircle2, Clock, Eye, FileSpreadsheet, FileText, Globe, Pencil, Send, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Clock, Eye, FileSpreadsheet, FileText, Globe, MapPin, MessageSquare, Pencil, Plus, Search, Send, ShieldCheck, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { CultureArticleWorkbookPanel } from '@/features/culture/management/CultureArticleWorkbookPanel';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
-import { courseLinkService } from '@/features/learning/api/courseLinkService';
-import { RelatedCoursesManager } from '@/features/learning/management/components/RelatedCoursesManager';
+import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
+import { destinationExploreService } from '@/features/explore/api/destinationExploreService';
 
 const tabClass = (active) => `!min-h-0 !min-w-0 h-9 px-3.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer !border-0 ${
   active ? '!bg-[#EA580C] !text-white shadow-sm' : '!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-white/60'
@@ -30,6 +30,7 @@ export function CultureManagementEditPage() {
   const [searchParams] = useSearchParams();
   const { isAdmin, isContentCreator, user } = useAuth();
   const cultureBasePath = isAdmin ? '/admin/culture' : '/content/culture';
+  const destinationBasePath = isAdmin ? '/admin/destinations' : '/content/destinations';
   const isNew = !id || id === 'new';
 
   const [categories, setCategories] = useState([]);
@@ -64,8 +65,15 @@ export function CultureManagementEditPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reviewNoteInput, setReviewNoteInput] = useState('');
   const [editReasonInput, setEditReasonInput] = useState('');
-  const [linkedCourses, setLinkedCourses] = useState([]);
-  const [inferredCourses, setInferredCourses] = useState([]);
+  const [primaryScenarioId, setPrimaryScenarioId] = useState('');
+  const [primaryScenarioObj, setPrimaryScenarioObj] = useState(null);
+  const [scenarioOptions, setScenarioOptions] = useState([]);
+  const [scenarioSearch, setScenarioSearch] = useState('');
+  const [pickingScenario, setPickingScenario] = useState(false);
+  const [culturalComparisons, setCulturalComparisons] = useState([]);
+  const [articleOptions, setArticleOptions] = useState([]);
+  const [comparisonSearch, setComparisonSearch] = useState('');
+  const [linkedDestinations, setLinkedDestinations] = useState([]);
 
   useEffect(() => {
     let mounted = true;
@@ -73,6 +81,20 @@ export function CultureManagementEditPage() {
     backOfficeCultureAiService.getCategories().then((res) => {
       if (mounted && Array.isArray(res)) setCategories(res);
     });
+
+    destinationExploreService.scenarios()
+      .then((res) => {
+        if (mounted && Array.isArray(res)) setScenarioOptions(res);
+      })
+      .catch(() => {
+        if (mounted) setScenarioOptions(backOfficeCultureAiService.getScenarios() || []);
+      });
+
+    backOfficeCultureAiService.getArticles()
+      .then((res) => {
+        if (mounted && Array.isArray(res)) setArticleOptions(res);
+      })
+      .catch(() => {});
 
     if (!isNew) {
       backOfficeCultureAiService.getArticle(id).then((existing) => {
@@ -82,22 +104,28 @@ export function CultureManagementEditPage() {
           category: existing.category || existing.categoryId || 'culinary',
           usefulPhrases: existing.usefulPhrases || [],
         });
+        setPrimaryScenarioId(existing.primaryScenario?.id || existing.primaryScenarioId || '');
+        setPrimaryScenarioObj(existing.primaryScenario || null);
+        setLinkedDestinations(Array.isArray(existing.linkedDestinations) ? existing.linkedDestinations : []);
+        const rawComparisons = Array.isArray(existing.culturalComparisons) ? existing.culturalComparisons : [];
+        setCulturalComparisons(
+          [...rawComparisons]
+            .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+            .map((c, idx) => ({
+              comparedArticleId: c.comparedArticleId || c.articleId,
+              titleVi: c.titleVi || c.title || '',
+              titleEn: c.titleEn || '',
+              coverImage: c.coverImage || '',
+              categoryNameVi: c.categoryNameVi || '',
+              categoryNameEn: c.categoryNameEn || '',
+              topicVi: c.topicVi || '',
+              topicEn: c.topicEn || '',
+              noteVi: c.noteVi || '',
+              noteEn: c.noteEn || '',
+              displayOrder: c.displayOrder ?? idx + 1,
+            })),
+        );
       });
-      courseLinkService
-        .getCultureCourses(id)
-        .then((links) => {
-          if (!mounted || !links) return;
-          setLinkedCourses(links.directCourses || []);
-          setInferredCourses(links.inferredCourses || []);
-        })
-        .catch(() => {
-          if (!mounted) return;
-          setLinkedCourses([]);
-          setInferredCourses([]);
-        });
-    } else {
-      setLinkedCourses([]);
-      setInferredCourses([]);
     }
 
     return () => {
@@ -149,6 +177,73 @@ export function CultureManagementEditPage() {
     }));
   };
 
+  const resolvedPrimaryScenario = primaryScenarioId
+    ? (scenarioOptions.find((s) => String(s.id) === String(primaryScenarioId)) || primaryScenarioObj || { id: primaryScenarioId })
+    : null;
+
+  const filteredScenarioOptions = scenarioOptions.filter((s) => {
+    const q = scenarioSearch.trim().toLowerCase();
+    if (!q) return true;
+    return [s.titleVi, s.titleEn, s.title, s.level, s.destination]
+      .filter(Boolean)
+      .some((v) => String(v).toLowerCase().includes(q));
+  }).slice(0, 12);
+
+  const currentArticleId = String(formData.id || (isNew ? '' : id) || '');
+  const addedComparisonIds = new Set(culturalComparisons.map((c) => String(c.comparedArticleId)));
+  const filteredComparisonCandidates = articleOptions.filter((a) => {
+    const aid = String(a.id || '');
+    if (!aid || aid === currentArticleId || addedComparisonIds.has(aid)) return false;
+    const q = comparisonSearch.trim().toLowerCase();
+    if (!q) return false;
+    return [a.titleVi, a.titleEn, a.title, a.destination, a.region]
+      .filter(Boolean)
+      .some((v) => String(v).toLowerCase().includes(q));
+  }).slice(0, 8);
+
+  const addComparisonArticle = (article) => {
+    if (!article?.id) return;
+    setCulturalComparisons((prev) => {
+      if (prev.some((c) => String(c.comparedArticleId) === String(article.id))) return prev;
+      return [
+        ...prev,
+        {
+          comparedArticleId: article.id,
+          titleVi: article.titleVi || article.title || '',
+          titleEn: article.titleEn || '',
+          coverImage: article.coverImage || '',
+          categoryNameVi: article.categoryNameVi || article.categoryName || '',
+          categoryNameEn: article.categoryNameEn || '',
+          topicVi: '',
+          topicEn: '',
+          noteVi: '',
+          noteEn: '',
+          displayOrder: prev.length + 1,
+        },
+      ];
+    });
+    setComparisonSearch('');
+  };
+
+  const updateComparisonField = (index, field, value) => {
+    setCulturalComparisons((prev) => prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item)));
+  };
+
+  const moveComparison = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= culturalComparisons.length) return;
+    setCulturalComparisons((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(target, 0, moved);
+      return copy.map((item, idx) => ({ ...item, displayOrder: idx + 1 }));
+    });
+  };
+
+  const removeComparison = (index) => {
+    setCulturalComparisons((prev) => prev.filter((_, idx) => idx !== index).map((item, idx) => ({ ...item, displayOrder: idx + 1 })));
+  };
+
   const handleSubmit = async (e, overrideStatus) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!formData.title?.trim()) {
@@ -165,18 +260,21 @@ export function CultureManagementEditPage() {
       status: formData.status === 'REJECTED' ? 'REJECTED' : 'DRAFT',
       id: isNew ? undefined : formData.id,
       usefulPhrases: formData.usefulPhrases.filter(p => p.word?.trim()),
+      primaryScenarioId: primaryScenarioId || null,
+      culturalComparisons: culturalComparisons.map((c, idx) => ({
+        comparedArticleId: c.comparedArticleId,
+        topicVi: String(c.topicVi ?? '').trim(),
+        topicEn: String(c.topicEn ?? '').trim(),
+        noteVi: String(c.noteVi ?? '').trim(),
+        noteEn: String(c.noteEn ?? '').trim(),
+        displayOrder: idx + 1,
+      })),
     };
 
     setIsSubmitting(true);
     try {
       const saved = await backOfficeCultureAiService.saveArticle(payload);
       const savedId = saved?.id || formData.id || (!isNew ? id : '');
-      if (savedId) {
-        await courseLinkService.saveCultureCourses(
-          savedId,
-          linkedCourses.map((c) => Number(c.courseId ?? c.id)).filter((cid) => Number.isInteger(cid) && cid > 0),
-        );
-      }
       if (submitForReview) {
         await backOfficeCultureAiService.submitArticleReview(savedId);
       }
@@ -581,6 +679,270 @@ export function CultureManagementEditPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Primary Speaking Scenario Picker */}
+              <div className="admin-card space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="m-0 text-base font-bold text-slate-900 flex items-center gap-2">
+                      <MessageSquare size={16} className="text-[#EA580C]" />
+                      <BilingualText vi="Kịch bản luyện nói tương ứng" en="Related speaking scenario" />
+                    </h3>
+                    <p className="m-0 mt-0.5 text-xs text-slate-500">
+                      <BilingualText
+                        vi="Gắn một kịch bản hội thoại AI phù hợp để học viên thực hành ngay sau khi đọc bài."
+                        en="Attach one matching AI roleplay scenario so learners can practice right after reading."
+                      />
+                    </p>
+                  </div>
+                  {canEdit && resolvedPrimaryScenario && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="button secondary !text-xs !py-1.5 !px-2.5"
+                        onClick={() => setPickingScenario((v) => !v)}
+                      >
+                        <BilingualText vi="Đổi" en="Change" />
+                      </button>
+                      <button
+                        type="button"
+                        className="button secondary !text-xs !py-1.5 !px-2.5 !text-red-600"
+                        onClick={() => {
+                          setPrimaryScenarioId('');
+                          setPrimaryScenarioObj(null);
+                          setPickingScenario(false);
+                        }}
+                      >
+                        <BilingualText vi="Gỡ" en="Remove" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {resolvedPrimaryScenario ? (
+                  <div className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <div className="w-16 h-12 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+                      <ContentImage
+                        src={resolvedPrimaryScenario.thumbnail || resolvedPrimaryScenario.coverImage}
+                        alt={resolvedPrimaryScenario.titleVi || resolvedPrimaryScenario.title || 'Scenario'}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <strong className="text-sm text-slate-900 block truncate">
+                        <BilingualText
+                          vi={resolvedPrimaryScenario.titleVi || resolvedPrimaryScenario.title || resolvedPrimaryScenario.id}
+                          en={resolvedPrimaryScenario.titleEn || resolvedPrimaryScenario.title || resolvedPrimaryScenario.id}
+                        />
+                      </strong>
+                      <div className="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                        {resolvedPrimaryScenario.level && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#FFF0DC] text-[#EA580C] font-bold">
+                            {resolvedPrimaryScenario.level}
+                          </span>
+                        )}
+                        {resolvedPrimaryScenario.status && (
+                          <AdminStatusBadge status={resolvedPrimaryScenario.status} size="sm" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="m-0 text-xs text-slate-500">
+                    <BilingualText vi="Chưa chọn kịch bản luyện nói tương ứng." en="No related speaking scenario selected." />
+                  </p>
+                )}
+
+                {canEdit && (!resolvedPrimaryScenario || pickingScenario) && (
+                  <div className="space-y-2 pt-1">
+                    <div className="relative">
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={scenarioSearch}
+                        onChange={(e) => setScenarioSearch(e.target.value)}
+                        placeholder={bilingualLabel('Tìm kịch bản theo tiêu đề hoặc trình độ…', 'Search scenarios by title or CEFR level…')}
+                        style={{ paddingLeft: '32px', fontSize: '13px' }}
+                      />
+                    </div>
+                    <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                      {filteredScenarioOptions.length > 0 ? filteredScenarioOptions.map((sc) => {
+                        const selected = String(sc.id) === String(primaryScenarioId);
+                        return (
+                          <button
+                            key={sc.id}
+                            type="button"
+                            onClick={() => {
+                              setPrimaryScenarioId(sc.id);
+                              setPrimaryScenarioObj(sc);
+                              setPickingScenario(false);
+                              setScenarioSearch('');
+                            }}
+                            className={`w-full text-left p-2.5 flex items-center gap-3 hover:bg-slate-50 transition-colors !border-0 !rounded-none ${selected ? 'bg-orange-50/70' : '!bg-white'}`}
+                          >
+                            <div className="w-12 h-9 rounded-md overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
+                              <ContentImage src={sc.thumbnail || sc.coverImage} alt={sc.titleVi || sc.title || ''} className="w-full h-full object-cover" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="text-xs font-semibold text-slate-900 block truncate">
+                                <BilingualText vi={sc.titleVi || sc.title} en={sc.titleEn || sc.title} />
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
+                                {sc.level && <strong className="text-[#EA580C]">{sc.level}</strong>}
+                                {sc.status && <AdminStatusBadge status={sc.status} size="sm" />}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      }) : (
+                        <p className="m-0 p-3 text-xs text-slate-500">
+                          <BilingualText vi="Không tìm thấy kịch bản phù hợp." en="No matching scenarios found." />
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Cultural Comparisons Editor */}
+              <div className="admin-card space-y-3">
+                <div>
+                  <h3 className="m-0 text-base font-bold text-slate-900">
+                    <BilingualText vi="So sánh văn hóa vùng miền" en="Cultural comparisons" />
+                  </h3>
+                  <p className="m-0 mt-0.5 text-xs text-slate-500">
+                    <BilingualText
+                      vi="Liên kết các bài viết văn hóa khác để so sánh nét tương đồng và khác biệt giữa các vùng miền."
+                      en="Link other culture articles to compare regional similarities and differences."
+                    />
+                  </p>
+                </div>
+
+                {canEdit && (
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={comparisonSearch}
+                        onChange={(e) => setComparisonSearch(e.target.value)}
+                        placeholder={bilingualLabel('Tìm bài viết văn hóa để thêm vào so sánh…', 'Search culture articles to add for comparison…')}
+                        style={{ paddingLeft: '32px', fontSize: '13px' }}
+                      />
+                    </div>
+                    {comparisonSearch.trim() && (
+                      <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                        {filteredComparisonCandidates.length > 0 ? filteredComparisonCandidates.map((art) => (
+                          <button
+                            key={art.id}
+                            type="button"
+                            onClick={() => addComparisonArticle(art)}
+                            className="w-full text-left p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 !bg-white !border-0 !rounded-none"
+                          >
+                            <div className="min-w-0">
+                              <span className="text-xs font-semibold text-slate-900 block truncate">
+                                <BilingualText vi={art.titleVi || art.title} en={art.titleEn || art.title} />
+                              </span>
+                              {art.region && <span className="text-[11px] text-slate-500">{art.region}</span>}
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#EA580C] shrink-0">
+                              <Plus size={13} />
+                              <BilingualText vi="Thêm" en="Add" />
+                            </span>
+                          </button>
+                        )) : (
+                          <p className="m-0 p-3 text-xs text-slate-500">
+                            <BilingualText vi="Không tìm thấy bài viết phù hợp." en="No matching articles found." />
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {culturalComparisons.length > 0 ? (
+                  <div className="space-y-3">
+                    {culturalComparisons.map((comp, idx) => (
+                      <div key={comp.comparedArticleId || idx} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 text-xs font-bold shrink-0">
+                              #{idx + 1}
+                            </span>
+                            <strong className="text-sm text-slate-900 truncate">
+                              <BilingualText vi={comp.titleVi || comp.comparedArticleId} en={comp.titleEn || comp.titleVi || comp.comparedArticleId} />
+                            </strong>
+                          </div>
+                          {canEdit && (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                className="button secondary !px-2 !py-1"
+                                disabled={idx === 0}
+                                aria-label={bilingualLabel('Di chuyển lên', 'Move up')}
+                                onClick={() => moveComparison(idx, -1)}
+                              >
+                                <ArrowUp size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary !px-2 !py-1"
+                                disabled={idx === culturalComparisons.length - 1}
+                                aria-label={bilingualLabel('Di chuyển xuống', 'Move down')}
+                                onClick={() => moveComparison(idx, 1)}
+                              >
+                                <ArrowDown size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary !px-2 !py-1 !text-red-600"
+                                aria-label={bilingualLabel('Xóa so sánh', 'Remove comparison')}
+                                onClick={() => removeComparison(idx)}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <input
+                            type="text"
+                            value={comp.topicVi ?? ''}
+                            onChange={(e) => updateComparisonField(idx, 'topicVi', e.target.value)}
+                            placeholder={bilingualLabel('Chủ đề so sánh (VI)', 'Comparison topic (VI)')}
+                            style={{ fontSize: '12.5px' }}
+                          />
+                          <input
+                            type="text"
+                            value={comp.topicEn ?? ''}
+                            onChange={(e) => updateComparisonField(idx, 'topicEn', e.target.value)}
+                            placeholder={bilingualLabel('Chủ đề so sánh (EN)', 'Comparison topic (EN)')}
+                            style={{ fontSize: '12.5px' }}
+                          />
+                          <textarea
+                            rows={2}
+                            value={comp.noteVi ?? ''}
+                            onChange={(e) => updateComparisonField(idx, 'noteVi', e.target.value)}
+                            placeholder={bilingualLabel('Ghi chú khác biệt vùng miền (VI)', 'Regional difference note (VI)')}
+                            style={{ fontSize: '12.5px' }}
+                          />
+                          <textarea
+                            rows={2}
+                            value={comp.noteEn ?? ''}
+                            onChange={(e) => updateComparisonField(idx, 'noteEn', e.target.value)}
+                            placeholder={bilingualLabel('Ghi chú khác biệt vùng miền (EN)', 'Regional difference note (EN)')}
+                            style={{ fontSize: '12.5px' }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="m-0 text-xs text-slate-500">
+                    <BilingualText vi="Chưa có bài viết so sánh văn hóa nào." en="No cultural comparisons added yet." />
+                  </p>
+                )}
+              </div>
             </div>
 
             {/* Right Column: Settings & Metadata */}
@@ -715,30 +1077,46 @@ export function CultureManagementEditPage() {
                   />
                 </label>
               </div>
+
+              {/* Linked Destinations (Read-only) */}
+              {!isNew && (
+                <div className="admin-card space-y-2.5">
+                  <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--color-ink)' }} className="flex items-center gap-2">
+                    <MapPin size={16} className="text-[#EA580C]" />
+                    <BilingualText vi="Điểm đến liên kết" en="Linked destinations" />
+                  </h3>
+                  {linkedDestinations.length > 0 ? (
+                    <ul className="m-0 p-0 list-none space-y-2">
+                      {linkedDestinations.map((dest) => (
+                        <li key={dest.id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 text-xs">
+                          <div className="min-w-0">
+                            <strong className="text-slate-900 block truncate">
+                              <BilingualText vi={dest.nameVi || dest.nameEn} en={dest.nameEn || dest.nameVi} />
+                            </strong>
+                            {dest.region && <span className="text-[11px] text-slate-500">{dest.region}</span>}
+                          </div>
+                          <Link
+                            to={`${destinationBasePath}/${dest.id}`}
+                            className="text-xs font-semibold text-[#EA580C] hover:underline shrink-0"
+                          >
+                            <BilingualText vi="Quản lý →" en="Manage →" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="m-0 text-xs text-slate-500">
+                      <BilingualText
+                        vi="Chưa gắn với điểm đến nào. Liên kết được quản lý tại trang Quản lý điểm đến."
+                        en="Not linked to any destination yet. Manage links from Destination Management."
+                      />
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           </fieldset>
-          <div style={{ marginTop: '20px' }}>
-            <RelatedCoursesManager
-              selectedCourses={linkedCourses}
-              inferredCourses={inferredCourses}
-              onChange={setLinkedCourses}
-              editable={canEdit && !isSubmitting}
-              disabled={isSubmitting}
-              titleVi="Khóa học liên quan (cấp Course)"
-              titleEn="Related courses (Course level)"
-              subtitleVi="Chọn khóa học phù hợp với bài văn hóa này. Danh sách khóa học liên kết được lưu cùng khi bạn lưu bản nháp hoặc gửi duyệt."
-              subtitleEn="Select courses related to this culture article. Course links are saved when you save Draft or Submit for Review."
-              readOnlyNote={bilingualLabel(
-                isAdmin
-                  ? 'Admin xem danh sách khóa học liên kết ở chế độ chỉ đọc để tách biệt biên soạn và kiểm duyệt.'
-                  : 'Chỉ bài viết Bản nháp (DRAFT) hoặc Cần chỉnh sửa (REJECTED) mới được cập nhật khóa học liên kết.',
-                isAdmin
-                  ? 'Admins view course links read-only to separate authoring from review.'
-                  : 'Only Draft or Needs Revision culture articles can edit linked courses.',
-              )}
-            />
-          </div>
         </form>
       ) : (
         /* Live Preview Mode */
@@ -772,20 +1150,6 @@ export function CultureManagementEditPage() {
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-
-          {!isNew && (
-            <div style={{ marginTop: '24px' }}>
-              <RelatedCoursesManager
-                selectedCourses={linkedCourses}
-                inferredCourses={inferredCourses}
-                editable={false}
-                titleVi="Khóa học liên quan (cấp Course)"
-                titleEn="Related courses (Course level)"
-                subtitleVi="Các khóa học được liên kết trực tiếp hoặc có bài học gắn với bài viết văn hóa này."
-                subtitleEn="Courses directly linked to or teaching this culture article in lessons."
-              />
             </div>
           )}
         </div>
