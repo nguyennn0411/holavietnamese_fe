@@ -8,8 +8,9 @@ test('culture detail reuses notebook, toast and canonical destination/scenario r
   const page = await read('src/features/culture/pages/culture/CultureDetailPage.jsx');
   assert.match(page, /SaveVocabularyButton/);
   assert.match(page, /vocabularyService\.list/);
-  assert.match(page, /destinationService\.list/);
-  assert.match(page, /destinationExploreService\.get/);
+  assert.match(page, /article\.linkedDestinations/);
+  assert.match(page, /article\.primaryScenario/);
+  assert.doesNotMatch(page, /cultureScenarioIds/);
   assert.match(page, /ROUTES\.LEARNER_DESTINATION_DETAIL/);
   assert.match(page, /ROUTES\.AI_SCENARIO_DETAIL/);
   assert.doesNotMatch(page, /toastMessage|<Notice/);
