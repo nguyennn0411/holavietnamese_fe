@@ -159,7 +159,7 @@ export function CourseListPage() {
           items.forEach(({ enrollment }) => {
             const isEnrolled = Boolean(enrollment?.isEnrolled);
             const isCompleted =
-              enrollment?.status === 'COMPLETED' || enrollment?.progressPercentage === 100;
+              enrollment?.status === 'COMPLETED';
             const isInProgress =
               isEnrolled &&
               !isCompleted &&
@@ -195,7 +195,7 @@ export function CourseListPage() {
             // Status filter
             const isEnrolled = Boolean(enrollment?.isEnrolled);
             const isCompleted =
-              enrollment?.status === 'COMPLETED' || enrollment?.progressPercentage === 100;
+              enrollment?.status === 'COMPLETED';
             const isInProgress =
               isEnrolled &&
               !isCompleted &&
