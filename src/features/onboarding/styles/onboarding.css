@@ -2706,3 +2706,82 @@ label.question-option.selected:active,
   line-height: 1.55;
   font-weight: 500;
 }
+
+/* ==================== Back / Start over buttons ====================
+   Same pill shape and size for both, sized to sit beside the language switcher.
+   !important wins over the global button styles. */
+.ob-shell button.ob-back,
+.ob-shell button.ob-reset {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 16px !important;
+  border: 1px solid #E8E5DF !important;
+  border-radius: 999px !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-shadow: 0 1px 2px rgba(37, 48, 68, 0.04) !important;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.1s ease !important;
+}
+
+.ob-shell button.ob-back {
+  width: auto !important;
+  margin: 0 0 20px !important;
+  padding-left: 12px !important;
+}
+
+.ob-shell button.ob-back svg,
+.ob-shell button.ob-reset svg {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.ob-shell button.ob-back:hover,
+.ob-shell button.ob-reset:hover {
+  background: var(--ob-red-soft) !important;
+  border-color: #FDBA74 !important;
+  color: var(--ob-red-dark) !important;
+}
+
+.ob-shell button.ob-back:hover svg {
+  transform: translateX(-2px);
+}
+
+.ob-shell button.ob-reset:hover svg {
+  transform: rotate(-45deg);
+}
+
+.ob-shell button.ob-back:active,
+.ob-shell button.ob-reset:active {
+  background: var(--ob-red-light) !important;
+  border-color: #FDBA74 !important;
+  color: var(--ob-red-dark) !important;
+  box-shadow: none !important;
+  transform: scale(0.97) !important;
+}
+
+.ob-shell button.ob-back:focus-visible,
+.ob-shell button.ob-reset:focus-visible {
+  outline: 2px solid var(--ob-red) !important;
+  outline-offset: 2px !important;
+}
+
+@media (max-width: 850px) {
+  /* Icon-only Start over on small screens (its label is hidden above). */
+  .ob-shell button.ob-reset {
+    width: 40px !important;
+    padding: 0 !important;
+  }
+}
+
+/* Logo inside the onboarding steps is not a link. */
+.ob-brand.is-static {
+  cursor: default;
+}

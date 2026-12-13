@@ -1,6 +1,7 @@
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { LearnerLevelContext } from '@/shared/context/LearnerLevelContext';
 import { AppFooter, LayoutToast } from '@/shared/components/layout';
@@ -130,8 +131,11 @@ function MainLayoutShell({
   );
 }
 
+/** Pages a learner may open before finishing the onboarding survey. */
+const ONBOARDING_FREE_PATHS = new Set([ROUTES.TERMS_OF_SERVICE, ROUTES.PRIVACY_POLICY]);
+
 export function MainLayout() {
-  const { isAuthenticated, user, logout, updateCurrentUser } = useAuth();
+  const { isAuthenticated, user, logout, updateCurrentUser, loading: authLoading } = useAuth();
   const location = useLocation();
   useTextLanguage();
   const userId = user?.userId ?? user?.id ?? null;
@@ -275,6 +279,33 @@ export function MainLayout() {
         : null);
     return { learnerLevel, levelLoaded, provided: true };
   }, [isAuthenticated, learnerStats.level, learnerStats.levelLoaded, learnerStats.levelSettled, user?.targetLevel, user?.level]);
+
+  // A learner who has not finished the onboarding survey goes back to it from any page of the app
+  // (logo, typed URL, bookmarks). Legal pages stay readable; staff accounts are never gated.
+  const role = String(user?.role || '').replace(/^ROLE_/, '');
+  const needsOnboarding = isAuthenticated && role === 'LEARNER' && user?.onboardingCompleted !== true
+    && !ONBOARDING_FREE_PATHS.has(location.pathname);
+  // A stored user from an older login may lack the flag: wait for the profile check before
+  // deciding, and show nothing of the page meanwhile so it does not flash before the redirect.
+  if (needsOnboarding && authLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3" role="status">
+        <span className="loading-spinner" aria-hidden="true" />
+        <p className="text-sm font-semibold text-[#253044]">
+          <BilingualText vi="Đang kiểm tra hồ sơ học tập…" en="Checking your learning profile…" />
+        </p>
+      </div>
+    );
+  }
+  if (needsOnboarding) {
+    return (
+      <Navigate
+        to="/onboarding/reason"
+        replace
+        state={{ from: location.pathname + location.search, onboardingGate: true }}
+      />
+    );
+  }
 
   return (
     <LearnerLevelContext.Provider value={learnerLevelValue}>

@@ -137,7 +137,6 @@ function useMobileMoreSections(allSiteItems) {
     const exploreItems = [
       pickMenu('LEARNER_EXPLORE'),
       pickMenu('LEARNER_CULTURE'),
-      pickMenu('LEARNER_BLOG'),
     ].filter(Boolean);
 
     const myLearningFromSite = pickMenu('LEARNER_MY_LEARNING');

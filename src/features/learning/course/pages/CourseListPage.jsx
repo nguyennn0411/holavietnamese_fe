@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useCourses } from '@/features/learning/course/hooks/useCourses';
 import { CourseCard } from '@/features/learning/course/components/CourseCard';
+import { inCourseOrder } from '@/features/learning/learning-path/utils/courseOrder';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { EmptyState, Artwork } from '@/shared/components/common/Ui';
 import SearchFilterToolbar from '@/shared/components/common/SearchFilterToolbar';
@@ -146,7 +147,9 @@ export function CourseListPage() {
 
       {/* Main Content Area with Dynamic Filter Counts */}
       <ResourceState resource={resource}>
-        {(items) => {
+        {(rawItems) => {
+          const itemByCourseId = new Map(rawItems.map((item) => [item.course.id, item]));
+          const items = inCourseOrder(rawItems.map((item) => item.course)).map((course) => itemByCourseId.get(course.id));
           // Tính toán số lượng theo từng trạng thái để hiển thị trên badge
           const statusCounts = {
             all: items.length,
