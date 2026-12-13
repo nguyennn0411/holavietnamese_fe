@@ -1429,6 +1429,19 @@
   white-space: nowrap;
 }
 
+.modal.path-assessment-dialog {
+  width: min(820px, calc(100vw - 32px));
+  max-width: none;
+  padding: clamp(16px, 3vw, 28px);
+  overscroll-behavior: contain;
+}
+
+#learning-path-next-path,
+#path-final-heading,
+#path-assessment-review {
+  scroll-margin-top: 88px;
+}
+
 /* ==========================================================================
    CEFR Level Progression & Next-Level Path Proposal
    ========================================================================== */

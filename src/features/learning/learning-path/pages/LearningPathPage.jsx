@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   ArrowRight,
@@ -26,6 +26,7 @@ import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import { ApplyPathDialog } from '../components/ApplyPathDialog';
 import { courseIdOf, inCourseOrder, lockRoadmapStages, withSequentialPathLocks } from '../utils/courseOrder';
+import { needsLearningPathOnboarding } from '../utils/onboardingGate';
 import { goalOption } from '@/features/learning/learning-path/constants/goalOptions';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
 
@@ -225,7 +226,8 @@ function Roadmap({ stages, courseId, language }) {
 
 export function LearningPathPage() {
   const language = useTextLanguage();
-  const { fetchProfile, updateCurrentUser } = useAuth();
+  const { user, fetchProfile, updateCurrentUser } = useAuth();
+  const location = useLocation();
   const path = useLearningPath();
   const { confirm, confirmationDialog } = useConfirmDialog();
   const preferences = path.data?.preferences || {};
@@ -331,6 +333,15 @@ export function LearningPathPage() {
 
   if (path.loading) return <LearningPathSkeleton />;
   if (!path.data) return <LearningPathSkeleton/>;
+  if (needsLearningPathOnboarding(user, path.data)) {
+    return (
+      <Navigate
+        to="/onboarding/reason"
+        replace
+        state={{ from: location.pathname + location.search, onboardingGate: true }}
+      />
+    );
+  }
   if (path.data?.requiresLevel) {
     return (
       <LevelRequired

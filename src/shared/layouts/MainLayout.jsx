@@ -7,6 +7,7 @@ import { LearnerLevelContext } from '@/shared/context/LearnerLevelContext';
 import { AppFooter, LayoutToast } from '@/shared/components/layout';
 import { learnerService } from '@/features/learning/api/learnerService';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
+import { needsLearningPathOnboarding } from '@/features/learning/learning-path/utils/onboardingGate';
 import { PageTransition } from '@/shared/components/common/PageTransition';
 import { LearnerSidebar, LearnerTopbar } from '@/shared/components/learner/LearnerShell';
 import { AppTour } from '@/shared/components/learner/AppTour';
@@ -193,6 +194,7 @@ export function MainLayout() {
         level: pathData ? resolvedLevel : previous.level,
         levelLoaded: Boolean(pathData) || previous.levelLoaded,
         levelSettled: true,
+        pathData,
       }));
 
       if (pathData && updateCurrentUser) {
@@ -280,14 +282,16 @@ export function MainLayout() {
     return { learnerLevel, levelLoaded, provided: true };
   }, [isAuthenticated, learnerStats.level, learnerStats.levelLoaded, learnerStats.levelSettled, user?.targetLevel, user?.level]);
 
-  // A learner who has not finished the onboarding survey goes back to it from any page of the app
-  // (logo, typed URL, bookmarks). Legal pages stay readable; staff accounts are never gated.
+  // A new learner (no finished onboarding and no saved learning path) goes to the onboarding survey
+  // from any page of the app (logo, typed URL, bookmarks). Same rule as the Learning Path page:
+  // returning learners with a saved path stay in the app even if their onboarding flag is false.
+  // Legal pages stay readable; staff accounts are never gated (see needsLearningPathOnboarding).
   const role = String(user?.role || '').replace(/^ROLE_/, '');
-  const needsOnboarding = isAuthenticated && role === 'LEARNER' && user?.onboardingCompleted !== true
+  const mayNeedOnboarding = isAuthenticated && role === 'LEARNER' && user?.onboardingCompleted !== true
     && !ONBOARDING_FREE_PATHS.has(location.pathname);
-  // A stored user from an older login may lack the flag: wait for the profile check before
-  // deciding, and show nothing of the page meanwhile so it does not flash before the redirect.
-  if (needsOnboarding && authLoading) {
+  // Until the profile and the saved path are loaded, show a loader instead of the page,
+  // so the page does not flash before a redirect.
+  if (mayNeedOnboarding && (authLoading || !learnerStats.levelSettled)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3" role="status">
         <span className="loading-spinner" aria-hidden="true" />
@@ -297,7 +301,7 @@ export function MainLayout() {
       </div>
     );
   }
-  if (needsOnboarding) {
+  if (mayNeedOnboarding && needsLearningPathOnboarding(user, learnerStats.pathData)) {
     return (
       <Navigate
         to="/onboarding/reason"
