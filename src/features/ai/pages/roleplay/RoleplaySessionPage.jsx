@@ -54,9 +54,10 @@ export function RoleplaySessionPage() {
   const [isSending, setIsSending] = useState(false);
   const [showHints, setShowHints] = useState(true);
   const [showTranslations, setShowTranslations] = useState({});
+  const [translatingMsgIds, setTranslatingMsgIds] = useState({});
   const [showExplanations, setShowExplanations] = useState({});
   const [isListening, setIsListening] = useState(false);
-  const [speechRate, setSpeechRate] = useState(0.9);
+  const [speechRate, setSpeechRate] = useState(1);
   const [playingMsgId, setPlayingMsgId] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
 
@@ -131,14 +132,19 @@ export function RoleplaySessionPage() {
       showToast(bLabel('Trình duyệt không hỗ trợ phát âm.', 'Browser does not support text-to-speech.'));
       return;
     }
+    if (msgId != null && playingMsgId === msgId) {
+      stopVietnameseSpeech();
+      setPlayingMsgId(null);
+      return;
+    }
     stopVietnameseSpeech();
     setPlayingMsgId(msgId);
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'vi-VN';
     utterance.rate = speechRate;
-    utterance.onend = () => setPlayingMsgId(null);
-    utterance.onerror = () => setPlayingMsgId(null);
+    utterance.onend = () => setPlayingMsgId((prev) => (prev === msgId ? null : prev));
+    utterance.onerror = () => setPlayingMsgId((prev) => (prev === msgId ? null : prev));
 
     speakWithVietnameseVoice(utterance);
     showToast(bLabel('Đang phát âm tiếng Việt...', 'Playing Vietnamese audio...'));
@@ -201,8 +207,31 @@ export function RoleplaySessionPage() {
     }
   };
 
-  const toggleTranslation = (msgId) => {
-    setShowTranslations(prev => ({ ...prev, [msgId]: !prev[msgId] }));
+  const toggleTranslation = async (msg) => {
+    const msgId = msg.id;
+    if (showTranslations[msgId]) {
+      setShowTranslations(prev => ({ ...prev, [msgId]: false }));
+      return;
+    }
+    if (msg.translation) {
+      setShowTranslations(prev => ({ ...prev, [msgId]: true }));
+      return;
+    }
+    if (translatingMsgIds[msgId]) return;
+    setTranslatingMsgIds(prev => ({ ...prev, [msgId]: true }));
+    try {
+      const result = await aiRoleplayService.translateMessage(id, msgId, msg.text);
+      if (result?.session) {
+        setSession(result.session);
+        setShowTranslations(prev => ({ ...prev, [msgId]: true }));
+      } else {
+        showToast(bLabel('Không thể dịch tin nhắn lúc này.', 'Unable to translate this message right now.'));
+      }
+    } catch {
+      showToast(bLabel('Không thể dịch tin nhắn lúc này.', 'Unable to translate this message right now.'));
+    } finally {
+      setTranslatingMsgIds(prev => ({ ...prev, [msgId]: false }));
+    }
   };
 
   const toggleExplanation = (msgId) => {
@@ -343,7 +372,7 @@ export function RoleplaySessionPage() {
             </button>
             <button
               type="button"
-              onClick={() => setSpeechRate(0.95)}
+              onClick={() => setSpeechRate(1)}
               className={`rp-speed-btn ${speechRate >= 0.9 ? 'is-active' : ''}`}
             >
               <BilingualText vi="1.0x Chuẩn" en="1.0x Normal" />
@@ -376,21 +405,16 @@ export function RoleplaySessionPage() {
         <main className="lg:col-span-8 flex flex-col bg-white rounded-3xl border border-[#DECBB4] shadow-md overflow-hidden min-h-[720px]">
           {/* Partner Status Header */}
           <div className="px-6 py-4 bg-white border-b border-[#E8E5DF] flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
               <div className="relative w-12 h-12 rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] flex items-center justify-center text-2xl shadow-xs shrink-0">
                 {scenario.aiRole.avatar}
                 <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white ring-1 ring-emerald-300" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-[#1E293B] leading-tight">
-                    {scenario.aiRole.name}
-                  </h3>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    AI Partner
-                  </span>
-                </div>
-                <p className="text-xs text-[#64748B] leading-tight mt-1">
+              <div className="min-w-0">
+                <h3 className="text-base font-black text-[#1E293B] leading-tight">
+                  {scenario.aiRole.name}
+                </h3>
+                <p className="text-xs text-[#64748B] leading-snug mt-1">
                   {scenario.aiRole.role}
                 </p>
               </div>
@@ -399,9 +423,9 @@ export function RoleplaySessionPage() {
             <button
               type="button"
               onClick={() => setShowHints(!showHints)}
-              className={`rp-hints-btn ${showHints ? 'is-active' : ''}`}
+              className={`rp-hints-btn shrink-0 whitespace-nowrap ${showHints ? 'is-active' : ''}`}
             >
-              <Lightbulb size={14} className={showHints ? 'text-[#EA580C]' : 'text-[#64748B]'} />
+              <Lightbulb size={14} className={`shrink-0 ${showHints ? 'text-[#EA580C]' : 'text-[#64748B]'}`} />
               <BilingualText vi={showHints ? 'Ẩn gợi ý' : 'Hiện gợi ý trả lời'} en={showHints ? 'Hide hints' : 'Show response hints'} />
             </button>
           </div>
@@ -482,28 +506,30 @@ export function RoleplaySessionPage() {
                         <button
                           type="button"
                           onClick={() => handleSpeak(msg.text, msg.id)}
-                          className={`secondary inline-flex items-center gap-1 text-[11px] font-semibold transition-colors bg-transparent hover:!bg-transparent focus:!bg-transparent border-0 cursor-pointer p-0 shadow-none hover:!shadow-none ${isPlayingThis ? 'text-orange-600 font-bold' : 'text-stone-500 hover:text-orange-600'}`}
+                          className={`ai-coach-coursera__action-btn ${isPlayingThis ? 'is-active' : ''}`}
                           title={bilingualLabel('Nghe phát âm chuẩn', 'Listen to standard pronunciation')}
                         >
                           {isPlayingThis ? <VolumeX size={12} className="text-orange-600 animate-pulse" /> : <Volume2 size={12} />}
                           <BilingualText vi={isPlayingThis ? 'Đang đọc' : 'Nghe'} en={isPlayingThis ? 'Playing' : 'Listen'} />
                         </button>
-                        {msg.translation && (
-                          <button
-                            type="button"
-                            onClick={() => toggleTranslation(msg.id)}
-                            className={`secondary inline-flex items-center gap-1 text-[11px] font-semibold transition-colors bg-transparent hover:!bg-transparent focus:!bg-transparent border-0 cursor-pointer p-0 shadow-none hover:!shadow-none ${isTranslating ? 'text-orange-600 font-bold' : 'text-stone-500 hover:text-orange-600'}`}
-                            title={bilingualLabel('Dịch câu nói sang tiếng Anh', 'Translate sentence to English')}
-                          >
-                            <Languages size={12} />
-                            <BilingualText vi={isTranslating ? 'Ẩn dịch' : 'Dịch'} en={isTranslating ? 'Hide translation' : 'Translate'} />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => toggleTranslation(msg)}
+                          disabled={!!translatingMsgIds[msg.id]}
+                          className={`ai-coach-coursera__action-btn ${isTranslating ? 'is-active' : ''}`}
+                          title={bilingualLabel('Dịch câu nói sang tiếng Anh', 'Translate sentence to English')}
+                        >
+                          {translatingMsgIds[msg.id] ? <Loader2 size={12} className="animate-spin" /> : <Languages size={12} />}
+                          <BilingualText
+                            vi={translatingMsgIds[msg.id] ? 'Đang dịch…' : (isTranslating ? 'Ẩn dịch' : 'Dịch')}
+                            en={translatingMsgIds[msg.id] ? 'Translating…' : (isTranslating ? 'Hide translation' : 'Translate')}
+                          />
+                        </button>
                         {msg.explanation && (
                           <button
                             type="button"
                             onClick={() => toggleExplanation(msg.id)}
-                            className={`secondary inline-flex items-center gap-1 text-[11px] font-semibold transition-colors bg-transparent hover:!bg-transparent focus:!bg-transparent border-0 cursor-pointer p-0 shadow-none hover:!shadow-none ${isExplaining ? 'text-orange-600 font-bold' : 'text-stone-500 hover:text-orange-600'}`}
+                            className={`ai-coach-coursera__action-btn ${isExplaining ? 'is-active' : ''}`}
                             title={bilingualLabel('Giải thích từ vựng & sắc thái văn hóa', 'Explain vocabulary & cultural nuances')}
                           >
                             <HelpCircle size={12} />

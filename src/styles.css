@@ -4,7 +4,7 @@ html, body, #root { min-height: 100%; margin: 0; }
 button, input, textarea, select { font: inherit; }
 a { color: inherit; text-underline-offset: 4px; }
 button, .button { border: 1px solid var(--green); background: var(--green); color: white; border-radius: 9px; padding: 11px 19px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; gap: 8px; }
-button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([role="radio"]):not([role="checkbox"]):not([class*="lesson-reorder-"]):not(.speak-button):not([class*="vocab-action-"]):hover, .button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([role="radio"]):not([role="checkbox"]):not([class*="lesson-reorder-"]):not(.speak-button):not([class*="vocab-action-"]):hover { background: var(--orange-hover, #C2410C); }
+button:not([class*="ob-"]):not(.question-option):not(.answer-card):not(.secondary):not([role="radio"]):not([role="checkbox"]):not([class*="lesson-reorder-"]):not(.speak-button):not([class*="vocab-action-"]):hover, .button:not([class*="ob-"]):not(.question-option):not(.answer-card):not(.secondary):not([role="radio"]):not([role="checkbox"]):not([class*="lesson-reorder-"]):not(.speak-button):not([class*="vocab-action-"]):hover { background: var(--orange-hover, #C2410C); }
 button:disabled { opacity: .6; cursor: default; }
 button.secondary, .button.secondary { background: transparent; color: var(--green); border-color: var(--color-border); }
 button.secondary:not([class*="vocab-action-"]):hover, .button.secondary:not([class*="vocab-action-"]):hover { background: var(--bg-peach, #FFF0DC); color: var(--primary-orange, #F97316); }
@@ -278,7 +278,7 @@ label.question-option.selected,
    ========================================================================== */
 
 /* 1. BUTTONS ON CLICK / PRESS / ACTIVE */
-button:not(:disabled):not(.auth-show-btn):not(.nghe-guide-replay):not(.hola-close-btn):not([class*="vocab-action-"]):not([class*="lesson-reorder-"]):active,
+button:not(:disabled):not(.auth-show-btn):not(.nghe-guide-replay):not(.hola-close-btn):not(.ai-coach-coursera__action-btn):not([class*="vocab-action-"]):not([class*="lesson-reorder-"]):active,
 .button:not([aria-disabled="true"]):not(.auth-show-btn):not([class*="vocab-action-"]):not([class*="lesson-reorder-"]):active,
 .btn-primary:not(:disabled):active,
 .auth-btn-primary:not(:disabled):active,
@@ -291,7 +291,7 @@ button:not(:disabled):not(.auth-show-btn):not(.nghe-guide-replay):not(.hola-clos
   box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.25) !important;
 }
 
-button:not(:disabled):not(.auth-show-btn):not(.nghe-guide-replay):not(.hola-close-btn):not([class*="vocab-action-"]):not([class*="lesson-reorder-"]):active svg,
+button:not(:disabled):not(.auth-show-btn):not(.nghe-guide-replay):not(.hola-close-btn):not(.ai-coach-coursera__action-btn):not([class*="vocab-action-"]):not([class*="lesson-reorder-"]):active svg,
 .button:not([aria-disabled="true"]):not(.auth-show-btn):not([class*="vocab-action-"]):not([class*="lesson-reorder-"]):active svg {
   color: #EA580C !important;
   stroke: #EA580C !important;
@@ -1156,6 +1156,48 @@ button.confirm-dialog__close:active {
 .confirm-dialog__actions button.is-danger:active,
 .confirm-dialog__actions button[data-confirm].danger:active {
   transform: translateY(0) scale(0.98) !important;
+}
+
+/* Warning tone (e.g. restart roleplay): same size and shape as Cancel, brand orange. */
+.confirm-dialog__actions button.is-warning,
+.confirm-dialog__actions button[data-confirm].is-warning {
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 0 20px !important;
+  border-radius: 11px !important;
+  border: 1px solid transparent !important;
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.26) !important;
+  cursor: pointer !important;
+  transition: all 0.18s ease !important;
+}
+
+.confirm-dialog__actions button.is-warning:hover,
+.confirm-dialog__actions button[data-confirm].is-warning:hover {
+  background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.34) !important;
+  transform: translateY(-1px) !important;
+}
+
+.confirm-dialog__actions button.is-warning:active,
+.confirm-dialog__actions button[data-confirm].is-warning:active {
+  background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3) !important;
+  transform: translateY(0) scale(0.98) !important;
+}
+
+.confirm-dialog__actions button.confirm-dialog__cancel:active {
+  background: #F1F5F9 !important;
+  color: #1E293B !important;
+  border-color: #CBD5E1 !important;
+  box-shadow: none !important;
 }
 
 /* ==========================================================================

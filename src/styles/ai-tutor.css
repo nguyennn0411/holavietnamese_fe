@@ -2195,7 +2195,25 @@ body.ai-quiz-active .ai-tutor-widget {
 }
 
 .ai-coach-coursera__action-btn:hover {
+  background: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
   color: #ea580c !important;
+}
+
+.ai-coach-coursera__action-btn:focus,
+.ai-coach-coursera__action-btn:focus-visible,
+.ai-coach-coursera__action-btn:active {
+  background: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.ai-coach-coursera__action-btn.is-active {
+  color: #ea580c !important;
+  font-weight: 700 !important;
 }
 
 /* Floating mini chat row, avatar, actions and loading */

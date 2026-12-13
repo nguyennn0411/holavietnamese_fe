@@ -58,7 +58,7 @@ export function detectVietnameseTone(word = '') {
   if (str.includes('\u0300'))
     return { key: 'HUYEN', nameVi: 'Thanh Huyền', nameEn: 'Falling Tone', symbol: '`', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300' };
   if (str.includes('\u0309'))
-    return { key: 'HOI', nameVi: 'Thanh Hỏi', nameEn: 'Dipping Tone', symbol: '̉', badgeClass: 'bg-purple-100 text-purple-800 border-purple-300' };
+    return { key: 'HOI', nameVi: 'Thanh Hỏi', nameEn: 'Dipping Tone', symbol: '\u00A0\u0309', badgeClass: 'bg-purple-100 text-purple-800 border-purple-300' };
   if (str.includes('\u0303'))
     return { key: 'NGA', nameVi: 'Thanh Ngã', nameEn: 'Glottal Tone', symbol: '~', badgeClass: 'bg-pink-100 text-pink-800 border-pink-300' };
   if (str.includes('\u0323'))
@@ -1926,7 +1926,7 @@ function VocabularyRenderer({ items = [], lessonId, preview }) {
 
                   {currentIsSingleSyllable && (
                     <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${currentTone.badgeClass}`}>
-                      <BilingualText vi={`${currentTone.nameVi} (${currentTone.symbol})`} en={`${currentTone.nameEn} (${currentTone.symbol})`} />
+                      <BilingualText vi={`${currentTone.nameVi} ( ${currentTone.symbol} )`} en={`${currentTone.nameEn} ( ${currentTone.symbol} )`} />
                     </span>
                   )}
                 </div>

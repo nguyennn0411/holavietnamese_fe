@@ -1631,6 +1631,22 @@ export const aiRoleplayService = {
     };
   },
 
+  async translateMessage(scenarioId, msgId, text) {
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return null;
+    const res = await axiosClient.post('/api/ai/roleplay/translate', { text: cleanText });
+    const translation = (res?.result?.translation || res?.translation || '').trim();
+    if (!translation) return null;
+    const resolvedId = this.resolveScenarioId(scenarioId);
+    const session = this.getRoleplaySession(resolvedId);
+    const updatedSession = {
+      ...session,
+      messages: (session.messages || []).map((m) => (m.id === msgId ? { ...m, translation } : m)),
+    };
+    this.saveRoleplaySession(resolvedId, updatedSession);
+    return { translation, session: updatedSession };
+  },
+
   async syncCompletion(scenarioId) {
     return this.reportCompletion(scenarioId);
   },

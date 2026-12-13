@@ -44,6 +44,7 @@ function loadVoices(synth) {
 const CLIP_BASE = '/assets/speech/v1/';
 let clipIds = new Set();
 let activeClip = null;
+let pendingTimer = null;
 
 export function setSpeechClips(ids) {
   clipIds = new Set(ids);
@@ -81,6 +82,10 @@ export function speechClipUrl(text) {
 /** Stop recorded clips and the device voice, whichever is playing. */
 export function stopVietnameseSpeech() {
   latestRequest += 1;
+  if (pendingTimer) {
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+  }
   const clip = activeClip;
   activeClip = null;
   if (clip) {
@@ -142,7 +147,42 @@ export async function speakWithVietnameseVoice(utterance, { onUnavailable } = {}
     }
     return false;
   }
-  utterance.text = toSpokenVietnamese(utterance.text);
+  const spokenText = toSpokenVietnamese(utterance.text);
+  const rate = utterance.rate || 1;
+  const slowVoice = rate <= 0.75 ? voices.find((v) => isVietnamese(v) && v.localService) || voice : voice;
+
+  // Remote browser TTS voices (e.g. Chrome Google Vietnamese) clamp slow rates;
+  // speak slow device speech word-by-word with brief pauses so slow mode is clearly slower.
+  if (rate <= 0.75 && typeof SpeechSynthesisUtterance !== 'undefined') {
+    const words = spokenText.split(/\s+/).filter(Boolean);
+    const slowRate = Math.min(rate, 0.6);
+    const speakWord = (index) => {
+      if (request !== latestRequest) return;
+      if (index >= words.length) {
+        utterance.onend?.();
+        return;
+      }
+      const part = new SpeechSynthesisUtterance(words[index]);
+      part.lang = slowVoice?.lang || 'vi-VN';
+      if (slowVoice) part.voice = slowVoice;
+      part.rate = slowRate;
+      if (index === 0) part.onstart = () => utterance.onstart?.();
+      part.onerror = (event) => utterance.onerror?.(event);
+      part.onend = () => {
+        if (request !== latestRequest) return;
+        if (index + 1 < words.length) {
+          pendingTimer = setTimeout(() => speakWord(index + 1), 220);
+        } else {
+          utterance.onend?.();
+        }
+      };
+      synth.speak(part);
+    };
+    speakWord(0);
+    return true;
+  }
+
+  utterance.text = spokenText;
   utterance.lang = voice?.lang || 'vi-VN';
   if (voice) utterance.voice = voice;
   synth.speak(utterance);

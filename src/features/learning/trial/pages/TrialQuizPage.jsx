@@ -507,7 +507,7 @@ export function TrialQuizPage() {
           <button
             type="button"
             onClick={startQuiz}
-            className="secondary inline-flex items-center gap-2 px-5 py-3 rounded-xl !bg-white hover:!bg-stone-50 !text-[#253044] !border !border-[#E8E5DF] font-bold text-xs sm:text-sm cursor-pointer"
+            className="secondary inline-flex items-center gap-2 !min-h-0 !px-5 !py-3 rounded-xl !bg-white hover:!bg-stone-50 !text-[#253044] !border !border-[#E8E5DF] font-bold text-xs sm:text-sm cursor-pointer"
           >
             <RotateCcw size={14} />
             <BilingualText vi="Làm lại quiz" en="Retake quiz" />

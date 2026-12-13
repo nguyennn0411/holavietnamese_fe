@@ -1213,16 +1213,16 @@ export function AiTutorPage() {
                         <button
                           type="button"
                           onClick={() => handleCopy(msg.id, getDisplayMessageText(msg.text))}
-                          className="secondary inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-orange-600 transition-colors bg-transparent hover:!bg-transparent focus:!bg-transparent border-0 cursor-pointer p-0 shadow-none hover:!shadow-none"
+                          className={`ai-coach-coursera__action-btn ${isCopied ? 'is-active' : ''}`}
                           title={isEn ? "Copy message" : "Sao chép nội dung"}
                         >
-                          {isCopied ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                          {isCopied ? <Check size={12} /> : <Copy size={12} />}
                           <span>{isCopied ? bilingualLabel('Đã chép', 'Copied') : bilingualLabel('Sao chép', 'Copy')}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSpeak(msg.id, getDisplayMessageText(msg.text))}
-                          className={`secondary inline-flex items-center gap-1 text-[11px] font-semibold transition-colors bg-transparent hover:!bg-transparent focus:!bg-transparent border-0 cursor-pointer p-0 shadow-none hover:!shadow-none ${isSpeaking ? 'text-orange-600 font-bold' : 'text-stone-500 hover:text-orange-600'}`}
+                          className={`ai-coach-coursera__action-btn ${isSpeaking ? 'is-active' : ''}`}
                           title={isSpeaking ? bilingualLabel('Dừng phát âm', 'Stop speech') : bilingualLabel('Nghe phát âm', 'Listen')}
                         >
                           {isSpeaking ? <VolumeX size={12} className="text-orange-600 animate-pulse" /> : <Volume2 size={12} />}
