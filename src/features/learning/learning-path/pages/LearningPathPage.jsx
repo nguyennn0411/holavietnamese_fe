@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -20,6 +20,7 @@ import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useLearningPath } from '@/features/learning/learning-path/hooks/useLearningPath';
 import { extractLearningPathLevel } from '@/shared/utils/userLevel';
+import { clearActiveTest, readActiveTest } from '@/features/learning/shared/utils/activeTest';
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import { ApplyPathDialog } from '../components/ApplyPathDialog';
@@ -234,6 +235,7 @@ export function LearningPathPage() {
     [recommendation.recommendedPath],
   );
   const [pickingPath, setPickingPath] = useState(false);
+  const closePathPicker = useCallback(() => setPickingPath(false), []);
   const exactCourses = useMemo(
     () => inCourseOrder(recommendation.courses || []),
     [recommendation.courses],
@@ -358,21 +360,6 @@ export function LearningPathPage() {
     window.requestAnimationFrame(tryScroll);
   };
 
-  const applyCourse = async course => {
-    if (!await confirm({
-      title: bilingualLabel('Áp dụng khóa học này?', 'Use this course?'),
-      description: bilingualLabel(
-        `“${titleOf(course, 'vi')}” sẽ trở thành lộ trình hiện tại. Tiến độ các khóa học trước vẫn được giữ nguyên.`,
-        `“${titleOf(course, 'en')}” will become your active path. Progress in previous courses will be preserved.`
-      ),
-      confirmLabel: bilingualLabel('Áp dụng khóa học', 'Use course'),
-      cancelLabel: bilingualLabel('Hủy', 'Cancel'),
-      tone: 'warning',
-    })) return;
-    await path.apply(courseIdOf(course));
-    revealActiveChecklist();
-  };
-
   // Opens the picker: the learner keeps all recommended courses or only some of them.
   const applyRecommendedPath = () => {
     if (recommendedPath.length) setPickingPath(true);
@@ -383,18 +370,6 @@ export function LearningPathPage() {
     const applied = new Set(activePath.map(courseIdOf));
     return applied.size > 0 && courses.length === applied.size
       && courses.every(course => applied.has(courseIdOf(course)));
-  };
-
-  const applyChosenCourses = async (courses) => {
-    if (!courses.length || isActivePathSelection(courses) || path.saving) {
-      setPickingPath(false);
-      return;
-    }
-    setPickingPath(false);
-    userSelectedCourseRef.current = null;
-    autoSelectedCourseRef.current = null;
-    await path.applyPath(courses.map(courseIdOf));
-    revealActiveChecklist();
   };
 
   const toggleRecommendedCourse = (id) => {
@@ -409,39 +384,88 @@ export function LearningPathPage() {
     );
   };
 
-  const applyInlineSelectedCourses = async () => {
-    if (!selectedRecommendedCourses.length || isActivePathSelection(selectedRecommendedCourses)) return;
-    if (!await confirm({
-      title: bilingualLabel(
-        `Áp dụng lộ trình (${selectedRecommendedCourses.length} khóa học)?`,
-        `Apply learning path (${selectedRecommendedCourses.length} courses)?`,
-      ),
-      description: bilingualLabel(
-        'Bạn sẽ học tuần tự từng khóa theo thứ tự bên dưới — khóa sau chỉ mở khi hoàn thành khóa trước. Tiến độ đã học vẫn được giữ nguyên.',
-        'You will learn each course sequentially in the order below — later courses unlock once the previous course is completed. Existing course progress will be preserved.',
-      ),
+  const confirmPathSelection = (courses) => {
+    const changingPath = activePath.length > 0;
+    const chosenIds = new Set(courses.map(courseIdOf));
+    const removedCourses = activePath.filter(course => !chosenIds.has(courseIdOf(course)));
+    const activeTest = readActiveTest();
+    const hasOpenAssessment = assessment?.status === 'IN_PROGRESS'
+      || (activeTest?.kind === 'assessment' && activeTest.id === String(assessment?.revision));
+
+    return confirm({
+      title: changingPath
+        ? bilingualLabel('Bạn có muốn thay đổi các khóa học đã chọn?', 'Do you want to change your selected courses?')
+        : bilingualLabel('Áp dụng các khóa học đã chọn?', 'Apply the selected courses?'),
+      description: changingPath
+        ? bilingualLabel(
+          'Tiến độ đã học của từng khóa vẫn được giữ, kể cả các khóa bị bỏ khỏi lộ trình. Điều kiện mở bài kiểm tra tổng kết sẽ được tính theo danh sách khóa mới.',
+          'Your progress in each course is saved, including courses removed from the path. Eligibility for the final assessment will be based on the new course list.',
+        )
+        : bilingualLabel(
+          'Bạn sẽ học theo thứ tự bên dưới. Khóa tiếp theo sẽ mở khi bạn hoàn thành khóa trước.',
+          'You will study in the order below. Each course opens after you complete the previous one.',
+        ),
       details: (
-        <ol className="learning-path-confirm-list">
-          {selectedRecommendedCourses.map((course, index) => (
-            <li key={courseIdOf(course)}>
-              <span>{index + 1}</span>
-              <div>
-                <small>{course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}</small>
-                <strong>{titleOf(course, language)}</strong>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <div className="space-y-3">
+          {changingPath && hasOpenAssessment && (
+            <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+              <BilingualText
+                vi="Lượt làm bài kiểm tra tổng kết đang dở sẽ bị hủy khi bạn xác nhận. Bạn có thể bắt đầu bài kiểm tra theo lộ trình mới khi đủ điều kiện."
+                en="Confirming this change will cancel your current final assessment attempt. You can take the assessment for the updated path once you meet its requirements."
+              />
+            </div>
+          )}
+          {removedCourses.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-sm font-semibold"><BilingualText vi="Khóa bị bỏ khỏi lộ trình" en="Courses removed from the path" /></h3>
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {removedCourses.map(course => <li key={courseIdOf(course)}>{titleOf(course, language)}</li>)}
+              </ul>
+            </div>
+          )}
+          <div>
+            <h3 className="mb-1 text-sm font-semibold"><BilingualText vi="Thứ tự học sau khi áp dụng" en="Course order after applying" /></h3>
+            <ol className="learning-path-confirm-list">
+              {courses.map((course, index) => (
+                <li key={courseIdOf(course)}>
+                  <span>{index + 1}</span>
+                  <div><strong>{titleOf(course, language)}</strong></div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       ),
-      confirmLabel: bilingualLabel(
-        `Áp dụng ${selectedRecommendedCourses.length} khóa học`,
-        `Apply ${selectedRecommendedCourses.length} ${selectedRecommendedCourses.length === 1 ? 'course' : 'courses'}`,
-      ),
-      cancelLabel: bilingualLabel('Hủy', 'Cancel'),
+      confirmLabel: changingPath
+        ? bilingualLabel('Xác nhận thay đổi', 'Confirm changes')
+        : bilingualLabel('Áp dụng lộ trình', 'Apply path'),
+      cancelLabel: changingPath
+        ? bilingualLabel('Giữ lộ trình hiện tại', 'Keep current path')
+        : bilingualLabel('Hủy', 'Cancel'),
       tone: 'warning',
-    })) return;
-    await applyChosenCourses(selectedRecommendedCourses);
+    });
   };
+
+  const applyChosenCourses = async (courses, fromPicker = false) => {
+    if (!courses.length || isActivePathSelection(courses) || path.saving) return;
+    if ((!fromPicker || activePath.length > 0) && !await confirmPathSelection(courses)) return;
+
+    if (fromPicker) closePathPicker();
+    userSelectedCourseRef.current = null;
+    autoSelectedCourseRef.current = null;
+    try {
+      const updated = await path.applyPath(courses.map(courseIdOf));
+      if (assessment?.revision != null && updated?.finalAssessment?.revision !== assessment.revision) {
+        clearActiveTest('assessment', assessment.revision);
+      }
+    } catch {
+      // The path hook already exposes the error on this page.
+      return;
+    }
+    revealActiveChecklist();
+  };
+
+  const applyInlineSelectedCourses = () => applyChosenCourses(selectedRecommendedCourses);
 
   const advanceToNextPath = async (revision, chosenCourses = []) => {
     const targetCourses = inCourseOrder(chosenCourses.length ? chosenCourses : (progression?.nextCourses || []));
@@ -888,7 +912,7 @@ export function LearningPathPage() {
             {exactCourses.length ? (
               <div className="learning-path-course-list">
                 {exactCourses.map(item => (
-                  <button key={item.id} onClick={() => applyCourse(item)} disabled={path.saving}>
+                  <button key={item.id} onClick={() => applyChosenCourses([item])} disabled={path.saving}>
                     <span>{item.levelMin === item.levelMax ? item.level : `${item.levelMin}–${item.levelMax}`}</span>
                     <strong>{titleOf(item, language)}</strong>
                     <small>
@@ -935,8 +959,8 @@ export function LearningPathPage() {
           initialSelectedIds={activePath.map(courseIdOf)}
           appliedIds={activePath.map(courseIdOf)}
           saving={path.saving}
-          onConfirm={applyChosenCourses}
-          onClose={() => setPickingPath(false)}
+          onConfirm={courses => applyChosenCourses(courses, true)}
+          onClose={closePathPicker}
         />
       )}
     </>

@@ -23,6 +23,7 @@ export function ApplyPathDialog({
   const panelRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
+  const [confirming, setConfirming] = useState(false);
   const orderedCourses = useMemo(() => inCourseOrder(courses || []), [courses]);
   const [selected, setSelected] = useState(() => {
     const allIds = orderedCourses.map(courseIdOf);
@@ -34,6 +35,7 @@ export function ApplyPathDialog({
   });
 
   useEffect(() => {
+    if (confirming) return undefined;
     const previous = document.activeElement;
     const panel = panelRef.current;
     panel?.querySelector('[data-confirm]')?.focus();
@@ -48,7 +50,7 @@ export function ApplyPathDialog({
     }
     document.addEventListener('keydown', onKeyDown);
     return () => { document.removeEventListener('keydown', onKeyDown); previous?.focus?.(); };
-  }, [onClose]);
+  }, [confirming, onClose]);
 
   const chosen = orderedCourses.filter((course) => selected.has(courseIdOf(course)));
   const allSelected = chosen.length === orderedCourses.length;
@@ -65,7 +67,17 @@ export function ApplyPathDialog({
 
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(orderedCourses.map(courseIdOf)));
 
-  if (typeof document === 'undefined') return null;
+  const reviewSelection = async () => {
+    if (!chosen.length || alreadyApplied || saving || confirming) return;
+    setConfirming(true);
+    try {
+      await onConfirm(chosen);
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  if (confirming || typeof document === 'undefined') return null;
   return createPortal(
     <div className="confirm-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={panelRef} className="confirm-dialog apply-path-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
@@ -131,7 +143,7 @@ export function ApplyPathDialog({
             type="button"
             disabled={!chosen.length || saving || alreadyApplied}
             title={alreadyApplied ? bilingualLabel('Bạn đang học đúng lộ trình này. Thay đổi lựa chọn để áp dụng lộ trình khác.', 'You are already on this path. Change the selection to apply a different one.') : undefined}
-            onClick={() => { if (!alreadyApplied) onConfirm(chosen); }}
+            onClick={reviewSelection}
           >
             {alreadyApplied ? (
               <BilingualText vi="Đã áp dụng lộ trình này" en="Path already applied" />

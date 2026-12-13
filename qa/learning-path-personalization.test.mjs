@@ -42,9 +42,9 @@ test('applying a recommendation asks for confirmation and preserves existing pro
     read('../src/features/learning/learning-path/api/learningPathService.js'),
     read('../src/features/learning/learning-path/components/ApplyPathDialog.jsx'),
   ]);
-  assert.match(page, /await confirm\(/);
+  assert.match(page, /!await confirmPathSelection\(courses\)\) return;/);
   assert.doesNotMatch(page, /window\.confirm/);
-  assert.match(page, /path\.apply\(courseIdOf\(course\)\)/);
+  assert.match(page, /applyChosenCourses\(\[item\]\)/);
   // The recommended path opens a picker: all courses ticked by default, the learner may untick some.
   assert.match(page, /<ApplyPathDialog/);
   assert.match(page, /path\.applyPath\(courses\.map\(courseIdOf\)\)/);
@@ -54,7 +54,7 @@ test('applying a recommendation asks for confirmation and preserves existing pro
   assert.match(picker, /disabled=\{!chosen\.length/);
   assert.match(page, /Recommended course path/);
   assert.match(service, /courseIds/);
-  assert.match(page, /Existing course progress will be preserved/);
+  assert.match(page, /Your progress in each course is saved, including courses removed from the path/);
   assert.doesNotMatch(page, /unenroll|deleteEnrollment/);
 });
 
