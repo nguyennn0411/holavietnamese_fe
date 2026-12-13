@@ -107,9 +107,6 @@ export const learnerService = {
   async checkInToday() {
     return resultOf(await axiosClient.post('/api/users/checkin'));
   },
-  async awardXp(amount, eventType = 'LESSON_COMPLETED', description = 'Hoàn thành bài học') {
-    return resultOf(await axiosClient.post('/api/users/xp/award', { amount, eventType, description }));
-  },
   async updateHearts(hearts) {
     return resultOf(await axiosClient.put('/api/users/hearts', { hearts }));
   },
