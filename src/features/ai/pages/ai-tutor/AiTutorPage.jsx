@@ -539,15 +539,19 @@ export function AiTutorPage() {
 
   const handleSaveWordToVocabulary = async (word, meaning) => {
     try {
-      await vocabularyService.add({
+      const saved = await vocabularyService.add({
         word: word.trim(),
         meaning: meaning.trim() || 'Học từ Hola AI',
         notes: `Chế độ AI: ${aiTutorService.getMode(currentMode).name}`,
       });
       audioFeedback.playSuccessChime();
-      showToast(isEn ? `⭐ Saved "${word}" to Vocabulary Notebook (+5 XP)!` : `⭐ Đã lưu "${word}" vào Sổ từ vựng (+5 XP)!`);
+      // Only claim XP the server actually granted (0 once the daily VOCAB_LEARNED cap is reached).
+      const xp = Number(saved?.xpAwarded) || 0;
+      const xpSuffix = xp > 0 ? ` (+${xp} XP)` : '';
+      showToast(isEn ? `⭐ Saved "${word}" to Vocabulary Notebook${xpSuffix}!` : `⭐ Đã lưu "${word}" vào Sổ từ vựng${xpSuffix}!`);
     } catch (err) {
-      showToast(`Lưu từ vựng: ${err.message || 'Thành công!'}`);
+      const reason = err?.message || (isEn ? 'Please try again.' : 'Vui lòng thử lại.');
+      showToast(isEn ? `Could not save "${word}": ${reason}` : `Không lưu được "${word}": ${reason}`);
     }
   };
 

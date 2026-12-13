@@ -19,9 +19,10 @@ test('culture detail reuses notebook, toast and canonical destination/scenario r
 
 test('culture detail is wide, two-column and responsive without changing global layout', async () => {
   const css = await read('src/styles/design-system.css');
-  const override = css.slice(css.lastIndexOf('/* Compact editorial refinement'));
+  // Formatting-insensitive: the stylesheet may be minified or pretty-printed.
+  const override = css.slice(css.lastIndexOf('/* Compact editorial refinement')).replace(/\s*([{}:;,()])\s*/g, '$1');
   assert.match(override, /max-width:1680px/);
-  assert.match(override, /grid-template-columns:minmax\(0,3fr\) minmax\(260px,320px\)/);
+  assert.match(override, /grid-template-columns:minmax\(0,3fr\)\s?minmax\(260px,320px\)/);
   assert.match(override, /height:300px/);
   assert.match(override, /@media\(max-width:900px\)/);
   assert.match(override, /@media\(max-width:700px\)/);
