@@ -6,6 +6,7 @@ import { notificationService } from '@/features/account/api/notificationService'
 import { useNotificationStream } from '@/features/account/hooks/useNotificationStream';
 import { normalizeNotification, unwrapSseNotification } from '@/constants/notifications';
 import HolaNotificationToast from '@/shared/components/common/HolaNotificationToast';
+import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 const NotificationContext = createContext(null);
 const EMPTY_PAGE = { content: [], page: 1, size: 10, totalElements: 0, totalPages: 0 };
@@ -63,7 +64,7 @@ export function NotificationProvider({ children }) {
       setUnreadCount(count);
       setError('');
     } catch (requestError) {
-      setError(requestError.message || 'Không thể tải thông báo.');
+      setError(requestError.message || bilingualLabel('Không thể tải thông báo.', 'Could not load notifications.'));
     }
   }, [isAuthenticated]);
 
@@ -82,7 +83,7 @@ export function NotificationProvider({ children }) {
       setPageData(normalizePage(result, normalizedQuery));
       setError('');
     } catch (requestError) {
-      setError(requestError.message || 'Không thể tải thông báo.');
+      setError(requestError.message || bilingualLabel('Không thể tải thông báo.', 'Could not load notifications.'));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -211,7 +212,7 @@ export function NotificationProvider({ children }) {
       handleReadEvent({ id });
       if (query.isRead === false) await loadPage(query, { silent: true });
     } catch (requestError) {
-      toast.error(requestError.message || 'Không thể đánh dấu đã đọc.');
+      toast.error(requestError.message || bilingualLabel('Không thể đánh dấu đã đọc.', 'Could not mark as read.'));
     } finally { setBusy(false); }
   }, [recent, pageData.content, handleReadEvent, loadPage, query]);
 
@@ -225,9 +226,9 @@ export function NotificationProvider({ children }) {
     try {
       await notificationService.markAllAsRead();
       handleReadAllEvent();
-      toast.success('Đã đánh dấu tất cả thông báo là đã đọc.');
+      toast.success(bilingualLabel('Đã đánh dấu tất cả thông báo là đã đọc.', 'All notifications marked as read.'));
     } catch (requestError) {
-      toast.error(requestError.message || 'Không thể đánh dấu tất cả đã đọc.');
+      toast.error(requestError.message || bilingualLabel('Không thể đánh dấu tất cả đã đọc.', 'Could not mark all as read.'));
     } finally { setBusy(false); }
   }, [unreadCount, handleReadAllEvent]);
 
@@ -239,9 +240,9 @@ export function NotificationProvider({ children }) {
       handleDeleteEvent({ id });
       if (target && !target.isRead) setUnreadCount((count) => Math.max(0, count - 1));
       await loadPage(query, { silent: true });
-      toast.success('Đã xóa thông báo.');
+      toast.success(bilingualLabel('Đã xóa thông báo.', 'Notification deleted.'));
     } catch (requestError) {
-      toast.error(requestError.message || 'Không thể xóa thông báo.');
+      toast.error(requestError.message || bilingualLabel('Không thể xóa thông báo.', 'Could not delete the notification.'));
     } finally { setBusy(false); }
   }, [recent, pageData.content, handleDeleteEvent, loadPage, query]);
 

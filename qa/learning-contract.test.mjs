@@ -127,7 +127,8 @@ test('Active routes keep their paths except for canonical learning and content-m
     ADMIN_DESTINATION_DETAIL: '/admin/destinations/:id',
   };
   for(const [key,path] of Object.entries(before)) {
-    if (key === 'ADMIN_VOCABULARY_TOPICS') assert.equal(after[key],undefined);
+    // Retired routes: vocabulary topics admin, and the Blog (removed from the product).
+    if (['ADMIN_VOCABULARY_TOPICS','BLOG','BLOG_DETAIL'].includes(key)) assert.equal(after[key],undefined,key);
     else if (canonicalCourseRoutes[key]) assert.equal(after[key],canonicalCourseRoutes[key],key);
     else if (canonicalManagementRoutes[key]) assert.equal(after[key], canonicalManagementRoutes[key], key);
     else if (canonicalContentRoutes[key]) {
@@ -142,7 +143,7 @@ test('Active routes keep their paths except for canonical learning and content-m
   for (const legacyPath of ['/learn/:courseId','/learn/:courseId/lesson/:lessonId','/courses/:courseId/lesson/:lessonId']) {
     assert.ok(app.includes(`path="${legacyPath}"`), `${legacyPath} keeps a compatibility redirect`);
   }
-  for (const key of ['VOCABULARY_REVIEW','EXPLORE','DESTINATION_DETAIL','BLOG','BLOG_DETAIL','QUIZ','QUIZ_ATTEMPT','QUIZ_RESULT','CONTENT_COURSES','CONTENT_COURSE_BUILDER','CONTENT_COURSE_PREVIEW','CONTENT_LESSONS','CONTENT_LESSON_BUILDER','CONTENT_LESSON_PREVIEW','CONTENT_QUESTIONS','CONTENT_QUIZZES','CONTENT_QUIZ_BUILDER','CONTENT_QUIZ_PREVIEW']) {
+  for (const key of ['VOCABULARY_REVIEW','EXPLORE','DESTINATION_DETAIL','QUIZ','QUIZ_ATTEMPT','QUIZ_RESULT','CONTENT_COURSES','CONTENT_COURSE_BUILDER','CONTENT_COURSE_PREVIEW','CONTENT_LESSONS','CONTENT_LESSON_BUILDER','CONTENT_LESSON_PREVIEW','CONTENT_QUESTIONS','CONTENT_QUIZZES','CONTENT_QUIZ_BUILDER','CONTENT_QUIZ_PREVIEW']) {
     assert.ok(after[key], `${key} is available`);
   }
 });

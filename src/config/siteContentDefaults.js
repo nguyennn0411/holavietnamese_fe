@@ -17,6 +17,9 @@ export const BANNER_PLACEMENTS = Object.freeze({
   LEARNER_HOME: 'LEARNER_HOME_HERO',
 });
 
+/** Menu entries removed from the product (Blog, Listening): hidden even if the server still lists them. */
+export const RETIRED_MENU_CODES = Object.freeze(['GUEST_BLOG', 'LEARNER_BLOG', 'LEARNER_LISTENING']);
+
 export const DEFAULT_MENU_ITEMS = Object.freeze([
   {
     code: 'GUEST_HOME', placement: MENU_PLACEMENTS.GUEST, labelVi: 'Trang chủ', labelEn: 'Home',
@@ -45,10 +48,6 @@ export const DEFAULT_MENU_ITEMS = Object.freeze([
   {
     code: 'GUEST_CULTURE', placement: MENU_PLACEMENTS.GUEST, labelVi: 'Văn hóa Việt Nam', labelEn: 'Vietnamese Culture',
     path: '/culture', iconKey: 'palette', displayOrder: 70, enabled: true, authRequired: true, mobilePrimary: false, featureKey: 'CULTURE',
-  },
-  {
-    code: 'GUEST_BLOG', placement: MENU_PLACEMENTS.GUEST, labelVi: 'Blog', labelEn: 'Blog',
-    path: '/blog', iconKey: 'newspaper', displayOrder: 80, enabled: true, authRequired: false, mobilePrimary: false, featureKey: 'BLOG',
   },
   {
     code: 'GUEST_AI_TUTOR', placement: MENU_PLACEMENTS.GUEST, labelVi: 'Gia sư AI', labelEn: 'AI Tutor',
@@ -83,17 +82,8 @@ export const DEFAULT_MENU_ITEMS = Object.freeze([
     path: '/culture', iconKey: 'palette', displayOrder: 70, enabled: true, authRequired: true, mobilePrimary: false, featureKey: 'CULTURE',
   },
   {
-    code: 'LEARNER_BLOG', placement: MENU_PLACEMENTS.LEARNER, labelVi: 'Blog', labelEn: 'Blog',
-    path: '/blog', iconKey: 'newspaper', displayOrder: 80, enabled: true, authRequired: false, mobilePrimary: false, featureKey: 'BLOG',
-  },
-  {
     code: 'LEARNER_PRONUNCIATION', placement: MENU_PLACEMENTS.LEARNER, labelVi: 'Phát âm', labelEn: 'Pronunciation',
     path: '/alphabet', iconKey: 'mic-2', displayOrder: 90, enabled: true, authRequired: false, mobilePrimary: true, featureKey: 'ALPHABET',
-  },
-  {
-    code: 'LEARNER_LISTENING', placement: MENU_PLACEMENTS.LEARNER, labelVi: 'Luyện nghe', labelEn: 'Listening',
-    path: null, iconKey: 'headphones', displayOrder: 100, enabled: true, authRequired: true, mobilePrimary: false, featureKey: 'LISTENING',
-    available: false, statusVi: 'Trong bài học', statusEn: 'Inside lessons',
   },
   {
     code: 'LEARNER_SPEAKING', placement: MENU_PLACEMENTS.LEARNER, labelVi: 'Luyện nói', labelEn: 'Speaking Practice',

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   ArrowRight,
   Award,
@@ -18,7 +19,7 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { useLearningPath } from '@/features/learning/learning-path/hooks/useLearningPath';
+import { isCanceledRequest, useLearningPath } from '@/features/learning/learning-path/hooks/useLearningPath';
 import { extractLearningPathLevel } from '@/shared/utils/userLevel';
 import { clearActiveTest, readActiveTest } from '@/features/learning/shared/utils/activeTest';
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
@@ -469,8 +470,9 @@ export function LearningPathPage() {
       if (assessment?.revision != null && updated?.finalAssessment?.revision !== assessment.revision) {
         clearActiveTest('assessment', assessment.revision);
       }
-    } catch {
-      // The path hook already exposes the error on this page.
+    } catch (reason) {
+      // Show why the server refused (e.g. a course still in progress); the page also keeps it inline.
+      if (reason?.message && !isCanceledRequest(reason)) toast.error(reason.message);
       return;
     }
     revealActiveChecklist();

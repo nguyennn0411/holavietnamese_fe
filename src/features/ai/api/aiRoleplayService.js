@@ -10,6 +10,7 @@ export const SCENARIO_LEVELS = [
   { id: 'B1', label: 'B1 - Trung cấp 1', labelVi: 'B1 - Trung cấp 1', labelEn: 'B1 - Intermediate 1' },
   { id: 'B2', label: 'B2 - Trung cấp 2', labelVi: 'B2 - Trung cấp 2', labelEn: 'B2 - Intermediate 2' },
   { id: 'C1', label: 'C1 - Nâng cao', labelVi: 'C1 - Nâng cao', labelEn: 'C1 - Advanced' },
+  { id: 'C2', label: 'C2 - Thành thạo', labelVi: 'C2 - Thành thạo', labelEn: 'C2 - Proficient' },
 ];
 
 export const SCENARIO_TOPICS = [
@@ -1044,6 +1045,15 @@ if (typeof window !== 'undefined') {
     .catch(() => {});
 }
 
+const SCENARIO_LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+/** Position of a scenario level in A1 → C2 (uses the first CEFR code, e.g. "A2-B1" → A2); unknown levels go last. */
+function scenarioLevelRank(level) {
+  const code = String(level || '').toUpperCase().match(/[ABC][12]/)?.[0];
+  const rank = SCENARIO_LEVEL_ORDER.indexOf(code);
+  return rank === -1 ? SCENARIO_LEVEL_ORDER.length : rank;
+}
+
 export const aiRoleplayService = {
   getLevels() {
     return SCENARIO_LEVELS;
@@ -1074,7 +1084,8 @@ export const aiRoleplayService = {
       result = result.filter(s => s.topic === topic);
     }
 
-    return result;
+    // Easiest first: A1 → C2 (stable, so scenarios of one level keep their server order).
+    return result.sort((left, right) => scenarioLevelRank(left.level) - scenarioLevelRank(right.level));
   },
 
   resolveScenarioId(id) {
