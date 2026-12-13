@@ -1,12 +1,13 @@
-import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Search, X, RotateCcw, Loader2, MapPin, ChevronDown, Check } from 'lucide-react';
+import { RotateCcw, Loader2, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cultureService } from '@/features/culture/api/cultureService';
 import { EmptyState } from '@/shared/components/common/Ui';
+import SearchFilterToolbar from '@/shared/components/common/SearchFilterToolbar';
 
 const DESTINATION_LOCALES = {
   all: { vi: 'Toàn quốc', en: 'Nationwide' },
@@ -57,23 +58,6 @@ export function CultureExplorePage() {
   const [featured, setFeatured] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [destinationOpen, setDestinationOpen] = useState(false);
-  const destinationDropdownRef = useRef(null);
-
-  // Click outside to close custom destination dropdown
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (destinationDropdownRef.current && !destinationDropdownRef.current.contains(event.target)) {
-        setDestinationOpen(false);
-      }
-    };
-    if (destinationOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [destinationOpen]);
 
   // Fetch categories, destinations, and featured article on mount
   useEffect(() => {
@@ -132,12 +116,7 @@ export function CultureExplorePage() {
     setSelectedDestination('all');
   };
 
-  const isFiltered = search || selectedCategory !== 'all' || selectedDestination !== 'all';
-
-  const currentDestination = destinations.find((d) => d.id === selectedDestination) || destinations[0] || {
-    labelVi: 'Toàn quốc',
-    labelEn: 'Nationwide',
-  };
+  const isFiltered = Boolean(search.trim()) || selectedCategory !== 'all' || selectedDestination !== 'all';
 
   return (
     <div className="culture-page w-full max-w-full px-0 py-6 space-y-8">
@@ -223,307 +202,65 @@ export function CultureExplorePage() {
         </motion.div>
       )}
 
-      {/* Filter and Search Bar */}
-      <section className="bg-white rounded-2xl border border-[#E8E5DF] p-5 sm:p-6 shadow-xs space-y-5">
-        {/* Categories Bar */}
-        <div
-          className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none"
-          role="tablist"
-          aria-label={isVi ? "Chủ đề văn hóa" : "Culture topics"}
-        >
-          {categories.map((category) => {
-            const isActive = selectedCategory === category.id;
-            const categoryIcon = category.icon || (category.id === 'all' ? '✨' : '🏮');
-            return (
-              <button
-                key={category.id}
-                type="button"
-                className="secondary"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setSelectedCategory(category.id)}
-                style={{
-                  minHeight: '38px',
-                  maxHeight: '38px',
-                  height: '38px',
-                  padding: '0 16px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  borderRadius: '12px',
-                  border: isActive ? '1px solid #EA580C' : '1px solid #E2E8F0',
-                  background: isActive
-                    ? 'linear-gradient(135deg, #FF7A00 0%, #EA580C 100%)'
-                    : '#FFFFFF',
-                  color: isActive ? '#FFFFFF' : '#475569',
-                  fontSize: '13px',
-                  fontWeight: isActive ? 700 : 600,
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  boxShadow: isActive
-                    ? '0 4px 14px rgba(234, 88, 12, 0.28)'
-                    : '0 1px 2px rgba(0, 0, 0, 0.03)',
-                  transition: 'all 0.15s ease',
-                  userSelect: 'none',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.borderColor = '#FDBA74';
-                    e.currentTarget.style.background = '#FFF7ED';
-                    e.currentTarget.style.color = '#C2410C';
-                    e.currentTarget.style.transform = 'translateY(-1px)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.borderColor = '#E2E8F0';
-                    e.currentTarget.style.background = '#FFFFFF';
-                    e.currentTarget.style.color = '#475569';
-                    e.currentTarget.style.transform = 'translateY(0)';
-                  }
-                }}
-              >
-                <span style={{ fontSize: '14px', lineHeight: 1 }}>{categoryIcon}</span>
-                <span>
-                  <BilingualText
-                    vi={category.labelVi || category.nameVi || category.name || category.label}
-                    en={category.labelEn || category.nameEn || category.name || category.label}
-                  />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search & Custom Destination Dropdown */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#E8E5DF]">
-          <div className="relative flex-1 max-w-md">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
-            <input
-              type="text"
-              aria-label={isVi ? "Tìm câu chuyện văn hóa" : "Search cultural stories"}
-              placeholder={isVi ? "Tìm câu chuyện theo chủ đề hoặc từ khóa…" : "Search stories by topic or keyword…"}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-9 py-2 bg-white border border-[#E2E8F0] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl text-xs sm:text-sm text-[#1E293B] placeholder-[#94A3B8] outline-hidden transition-all shadow-xs h-[38px]"
-            />
-            {search && (
-              <button className="absolute right-3 top-1/2 -translate-y-1/2 hola-close-btn hola-close-btn--sm"
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 flex-wrap">
-            {/* Custom Destination Dropdown Menu */}
-            <div className="relative" ref={destinationDropdownRef}>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setDestinationOpen((prev) => !prev)}
-                aria-haspopup="listbox"
-                aria-expanded={destinationOpen}
-                style={{
-                  minHeight: '38px',
-                  maxHeight: '38px',
-                  height: '38px',
-                  padding: '0 14px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  borderRadius: '10px',
-                  border: destinationOpen ? '1px solid #F97316' : '1px solid #E2E8F0',
-                  background: '#FFFFFF',
-                  color: '#1E293B',
-                  cursor: 'pointer',
-                  boxShadow: destinationOpen
-                    ? '0 0 0 3px rgba(249, 115, 22, 0.15)'
-                    : '0 1px 2px rgba(0, 0, 0, 0.04)',
-                  transition: 'all 0.15s ease',
-                  userSelect: 'none',
-                }}
-              >
-                <MapPin size={15} className="text-[#F97316] flex-shrink-0" />
-                <span className="text-xs text-[#64748B] font-medium whitespace-nowrap">
-                  {isVi ? 'Điểm đến:' : 'Destination:'}
-                </span>
-                <span className="text-xs font-bold text-[#1E293B] whitespace-nowrap">
-                  {isVi ? getDestName(currentDestination, 'vi') : getDestName(currentDestination, 'en')}
-                </span>
-                <ChevronDown
-                  size={14}
-                  className={`text-[#64748B] flex-shrink-0 transition-transform duration-200 ${
-                    destinationOpen ? 'rotate-180 text-[#F97316]' : ''
-                  }`}
-                />
-              </button>
-
-              {/* Dropdown Menu Popup */}
-              {destinationOpen && (
-                <div
-                  role="listbox"
-                  aria-label={isVi ? 'Chọn điểm đến' : 'Select destination'}
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 6px)',
-                    right: 0,
-                    minWidth: '220px',
-                    maxHeight: '320px',
-                    overflowY: 'auto',
-                    background: '#FFFFFF',
-                    border: '1px solid #E2E8F0',
-                    borderRadius: '12px',
-                    padding: '6px',
-                    boxShadow: '0 14px 30px -4px rgba(0, 0, 0, 0.12), 0 6px 12px -2px rgba(0, 0, 0, 0.05)',
-                    zIndex: 50,
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: '6px 10px 8px 10px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      color: '#94A3B8',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                      borderBottom: '1px solid #F1F5F9',
-                      marginBottom: '4px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>{isVi ? 'ĐỊA PHƯƠNG / KHU VỰC' : 'REGION / DESTINATION'}</span>
-                    <span style={{ fontSize: '10px', color: '#CBD5E1', fontWeight: 600 }}>
-                      {destinations.length}
-                    </span>
-                  </div>
-
-                  {destinations.map((destination) => {
-                    const isSelected = selectedDestination === destination.id;
-                    const nameVi = getDestName(destination, 'vi');
-                    const nameEn = getDestName(destination, 'en');
-                    const primaryName = isVi ? nameVi : nameEn;
-                    const secondaryName = isVi ? nameEn : nameVi;
-                    const hasSecondary = secondaryName && secondaryName.toLowerCase() !== primaryName.toLowerCase();
-
-                    return (
-                      <button
-                        key={destination.id}
-                        type="button"
-                        className="secondary"
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => {
-                          setSelectedDestination(destination.id);
-                          setDestinationOpen(false);
-                        }}
-                        style={{
-                          width: '100%',
-                          minHeight: '34px',
-                          maxHeight: '40px',
-                          padding: '6px 10px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '8px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          background: isSelected ? '#FFF7ED' : 'transparent',
-                          color: isSelected ? '#C2410C' : '#334155',
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                          transition: 'background 0.12s ease',
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isSelected) {
-                            e.currentTarget.style.background = '#F8FAFC';
-                            e.currentTarget.style.color = '#0F172A';
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isSelected) {
-                            e.currentTarget.style.background = 'transparent';
-                            e.currentTarget.style.color = '#334155';
-                          }
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                          <MapPin
-                            size={14}
-                            className={isSelected ? 'text-[#EA580C]' : 'text-[#94A3B8]'}
-                            style={{ flexShrink: 0 }}
-                          />
-                          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
-                            <span style={{ fontSize: '13px', fontWeight: isSelected ? 700 : 500 }}>
-                              {primaryName}
-                            </span>
-                            {hasSecondary && (
-                              <span style={{ fontSize: '11px', color: isSelected ? '#EA580C' : '#94A3B8', opacity: 0.85 }}>
-                                {secondaryName}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {isSelected && (
-                          <Check size={15} className="text-[#EA580C]" style={{ flexShrink: 0, strokeWidth: 2.5 }} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <span className="text-xs font-bold text-[#475569] whitespace-nowrap bg-[#F8FAFC] px-3.5 py-2 rounded-xl border border-[#E2E8F0] inline-flex items-center gap-1.5 h-[38px]">
-              <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-              <span>{articles.length}</span>
-              <BilingualText vi="bài viết" en="articles" />
-            </span>
-
-            {isFiltered && (
-              <button
-                type="button"
-                className="secondary"
-                style={{
-                  minHeight: '38px',
-                  maxHeight: '38px',
-                  height: '38px',
-                  padding: '0 12px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  borderRadius: '10px',
-                  border: '1px solid #E2E8F0',
-                  background: '#FFFFFF',
-                  color: '#64748B',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = '#F97316';
-                  e.currentTarget.style.color = '#EA580C';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = '#E2E8F0';
-                  e.currentTarget.style.color = '#64748B';
-                }}
-                onClick={handleClearFilters}
-              >
-                <RotateCcw size={13} />
-                <BilingualText vi="Xóa bộ lọc" en="Clear filters" />
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
+      {/* Standardized Search & Filter Toolbar */}
+      <SearchFilterToolbar
+        heading={
+          <BilingualText
+            vi="Bạn muốn tìm hiểu văn hóa nào?"
+            en="What would you like to discover about Vietnamese culture?"
+          />
+        }
+        placeholder={
+          isVi
+            ? 'Tìm câu chuyện theo chủ đề hoặc từ khóa...'
+            : 'Search stories by topic or keyword...'
+        }
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchAriaLabel={isVi ? 'Tìm câu chuyện văn hóa' : 'Search cultural stories'}
+        clearAriaLabel={isVi ? 'Xóa tìm kiếm' : 'Clear search'}
+        fields={[
+          {
+            id: 'category',
+            label: <BilingualText vi="Danh mục" en="Category" />,
+            ariaLabel: isVi ? 'Danh mục văn hóa' : 'Culture category',
+            value: selectedCategory,
+            onChange: setSelectedCategory,
+            options: categories.map((category) => ({
+              value: category.id,
+              label:
+                category.id === 'all'
+                  ? isVi
+                    ? 'Tất cả danh mục'
+                    : 'All categories'
+                  : isVi
+                    ? category.labelVi || category.nameVi || category.name || category.label
+                    : category.labelEn || category.nameEn || category.name || category.label,
+            })),
+          },
+          {
+            id: 'destination',
+            label: <BilingualText vi="Điểm đến" en="Destination" />,
+            ariaLabel: isVi ? 'Điểm đến' : 'Destination',
+            value: selectedDestination,
+            onChange: setSelectedDestination,
+            options: destinations.map((destination) => ({
+              value: destination.id,
+              label: getDestName(destination, isVi ? 'vi' : 'en'),
+            })),
+          },
+        ]}
+        meta={
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#475569]">
+            <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+            <span>{articles.length}</span>
+            <BilingualText vi="bài viết" en="articles" />
+          </span>
+        }
+        showReset={isFiltered}
+        resetLabel={<BilingualText vi="Đặt lại bộ lọc" en="Reset filters" />}
+        onReset={handleClearFilters}
+      />
 
       {/* Stories Grid */}
       {loadError ? <EmptyState title={<BilingualText vi="Không thể tải thư viện văn hóa" en="Unable to load the culture library" />} description={<BilingualText vi="Vui lòng tải lại trang để thử lại." en="Please reload the page to try again." />} /> : isLoading ? (

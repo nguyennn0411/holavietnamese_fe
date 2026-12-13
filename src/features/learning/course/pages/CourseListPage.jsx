@@ -1,10 +1,8 @@
-import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  Search,
-  X,
   Play,
   ArrowRight,
   Compass,
@@ -14,6 +12,7 @@ import { useCourses } from '@/features/learning/course/hooks/useCourses';
 import { CourseCard } from '@/features/learning/course/components/CourseCard';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { EmptyState, Artwork } from '@/shared/components/common/Ui';
+import SearchFilterToolbar from '@/shared/components/common/SearchFilterToolbar';
 import {
   GOAL_PROFILES,
   PACE_PROFILES,
@@ -31,6 +30,7 @@ const LEVEL_COLORS = {
 };
 
 export function CourseListPage() {
+  const bLabel = useBilingualLabel();
   const resource = useCourses();
   const [searchParams] = useSearchParams();
   const requestedLevel = searchParams.get('level')?.toUpperCase();
@@ -233,126 +233,65 @@ export function CourseListPage() {
                 </section>
               )}
 
-              {/* Modern Filter Toolbar */}
-              <section className="bg-white rounded-2xl border border-[#E8E5DF] p-4 sm:p-5 shadow-2xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  {/* Search Bar */}
-                  <div className="relative flex-1 max-w-full sm:max-w-md md:max-w-lg">
-                    <Search
-                      size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]"
-                    />
-                    <input
-                      type="text"
-                      aria-label={bilingualLabel("Tìm khóa học", "Search courses")}
-                      placeholder={bilingualLabel("Tìm khóa học theo tên hoặc nội dung…", "Search courses by title or topic…")}
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-full pl-9 pr-9 py-2 bg-white border border-[#E2E8F0] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/15 rounded-xl text-xs sm:text-sm text-[#1E293B] placeholder:text-[#94A3B8] transition-all outline-hidden shadow-2xs"
-                    />
-                    {search && (
-                      <button className="absolute right-2.5 top-1/2 -translate-y-1/2 hola-close-btn hola-close-btn--sm"
-                        type="button"
-                        onClick={() => setSearch('')}
-                        aria-label={bilingualLabel("Xóa tìm kiếm", "Clear search")}
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="text-xs font-medium text-[#64748B] flex items-center gap-1.5 self-start sm:self-center shrink-0">
-                    <Compass size={14} className="text-[#F97316]" />
+              {/* Standardized Search & Filter Toolbar */}
+              <SearchFilterToolbar
+                heading={
+                  <BilingualText
+                    vi="Bạn muốn học khóa học nào?"
+                    en="Which course would you like to study?"
+                  />
+                }
+                placeholder={bLabel(
+                  'Tìm khóa học theo tên hoặc nội dung...',
+                  'Search courses by title or content...'
+                )}
+                searchValue={search}
+                onSearchChange={setSearch}
+                searchAriaLabel={bLabel('Tìm khóa học', 'Search courses')}
+                clearAriaLabel={bLabel('Xóa tìm kiếm', 'Clear search')}
+                fields={[
+                  {
+                    id: 'status',
+                    label: <BilingualText vi="Trạng thái" en="Status" />,
+                    ariaLabel: bLabel('Trạng thái học tập', 'Learning status'),
+                    value: statusFilter,
+                    onChange: setStatusFilter,
+                    options: statusOptions.map((opt) => ({
+                      value: opt.id,
+                      label: `${bLabel(opt.label, opt.labelEn)} (${opt.count})`,
+                    })),
+                  },
+                  {
+                    id: 'level',
+                    label: <BilingualText vi="Trình độ" en="Level" />,
+                    ariaLabel: bLabel('Trình độ khóa học', 'Course level'),
+                    value: level,
+                    onChange: setLevel,
+                    options: levelOptions.map((opt) => ({
+                      value: opt.id,
+                      label: bLabel(opt.label, opt.labelEn),
+                    })),
+                  },
+                ]}
+                meta={
+                  <>
+                    <Compass size={14} className="text-[#F97316] shrink-0" aria-hidden="true" />
                     <span>
-                      <BilingualText>{"Khám phá kho khóa học chuẩn CEFR"}</BilingualText>
+                      <BilingualText
+                        vi="Khám phá kho khóa học chuẩn CEFR."
+                        en="Explore the CEFR-aligned course catalog."
+                      />
                     </span>
-                  </div>
-                </div>
-
-                <div className="space-y-3 pt-3 border-t border-[#E8E5DF]/60">
-                  {/* Status Filter Tabs / Segmented Controls */}
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                    <span className="text-[11px] font-bold text-[#94A3B8] uppercase tracking-wider min-w-[72px] shrink-0">
-                      <BilingualText vi="Trạng thái" en="Status" />
-                    </span>
-                    <div
-                      className="flex flex-wrap items-center gap-1.5"
-                      role="tablist"
-                      aria-label={bilingualLabel("Trạng thái học tập", "Learning status")}
-                    >
-                      {statusOptions.map((opt) => {
-                        const isActive = statusFilter === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={isActive}
-                            onClick={() => setStatusFilter(opt.id)}
-                            className={`course-filter-btn secondary flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer ${
-                              isActive
-                                ? 'is-active bg-[#FFF1E6] text-[#EA580C] border border-[#FDBA74] shadow-2xs font-bold'
-                                : 'bg-white text-[#64748B] hover:text-[#1E293B] hover:bg-[#F8FAFC] border border-[#E2E8F0]'
-                            }`}
-                          >
-                            <BilingualText vi={opt.label} en={opt.labelEn} />
-                            <span
-                              className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
-                                isActive
-                                  ? 'bg-[#EA580C]/15 text-[#EA580C]'
-                                  : 'bg-[#E2E8F0] text-[#64748B]'
-                              }`}
-                            >
-                              {opt.count}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Level Filter Chips */}
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                    <span className="text-[11px] font-bold text-[#94A3B8] uppercase tracking-wider min-w-[72px] shrink-0">
-                      <BilingualText vi="Trình độ" en="Level" />
-                    </span>
-                    <div
-                      className="flex flex-wrap items-center gap-1.5"
-                      role="tablist"
-                      aria-label={bilingualLabel("Trình độ khóa học", "Course level")}
-                    >
-                      {levelOptions.map((opt) => {
-                        const isActive = level === opt.id;
-                        const dotColor = LEVEL_COLORS[opt.id] || 'bg-stone-400';
-
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={isActive}
-                            onClick={() => setLevel(opt.id)}
-                            className={`course-filter-btn secondary flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
-                              isActive
-                                ? 'is-active bg-[#FFF1E6] text-[#EA580C] border border-[#FDBA74] font-bold shadow-2xs'
-                                : 'bg-white text-[#64748B] hover:text-[#1E293B] hover:bg-[#F8FAFC] border border-[#E2E8F0]'
-                            }`}
-                          >
-                            {opt.id !== 'all' && (
-                              <span
-                                className={`w-2 h-2 rounded-full shrink-0 ${
-                                  isActive ? 'bg-[#EA580C]' : dotColor
-                                }`}
-                              />
-                            )}
-                            <BilingualText vi={opt.label} en={opt.labelEn} />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </section>
+                  </>
+                }
+                showReset={Boolean(search.trim()) || statusFilter !== 'all' || level !== 'all'}
+                resetLabel={<BilingualText vi="Đặt lại bộ lọc" en="Reset filters" />}
+                onReset={() => {
+                  setSearch('');
+                  setStatusFilter('all');
+                  setLevel('all');
+                }}
+              />
 
               {/* Resume Course Strip if Enrolled (only on all filter without active search) */}
               {enrolled.length > 0 && statusFilter === 'all' && !search && (() => {
@@ -440,11 +379,11 @@ export function CourseListPage() {
               ) : (
                 <div className="space-y-4">
                   <EmptyState
-                    title={items.length ? bilingualLabel('Không tìm thấy khóa học phù hợp', 'No matching courses found') : bilingualLabel('Các khóa học sẽ sớm có mặt', 'Courses coming soon')}
+                    title={items.length ? bLabel('Không tìm thấy khóa học phù hợp', 'No matching courses found') : bLabel('Các khóa học sẽ sớm có mặt', 'Courses coming soon')}
                     description={
                       items.length
-                        ? bilingualLabel('Thử thay đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc trình độ / trạng thái.', 'Try changing your search keywords or adjusting level / status filters.')
-                        : bilingualLabel('Hãy quay lại sau để đón đọc những bài học mới nhất.', 'Please check back later for the latest lessons.')
+                        ? bLabel('Thử thay đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc trình độ / trạng thái.', 'Try changing your search keywords or adjusting level / status filters.')
+                        : bLabel('Hãy quay lại sau để đón đọc những bài học mới nhất.', 'Please check back later for the latest lessons.')
                     }
                   />
                   {(search || level !== 'all' || statusFilter !== 'all') && (

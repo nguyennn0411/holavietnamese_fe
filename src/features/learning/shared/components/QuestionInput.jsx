@@ -1,4 +1,4 @@
-import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
@@ -7,6 +7,7 @@ import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 export function QuestionInput({ question, answer = {}, onChange, disabled = false }) {
   useTextLanguage();
+  const bLabel = useBilingualLabel();
   const type = question.questionType || 'FILL_BLANK';
   const options = question.options || [];
   const choice =
@@ -84,7 +85,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                     <ContentImage
                       className="option-image max-h-36 w-auto object-contain rounded-lg"
                       src={option.imageUrl}
-                      alt={option.textVi || option.text || option.textEn || bilingualLabel(`Lựa chọn ${index + 1}`, `Option ${index + 1}`)}
+                      alt={option.textVi || option.text || option.textEn || bLabel(`Lựa chọn ${index + 1}`, `Option ${index + 1}`)}
                     />
                   </div>
                 )}
@@ -148,7 +149,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
         {/* Selected Word Sequence Tray */}
         <div className="space-y-2">
           <label className="text-xs font-bold uppercase tracking-wider text-[#6B7280] block">
-            <BilingualText>{"Câu của bạn (bấm vào từ để bỏ chọn):"}</BilingualText>
+            <BilingualText vi="Câu của bạn (bấm vào từ để bỏ chọn):" en="Your sentence (click a word to remove):" />
           </label>
           <div className="reorder-answer min-h-[85px] p-4 rounded-2xl bg-[#F9FAFB] border-2 border-dashed border-[#E5E7EB] flex flex-wrap gap-2.5 items-center transition-all">
             {sequence.length > 0 ? (
@@ -162,7 +163,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                     disabled={disabled}
                     onClick={() => handleRemoveWord(id)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#1F2937] font-bold text-sm shadow-xs border border-[#E5E7EB] hover:border-[#F28C45] hover:text-[#F28C45] transition-all cursor-pointer group active:scale-95"
-                    title={bilingualLabel("Bấm để loại bỏ", "Click to remove")}
+                    title={bLabel("Bấm để loại bỏ", "Click to remove")}
                   >
                     <span>{text}</span>
                     <X size={13} className="shrink-0" />
@@ -171,7 +172,10 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
               })
             ) : (
               <p className="text-xs text-[#6B7280] italic m-auto text-center py-2">
-                <BilingualText>{"Chọn các từ bên dưới theo thứ tự đúng để ghép thành câu hoàn chỉnh."}</BilingualText>
+                <BilingualText
+                  vi="Chọn các từ bên dưới theo thứ tự đúng để ghép thành câu hoàn chỉnh."
+                  en="Select the words below in the correct order to form a complete sentence."
+                />
               </p>
             )}
           </div>
@@ -180,7 +184,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
         {/* Available Word Bank */}
         <div className="space-y-2">
           <label className="text-xs font-bold uppercase tracking-wider text-[#6B7280] block">
-            <BilingualText>{"Kho từ vựng có sẵn:"}</BilingualText>
+            <BilingualText vi="Kho từ có sẵn:" en="Available word bank:" />
           </label>
           <div className="actions flex flex-wrap gap-2.5 p-3.5 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xs">
             {unusedOptions.length > 0 ? (
@@ -192,12 +196,12 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                   onClick={() => handleAddWord(opt.id)}
                   className="px-3.5 py-2 rounded-xl bg-[#F9FAFB] text-[#1F2937] hover:bg-[#FFF4E8] hover:text-[#F28C45] hover:border-[#FED7AA] font-bold text-sm border border-[#E5E7EB] shadow-2xs transition-all cursor-pointer active:scale-95"
                 >
-                  <BilingualText vi={opt.textVi || opt.text || opt.textEn} en={opt.textEn} />
+                  {opt.textVi || opt.text || opt.textEn}
                 </button>
               ))
             ) : (
               <p className="text-xs text-[#9CA3AF] italic py-1 px-2">
-                <BilingualText>{"Tất cả các từ đã được đặt vào câu."}</BilingualText>
+                <BilingualText vi="Tất cả các từ đã được đặt vào câu." en="All words have been placed in the sentence." />
               </p>
             )}
           </div>
@@ -223,7 +227,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                     disabled={disabled || index === 0}
                     onClick={() => onChange({ sequence: moveItem(sequence, index, -1) })}
                     className="p-1 rounded text-stone-600 hover:bg-white disabled:opacity-30 cursor-pointer"
-                    aria-label={bilingualLabel(`Đưa từ ${index + 1} lên`, `Move word ${index + 1} up`)}
+                    aria-label={bLabel(`Đưa từ ${index + 1} lên`, `Move word ${index + 1} up`)}
                   >
                     <ArrowUp size={12} />
                   </button>
@@ -232,7 +236,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                     disabled={disabled || index === sequence.length - 1}
                     onClick={() => onChange({ sequence: moveItem(sequence, index, 1) })}
                     className="p-1 rounded text-stone-600 hover:bg-white disabled:opacity-30 cursor-pointer"
-                    aria-label={bilingualLabel(`Đưa từ ${index + 1} xuống`, `Move word ${index + 1} down`)}
+                    aria-label={bLabel(`Đưa từ ${index + 1} xuống`, `Move word ${index + 1} down`)}
                   >
                     <ArrowDown size={12} />
                   </button>
@@ -259,7 +263,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
             {targets.map((option, index) => (
               <div key={option.id} className="p-3.5 rounded-2xl bg-white border border-[#E5E7EB] space-y-2 shadow-2xs">
                 <strong className="block text-xs font-bold text-[#1F2937]">
-                  <BilingualText vi={option.textVi || option.text || option.textEn || `Lựa chọn ${index + 1}`} en={option.textEn} />
+                  {option.textVi || option.text || option.textEn || bLabel(`Lựa chọn ${index + 1}`, `Option ${index + 1}`)}
                 </strong>
                 <OptionMedia option={option} index={index} />
               </div>
@@ -275,7 +279,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
             >
               <div className="space-y-1 min-w-0">
                 <span className="font-bold text-sm text-[#1F2937] block">
-                  <BilingualText vi={option.textVi || option.text || option.textEn || `Mục ${index + 1}`} en={option.textEn} />
+                  {option.textVi || option.text || option.textEn || bLabel(`Mục ${index + 1}`, `Item ${index + 1}`)}
                 </span>
                 <OptionMedia option={option} index={index} />
               </div>
@@ -291,12 +295,12 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                   }
                   minWidth="240px"
                 >
-                  <option value="">{bilingualLabel("— Chọn cặp tương ứng —")}</option>
+                  <option value="">{bLabel("— Chọn cặp tương ứng —", "— Select matching pair —")}</option>
                   {targets
                     .filter((item) => String(item.id) !== String(option.id))
                     .map((item, i) => (
                       <option key={item.id} value={item.id}>
-                        {item.textVi || item.text || item.textEn || bilingualLabel(`Lựa chọn ${i + 1}`)}
+                        {item.textVi || item.text || item.textEn || bLabel(`Lựa chọn ${i + 1}`, `Option ${i + 1}`)}
                       </option>
                     ))}
                 </HolaNativeSelect>
@@ -312,7 +316,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
   return (
     <div className="text-answer space-y-3 my-4 max-w-3xl mx-auto">
       <label className="text-xs font-bold uppercase tracking-wider text-[#6B7280] block">
-        <BilingualText>{"Nhập câu trả lời của bạn:"}</BilingualText>
+        <BilingualText vi="Nhập câu trả lời của bạn:" en="Enter your answer:" />
       </label>
       <div className="relative">
         <textarea
@@ -320,18 +324,22 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
           disabled={disabled}
           value={typeof answer === 'string' ? answer : answer?.text || ''}
           onChange={(event) => onChange({ text: event.target.value })}
-          placeholder={bilingualLabel("Gõ câu trả lời bằng tiếng Việt tại đây…")}
-          className="w-full p-4 rounded-2xl bg-white border border-[#E5E7EB] focus:border-[#F28C45] focus:ring-2 focus:ring-[#F28C45]/15 text-sm sm:text-base font-semibold text-[#1F2937] placeholder-stone-400 outline-none transition-all vn-diacritic-safe"
+          placeholder={bLabel("Gõ câu trả lời bằng tiếng Việt tại đây…", "Type your answer in Vietnamese here…")}
+          className="w-full p-4 rounded-xl bg-white border border-[#E5E7EB] focus:border-[#F28C45] focus:ring-2 focus:ring-[#F28C45]/15 text-sm sm:text-base font-semibold text-[#1F2937] placeholder-stone-400 outline-none transition-all vn-diacritic-safe"
         />
       </div>
       <p className="text-[11px] text-[#6B7280] italic">
-        <BilingualText>{"Gợi ý: Chú ý dấu câu và thanh điệu tiếng Việt (Sắc, Huyền, Hỏi, Ngã, Nặng)."}</BilingualText>
+        <BilingualText
+          vi="Gợi ý: Chú ý dấu câu và thanh điệu tiếng Việt (Sắc, Huyền, Hỏi, Ngã, Nặng)."
+          en="Tip: Pay attention to Vietnamese punctuation and tone marks (Sắc, Huyền, Hỏi, Ngã, Nặng)."
+        />
       </p>
     </div>
   );
 }
 
 function OptionMedia({ option, index }) {
+  const bLabel = useBilingualLabel();
   if (!option.imageUrl && !option.audioUrl) return null;
   return (
     <div className="pt-1 space-y-1.5">
@@ -340,7 +348,7 @@ function OptionMedia({ option, index }) {
           <ContentImage
             className="option-image max-h-32 w-auto object-contain rounded-lg"
             src={option.imageUrl}
-            alt={option.textVi || option.text || option.textEn || bilingualLabel(`Lựa chọn ${index + 1}`, `Option ${index + 1}`)}
+            alt={option.textVi || option.text || option.textEn || bLabel(`Lựa chọn ${index + 1}`, `Option ${index + 1}`)}
           />
         </div>
       )}

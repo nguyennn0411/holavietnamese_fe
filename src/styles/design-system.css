@@ -454,7 +454,7 @@ input,select,textarea{color:var(--color-ink);background:var(--color-surface);bor
 }
 
 /* Global Lucian Input, Select, Textarea Focus Ring */
-input:not([type="checkbox"]):not([type="radio"]):not(.diacritic-typing-input):focus,
+input:not([type="checkbox"]):not([type="radio"]):not(.diacritic-typing-input):not(.search-filter-toolbar__input):focus,
 select:focus,
 textarea:focus {
   border-color: var(--primary-orange) !important;
@@ -783,10 +783,10 @@ select option:checked {
 }
 
 /* 5. FORM INPUTS & FOCUS RINGS */
-input:not(.diacritic-typing-input):focus,
+input:not(.diacritic-typing-input):not(.search-filter-toolbar__input):focus,
 select:focus,
 textarea:focus,
-input:not(.diacritic-typing-input):focus-visible,
+input:not(.diacritic-typing-input):not(.search-filter-toolbar__input):focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   background-color: #FFFFFF !important;
@@ -797,10 +797,13 @@ textarea:focus-visible {
   color: #1E293B !important;
 }
 
-/* Reset for dictionary search box & diacritic typing input to prevent double border */
+/* Reset for dictionary search box, shared search-filter toolbar & diacritic typing input to prevent double border */
 .dictionary-search-box input,
 .dictionary-search-box input:focus,
 .dictionary-search-box input:focus-visible,
+.search-filter-toolbar__search-box input,
+.search-filter-toolbar__search-box input:focus,
+.search-filter-toolbar__search-box input:focus-visible,
 #dictionary-search,
 #dictionary-search:focus,
 #dictionary-search:focus-visible,

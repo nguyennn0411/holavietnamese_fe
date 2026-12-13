@@ -35,8 +35,8 @@ export function BilingualTextProvider({ language, children }) {
 
 export function useTextLanguage() {
   const { i18n: activeI18n } = useTranslation();
-  useContext(TextLanguageContext);
-  return resolveI18nLang(activeI18n);
+  const contextLang = useContext(TextLanguageContext);
+  return contextLang === 'vi' || contextLang === 'en' ? contextLang : resolveI18nLang(activeI18n);
 }
 
 const patterns = [
@@ -178,11 +178,11 @@ export function englishLabel(value) {
 
 export function useBilingualLabel() {
   const { i18n: activeI18n } = useTranslation();
-  useContext(TextLanguageContext);
-  const currentLang = resolveI18nLang(activeI18n);
+  const contextLang = useContext(TextLanguageContext);
+  const currentLang = contextLang === 'vi' || contextLang === 'en' ? contextLang : resolveI18nLang(activeI18n);
   return useCallback((value, enFallback) => {
-    if (value && typeof value === 'object' && value.vi) {
-      return currentLang === 'vi' ? value.vi : (value.en || value.vi);
+    if (value && typeof value === 'object' && (value.vi || value.en)) {
+      return currentLang === 'vi' ? (value.vi || value.en) : (value.en || value.vi);
     }
     if (enFallback !== undefined) {
       return currentLang === 'vi' ? value : enFallback;
@@ -196,12 +196,17 @@ export function useBilingualLabel() {
 
 export function BilingualText({ children, vi, en, className = '' }) {
   const { i18n: activeI18n } = useTranslation();
-  useContext(TextLanguageContext);
-  const currentLang = resolveI18nLang(activeI18n);
+  const contextLang = useContext(TextLanguageContext);
+  const currentLang = contextLang === 'vi' || contextLang === 'en' ? contextLang : resolveI18nLang(activeI18n);
 
-  const pair = en ? [vi ?? children, en] : bilingualPair(vi !== undefined ? vi : children);
-  if (!pair || (typeof pair[0] === 'string' && pair[0].toLowerCase() === pair[1].toLowerCase())) {
-    return children ?? vi ?? null;
+  const hasExplicitVi = vi !== undefined && vi !== null && (typeof vi !== 'string' || vi.trim() !== '');
+  const hasExplicitEn = en !== undefined && en !== null && (typeof en !== 'string' || en.trim() !== '');
+
+  const pair = (hasExplicitVi || hasExplicitEn)
+    ? [hasExplicitVi ? vi : en, hasExplicitEn ? en : vi]
+    : bilingualPair(children);
+  if (!pair || (typeof pair[0] === 'string' && typeof pair[1] === 'string' && pair[0].toLowerCase() === pair[1].toLowerCase())) {
+    return (hasExplicitVi ? vi : hasExplicitEn ? en : children) ?? null;
   }
   return (
     <span className={`bilingual-text ${className}`.trim()}>

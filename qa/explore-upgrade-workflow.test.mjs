@@ -26,20 +26,22 @@ test('Learner Explore page removes CEFR level filtering, learningPath call, and 
   assert.doesNotMatch(exploreSource, /CEFR_LEVELS/);
   assert.match(destinationApiSource, /paramsOf\(filters,\s*\['keyword',\s*'region'\]\)/);
 
-  // Filter toolbar order: Regions -> Search input -> Search btn -> Reset btn
-  const regionIdx = exploreSource.indexOf('explore-region-buttons');
-  const keywordIdx = exploreSource.indexOf('explore-keyword-filter');
-  const searchBtnIdx = exploreSource.indexOf('explore-search-btn');
-  const resetBtnIdx = exploreSource.indexOf('explore-reset-btn');
-  assert.ok(regionIdx > 0 && regionIdx < keywordIdx && keywordIdx < searchBtnIdx && searchBtnIdx < resetBtnIdx);
+  const toolbarCssSource = await read('src/shared/components/common/SearchFilterToolbar.css');
+
+  // Standardized SearchFilterToolbar: search submit -> Region dropdown -> Reset filters
+  assert.match(exploreSource, /<SearchFilterToolbar/);
+  assert.match(exploreSource, /onSubmit=/);
+  assert.match(exploreSource, /submitLabel=/);
+  assert.match(exploreSource, /id:\s*'region'/);
+  assert.match(exploreSource, /onReset=/);
 
   // Syncs map selection with current filtered list
   assert.match(exploreSource, /syncedActiveId/);
   assert.match(exploreSource, /setActiveDestinationId\(null\)/);
 
-  // Scoped CSS prevents heritage.css global button override
-  assert.match(cssSource, /\.explore-page \.explore-region-buttons button\.explore-region-btn\.is-active/);
-  assert.match(cssSource, /background:\s*#EA580C\s*!important/);
+  // Scoped toolbar CSS prevents heritage.css global button override on secondary controls
+  assert.match(toolbarCssSource, /\.search-filter-toolbar button\.secondary\.search-filter-toolbar__reset/);
+  assert.match(toolbarCssSource, /\.search-filter-toolbar \.hola-select-trigger/);
 });
 
 test('Content Creator DestinationStudioEditor & DestinationContentEditor preserve draft state across 4 tabs and course links', async () => {

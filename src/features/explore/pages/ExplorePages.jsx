@@ -14,7 +14,8 @@ import { DESTINATION_REGIONS } from '@/features/explore/models/Destination';
 import { destinationService } from '@/features/explore/api/destinationService';
 import { ROUTES } from '@/constants/routes';
 import '@/features/explore/components/destinations.css';
-import { Search, X, ArrowLeft } from 'lucide-react';
+import SearchFilterToolbar from '@/shared/components/common/SearchFilterToolbar';
+import { ArrowLeft } from 'lucide-react';
 
 const emptyFilters = { keyword: '', region: '' };
 
@@ -63,78 +64,53 @@ export function ExploreVietnamPage() {
         </div>
       </div>
 
-      {/* Modern Filter Toolbar: Vung mien -> O tim kiem -> Nut Tim kiem -> Nut Dat lai */}
-      <form
-        className="explore-toolbar bg-white rounded-2xl border border-[#E8E5DF] p-4 sm:p-5 shadow-xs"
-        onSubmit={event => {
+      {/* Standardized Search & Filter Toolbar */}
+      <SearchFilterToolbar
+        heading={
+          <BilingualText
+            vi="Bạn muốn khám phá nơi nào?"
+            en="Where would you like to explore?"
+          />
+        }
+        placeholder={
+          isVi
+            ? 'Tìm theo tên tiếng Việt hoặc tiếng Anh...'
+            : 'Search by Vietnamese or English name...'
+        }
+        searchValue={keyword}
+        onSearchChange={setKeyword}
+        searchAriaLabel={isVi ? 'Tìm kiếm điểm đến' : 'Search destinations'}
+        clearAriaLabel={isVi ? 'Xóa từ khóa' : 'Clear keyword'}
+        onSubmit={(event) => {
           event.preventDefault();
           setActiveDestinationId(null);
-          setQuery(current => ({ ...current, keyword: keyword.trim() }));
+          setQuery((current) => ({ ...current, keyword: keyword.trim() }));
         }}
-      >
-        <div className="explore-region-buttons" role="group" aria-label={isVi ? 'Lọc theo vùng miền' : 'Filter by region'}>
-          <span className="explore-region-label"><BilingualText vi="Vùng miền:" en="Region:" /></span>
-          <button
-            type="button"
-            aria-pressed={!query.region}
-            onClick={() => handleRegionClick('')}
-            className={`explore-region-btn ${!query.region ? 'is-active' : 'secondary'}`}
-          >
-            <BilingualText vi="Tất cả" en="All" />
-          </button>
-          {DESTINATION_REGIONS.map(reg => (
-            <button
-              key={reg.value}
-              type="button"
-              aria-pressed={query.region === reg.value}
-              onClick={() => handleRegionClick(reg.value)}
-              className={`explore-region-btn ${query.region === reg.value ? 'is-active' : 'secondary'}`}
-            >
-              <BilingualText vi={reg.vi} en={reg.en} />
-            </button>
-          ))}
-        </div>
-
-        <label className="explore-keyword-filter">
-          <span className="sr-only"><BilingualText vi="Tìm kiếm điểm đến" en="Search destinations" /></span>
-          <div className="explore-keyword-box">
-            <Search size={16} className="explore-keyword-icon" aria-hidden="true" />
-            <input
-              value={keyword}
-              onChange={event => setKeyword(event.target.value)}
-              placeholder={isVi ? 'Tìm theo tên tiếng Việt hoặc tiếng Anh…' : 'Search Vietnamese or English name…'}
-              className="explore-keyword-input"
-            />
-            {keyword && (
-              <button
-                type="button"
-                aria-label={isVi ? 'Xóa từ khóa' : 'Clear keyword'}
-                onClick={() => setKeyword('')}
-                className="explore-keyword-clear hola-close-btn hola-close-btn--sm"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-        </label>
-
-        <div className="actions explore-toolbar-actions">
-          <button type="submit" className="explore-search-btn">
-            <BilingualText vi="Tìm kiếm" en="Search" />
-          </button>
-          <button
-            type="button"
-            className="secondary explore-reset-btn"
-            onClick={() => {
-              setKeyword('');
-              setActiveDestinationId(null);
-              setQuery(emptyFilters);
-            }}
-          >
-            <BilingualText vi="Đặt lại" en="Reset" />
-          </button>
-        </div>
-      </form>
+        submitLabel={<BilingualText vi="Tìm kiếm" en="Search" />}
+        fields={[
+          {
+            id: 'region',
+            label: <BilingualText vi="Vùng miền" en="Region" />,
+            ariaLabel: isVi ? 'Lọc theo vùng miền' : 'Filter by region',
+            value: query.region,
+            onChange: handleRegionClick,
+            options: [
+              { value: '', label: isVi ? 'Tất cả vùng miền' : 'All regions' },
+              ...DESTINATION_REGIONS.map((reg) => ({
+                value: reg.value,
+                label: isVi ? reg.vi : reg.en,
+              })),
+            ],
+          },
+        ]}
+        showReset={Boolean(keyword.trim() || query.keyword || query.region)}
+        resetLabel={<BilingualText vi="Đặt lại bộ lọc" en="Reset filters" />}
+        onReset={() => {
+          setKeyword('');
+          setActiveDestinationId(null);
+          setQuery(emptyFilters);
+        }}
+      />
 
       {/* Destinations Board */}
       {!isAuthenticated ? <EmptyState title={<BilingualText vi="Đăng nhập để khám phá" en="Sign in to explore" />}><Link className="button" to={ROUTES.LOGIN}><BilingualText vi="Đăng nhập" en="Sign in" /></Link></EmptyState> : <ResourceState resource={resource}>

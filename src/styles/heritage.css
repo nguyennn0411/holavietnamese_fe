@@ -30,7 +30,7 @@ button:disabled { opacity:.5; }
 input,textarea,select { min-height:46px; max-width:100%; border:1px solid var(--color-border); border-radius:var(--radius-control); color:var(--color-ink); background:var(--color-surface); padding:11px 13px; font-size:14px; }
 textarea { min-height:96px; line-height:1.6; }
 input[type=checkbox],input[type=radio] { min-height:0; accent-color:var(--color-red); }
-input:not(.diacritic-typing-input):focus,textarea:focus,select:focus { outline:2px solid rgba(245, 158, 11, 0.6); outline-offset:2px; border-color:var(--color-red); }
+input:not(.diacritic-typing-input):not(.search-filter-toolbar__input):focus,textarea:focus,select:focus { outline:2px solid rgba(245, 158, 11, 0.6); outline-offset:2px; border-color:var(--color-red); }
 .diacritic-typing-input:focus,.diacritic-typing-input:focus-visible { outline:none !important; box-shadow:none !important; }
 input::placeholder,textarea::placeholder { color:var(--color-muted); opacity:.85; }
 label { min-width:0; }
