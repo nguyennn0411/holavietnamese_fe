@@ -429,6 +429,7 @@ function LessonScreen({ courseId, lessonId }) {
                         activeActivityId={activeLessonState?.activeActivityId ?? null}
                         activityProgress={activeLessonState?.progress || null}
                         onSelectActivity={activeLessonState?.selectActivity || null}
+                        lockedActivityIds={activeLessonState?.lockedActivityIds || null}
                       />
                     </div>
                   </aside>
@@ -515,6 +516,7 @@ function LessonScreen({ courseId, lessonId }) {
                       activeActivityId={activeLessonState?.activeActivityId ?? null}
                       activityProgress={activeLessonState?.progress || null}
                       onSelectActivity={activeLessonState?.selectActivity || null}
+                      lockedActivityIds={activeLessonState?.lockedActivityIds || null}
                       isDrawer
                     />
                   </div>

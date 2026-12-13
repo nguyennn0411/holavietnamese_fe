@@ -286,6 +286,13 @@
   color: #253044 !important;
 }
 
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-locked,
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-locked:hover {
+  background: transparent !important;
+  color: #64748B !important;
+  opacity: 0.75;
+}
+
 .lesson-roadmap-card .lesson-sidebar-activity-row.is-current,
 .lesson-roadmap-card .lesson-sidebar-activity-row.is-current:hover {
   background: #FFF0D8 !important;

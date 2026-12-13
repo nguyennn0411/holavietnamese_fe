@@ -9,6 +9,7 @@ import {
   getCachedLessonContent,
   updateCachedLessonProgress,
 } from '@/features/learning/lesson/utils/lessonCache';
+import { lockedActivityIds, nextOpenActivityIndex } from '@/features/learning/lesson/utils/activityLocks';
 import { normalizeActivityContent } from '@/features/learning/lesson/utils/activityContentNormalizer';
 import { useCallback, useState, useMemo, useRef, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -388,24 +389,30 @@ function ActivityWorkspace({
     (activity) => String(activity.id) === params.get('activity')
   );
 
-  const defaultIndex = useMemo(() => {
-    if (requested >= 0) return requested;
-    const firstIncomplete = activities.findIndex(
-      (act) => !lesson.progress?.activities?.some(
-        (p) => String(p.activityId) === String(act.id) && p.status === 'COMPLETED'
-      )
-    );
-    return firstIncomplete >= 0 ? firstIncomplete : 0;
-  }, [requested, activities, lesson.progress]);
+  // Preview and trial lessons can be browsed freely; enrolled learners go in order.
+  const sequential = !preview && !trialMode;
+  const [progress, setProgress] = useState(lesson.progress);
+  const lockedIds = useMemo(
+    () => (sequential ? lockedActivityIds(activities, progress) : new Set()),
+    [sequential, activities, progress]
+  );
+  const lockedIdsRef = useRef(lockedIds);
+  useEffect(() => {
+    lockedIdsRef.current = lockedIds;
+  }, [lockedIds]);
+  const isLockedIndex = (i) => lockedIds.has(String(activities[i]?.id));
+  const openIndex = nextOpenActivityIndex(activities, progress);
 
-  const [index, setIndex] = useState(defaultIndex);
+  const [index, setIndex] = useState(() =>
+    requested >= 0 && !isLockedIndex(requested) ? requested : openIndex
+  );
+  const [lockedNotice, setLockedNotice] = useState(() => requested >= 0 && isLockedIndex(requested));
   const lastRequestedRef = useRef(requested);
   const autoAdvanceTimerRef = useRef(null);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [feedbackKey, setFeedbackKey] = useState('');
-  const [progress, setProgress] = useState(lesson.progress);
   const [answer, setAnswer] = useState({});
 
   useEffect(() => () => window.clearTimeout(autoAdvanceTimerRef.current), []);
@@ -414,10 +421,12 @@ function ActivityWorkspace({
     if (requested !== lastRequestedRef.current) {
       lastRequestedRef.current = requested;
       if (requested >= 0) {
-        setIndex(requested);
+        const locked = lockedIds.has(String(activities[requested]?.id));
+        setIndex(locked ? openIndex : requested);
+        setLockedNotice(locked);
       }
     }
-  }, [requested]);
+  }, [requested, lockedIds, activities, openIndex]);
 
   useEffect(() => {
     if (lesson.progress) {
@@ -439,7 +448,9 @@ function ActivityWorkspace({
 
   const change = useCallback((next) => {
     if (next < 0 || next >= activities.length) return;
+    if (lockedIdsRef.current.has(String(activities[next].id))) return;
     window.clearTimeout(autoAdvanceTimerRef.current);
+    setLockedNotice(false);
     setIndex(next);
     setAnswer({});
     setError('');
@@ -474,10 +485,11 @@ function ActivityWorkspace({
       activeIndex: index,
       activeActivityId: activity?.id ?? null,
       progress,
+      lockedActivityIds: lockedIds,
       loading: false,
       selectActivity: change,
     });
-  }, [onActivityStateChange, lesson.id, activities, index, activity?.id, progress, change]);
+  }, [onActivityStateChange, lesson.id, activities, index, activity?.id, progress, lockedIds, change]);
 
   const isLastActivity = index + 1 === activities.length;
 
@@ -722,6 +734,15 @@ function ActivityWorkspace({
         </div>
       )}
 
+      {lockedNotice && (
+        <Notice>
+          <BilingualText
+            vi="Hoạt động đó chưa mở. Hãy hoàn thành các hoạt động trước theo thứ tự nhé!"
+            en="That activity is still locked. Complete the earlier activities in order first."
+          />
+        </Notice>
+      )}
+
       {/* Main Learning Content Area */}
       <article
         key={activity.id}
@@ -800,7 +821,7 @@ function ActivityWorkspace({
         <button
           type="button"
           className="button secondary lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-4 rounded-xl text-xs sm:text-sm font-semibold !text-[#253044] !bg-white hover:!bg-[#FFF7E8] !border !border-[#E8E5DF] hover:!border-[#FED7AA] disabled:opacity-45 cursor-pointer"
-          disabled={index === 0 || busy}
+          disabled={index === 0 || busy || isLockedIndex(index - 1)}
           onClick={() => change(index - 1)}
         >
           <ArrowLeft size={14} aria-hidden="true" />
@@ -871,6 +892,15 @@ function ActivityWorkspace({
                 <BilingualText vi="Đã hoàn thành bài học" en="Lesson completed" />
               </button>
             )
+          ) : isLockedIndex(index + 1) ? (
+            <button
+              type="button"
+              onClick={() => change(openIndex)}
+              className="button lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#FF7A00] hover:bg-[#EA580C] shadow-xs cursor-pointer"
+            >
+              <BilingualText vi="Làm hoạt động còn thiếu" en="Go to unfinished activity" />
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
           ) : (
             <button
               type="button"
