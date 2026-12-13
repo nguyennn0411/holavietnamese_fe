@@ -18,6 +18,7 @@ import {
   forfeitRecordedTest,
   isActiveTestFresh,
   isActiveTestRoute,
+  isTestRoute,
   readActiveTest,
 } from '@/features/learning/shared/utils/activeTest';
 import {
@@ -93,7 +94,7 @@ function MainLayoutShell({
             }
           >
             {isAuthenticated ? (
-              <PageTransition key={location.pathname}><Outlet /></PageTransition>
+              <PageTransition key={location.pathname} still={isTestRoute(location.pathname)}><Outlet /></PageTransition>
             ) : (
               <Outlet />
             )}

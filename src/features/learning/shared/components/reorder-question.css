@@ -209,7 +209,10 @@
   flex-shrink: 0;
 }
 
-.lesson-reorder-token:focus-within .lesson-reorder-move-group {
+/* Arrows are the keyboard way to reorder: show them on keyboard focus only, so a mouse
+   press on the token or its X does not widen it and move the X from under the pointer. */
+.lesson-reorder-token:focus-visible .lesson-reorder-move-group,
+.lesson-reorder-token:has(:focus-visible) .lesson-reorder-move-group {
   display: inline-flex;
 }
 

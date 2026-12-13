@@ -164,6 +164,11 @@ a:hover>.figma-art,
   animation-delay: .1s
 }
 
+/* Quiz start and attempt screens open in place: no rise-in, so they do not flash after the lesson. */
+.page-transition--still>section>*:not(dialog) {
+  animation: none
+}
+
 @keyframes content-rise {
   from {
     opacity: 0;

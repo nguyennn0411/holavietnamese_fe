@@ -3,7 +3,6 @@ import { lazy, Suspense } from 'react';
 import { generatePath, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { RequireAuth } from '@/shared/components/common/RequireAuth';
 import { RequireLearnerOnboarding } from '@/shared/components/common/RequireLearnerOnboarding';
-import { RequireLearningPathOnboarding } from '@/shared/components/common/RequireLearningPathOnboarding';
 import { BackOfficeRoute } from '@/shared/components/common/BackOfficeRoute';
 import { ROUTES } from '@/constants/routes';
 
@@ -164,12 +163,9 @@ export function AppRouter() {
               <Route path={ROUTES.LOGIN_REQUIRED} element={<AuthRequiredPage />} />
               <Route path={ROUTES.AUTH_REQUIRED} element={<AuthRequiredPage />} />
 
-              {/* Learning Path requires both authentication and a completed learner onboarding. */}
               <Route element={<RequireAuth fallbackFeature="learning" />}>
-                <Route element={<RequireLearningPathOnboarding />}>
-                  <Route path={ROUTES.LEARNING_PATH} element={<LearningPathPage />} />
-                  <Route path={ROUTES.EDTECH_DASHBOARD} element={<Navigate to={ROUTES.LEARNING_PATH} replace />} />
-                </Route>
+                <Route path={ROUTES.LEARNING_PATH} element={<LearningPathPage />} />
+                <Route path={ROUTES.EDTECH_DASHBOARD} element={<Navigate to={ROUTES.LEARNING_PATH} replace />} />
               </Route>
 
               {/* Protected Features: Khóa học, AI Tutor, Từ vựng, Khám phá Việt Nam, Văn hóa & Học viên */}

@@ -11,7 +11,9 @@ export function QuizProgressPanel({ questions, index, isAnswered, onJump, disabl
   const percent = Math.round((answeredCount / total) * 100);
 
   return (
-    <section className="quiz-progress-panel" aria-label={bilingualLabel('Tiến độ làm bài', 'Quiz progress')}>
+    // translate="no": browser page translation swaps the count/percent text nodes, which then
+    // stop updating (e.g. "67 %" shown while 28/30 are answered).
+    <section translate="no" className="quiz-progress-panel notranslate" aria-label={bilingualLabel('Tiến độ làm bài', 'Quiz progress')}>
       <div className="quiz-progress-panel__head">
         <span className="quiz-progress-panel__title"><BilingualText vi="Tiến độ làm bài" en="Quiz progress" /></span>
         <span className="quiz-progress-panel__count">

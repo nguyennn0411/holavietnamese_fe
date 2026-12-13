@@ -1031,7 +1031,20 @@ function ActivityContent({
   // Trạng thái phóng to hình ảnh (Lightbox modal) và bật/tắt bản dịch
   const [zoomedImage, setZoomedImage] = useState(null);
   const [showTranslation, setShowTranslation] = useState(() => isAutoTranslateEnabled());
+  const [prefetchedQuiz, setPrefetchedQuiz] = useState(null);
   const normalized = useMemo(() => normalizeActivityContent(content, type), [content, type]);
+
+  useEffect(() => {
+    setPrefetchedQuiz(null);
+    if (type !== 'QUIZ' || !activity.quizId || preview || trialMode) return undefined;
+    // Warm up the lazy QuizPages chunk and quiz metadata so clicking Start Quiz has no flash.
+    import('@/features/learning/quiz/pages/QuizPages').catch(() => {});
+    const controller = new AbortController();
+    contentService.quiz(activity.quizId, controller.signal)
+      .then((data) => { if (!controller.signal.aborted) setPrefetchedQuiz(data); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [type, activity.quizId, preview, trialMode]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -1092,6 +1105,7 @@ function ActivityContent({
             <Link
               className="button lesson-action-btn inline-flex items-center gap-2 py-2.5 px-6 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-semibold text-sm shadow-xs no-underline"
               to={quizTo}
+              state={prefetchedQuiz ? { prefetchedQuiz } : undefined}
             >
               <BilingualText vi="Bắt đầu bài kiểm tra" en="Start quiz" />
               <ArrowRight size={15} aria-hidden="true" />

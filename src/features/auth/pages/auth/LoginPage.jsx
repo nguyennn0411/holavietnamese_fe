@@ -28,8 +28,15 @@ export const computeGoogleButtonWidth = (containerWidth) => {
 // Learners never return to back-office pages remembered from a previous account.
 const isBackOfficePath = (path) => /^\/(admin|content)(\/|$)/.test(path);
 
+const isLearningPathDestination = (path) => [ROUTES.LEARNING_PATH, ROUTES.EDTECH_DASHBOARD]
+  .includes(path?.split(/[?#]/, 1)[0].replace(/\/$/, ''));
+
 const continueLearnerFlow = (navigate, user, from) => {
   const requestedPath = from && !from.startsWith('/onboarding') && !isBackOfficePath(from) ? from : null;
+  if (isLearningPathDestination(requestedPath)) {
+    navigate(requestedPath, { replace: true });
+    return;
+  }
   if (user?.onboardingCompleted !== true) {
     navigate('/onboarding/reason', {
       replace: true,
@@ -237,6 +244,8 @@ export function LoginPage() {
     // the staff login route. Keep the form visible so an authorized staff
     // account can replace the session without deleting learner data locally.
     if (!maintenanceMode) {
+      const from = location.state?.from || searchParams.get('from');
+      if (isLearningPathDestination(from)) return <Navigate to={from} replace />;
       return <Navigate to={user?.onboardingCompleted === true ? '/' : '/onboarding/reason'} replace />;
     }
   }

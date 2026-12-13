@@ -1,24 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { needsLearningPathOnboarding } from '../src/features/learning/learning-path/utils/onboardingGate.js';
 
 const read = (path) => fs.readFile(new URL(path, import.meta.url), 'utf8');
 
-test('Learning Path requires completed onboarding only for learner accounts', async () => {
-  const [app, gate, page] = await Promise.all([
+test('Learning Path only offers onboarding after loading saved path data', async () => {
+  const [app, page] = await Promise.all([
     read('../src/app/router/AppRouter.jsx'),
-    read('../src/shared/components/common/RequireLearningPathOnboarding.jsx'),
     read('../src/features/learning/learning-path/pages/LearningPathPage.jsx'),
   ]);
   assert.match(app, /<RequireAuth fallbackFeature="learning" \/>/);
-  assert.match(app, /<RequireLearningPathOnboarding \/>/);
   assert.match(app, /path=\{ROUTES\.LEARNING_PATH\} element=\{<LearningPathPage \/>\}/);
-  assert.match(gate, /role === 'ADMIN' \|\| role === 'CONTENT_CREATOR'/);
-  assert.match(gate, /!isBackOfficeAccount && user\.onboardingCompleted !== true/);
-  assert.match(gate, /to="\/onboarding\/reason"/);
-  assert.match(gate, /onboardingGate: true/);
+  assert.match(page, /if \(!path\.data\) return <LearningPathSkeleton\/>;\s*if \(needsLearningPathOnboarding\(user, path\.data\)\)/);
+  assert.match(page, /to="\/onboarding\/reason"/);
+  assert.match(page, /onboardingGate: true/);
   assert.match(page, /path\.data\?\.requiresLevel/);
   assert.match(page, /Hãy xác định trình độ hiện tại/);
+});
+
+test('returning learners stay on the path even if their onboarding flag is missing or false', () => {
+  const learner = { role: 'LEARNER', onboardingCompleted: false };
+  const empty = { activePath: [], preferences: { pathRevision: 0 }, progression: { completedAssessments: [] } };
+  assert.equal(needsLearningPathOnboarding(learner, null), false);
+  assert.equal(needsLearningPathOnboarding(learner, empty), true);
+  assert.equal(needsLearningPathOnboarding({ ...learner, onboardingCompleted: true }, empty), false);
+  assert.equal(needsLearningPathOnboarding({ role: 'ROLE_ADMIN' }, empty), false);
+  assert.equal(needsLearningPathOnboarding({ role: 'CONTENT_CREATOR' }, empty), false);
+  assert.equal(needsLearningPathOnboarding(learner, { ...empty, activePath: [{ id: 1, courseCompleted: true }] }), false);
+  assert.equal(needsLearningPathOnboarding(learner, { ...empty, preferences: { pathRevision: 2 } }), false);
+  assert.equal(needsLearningPathOnboarding({ role: 'LEARNER' }, { ...empty, progression: { completedAssessments: [{ level: 'A2' }] } }), false);
 });
 
 test('onboarding completion redirects to the canonical Learning Path route', async () => {
