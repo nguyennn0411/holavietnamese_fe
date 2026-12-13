@@ -14,7 +14,12 @@ export default defineConfig(({ mode }) => {
   server: {
     port: 5173,
     proxy: {
-      '/media': { target: env.VITE_PROXY_TARGET || 'http://localhost:8080', changeOrigin: true },
+      '/media': {
+        target: env.VITE_PROXY_TARGET || 'http://localhost:8080',
+        changeOrigin: true,
+        // Alphabet recordings ship with the frontend (public/media/alphabet), not the backend.
+        bypass: (req) => (req.url?.startsWith('/media/alphabet/') ? req.url : undefined),
+      },
       '/api': { target: env.VITE_PROXY_TARGET || 'http://localhost:8080', changeOrigin: true },
     },
   },

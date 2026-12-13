@@ -44,8 +44,9 @@ export const ToneCurveGraph = ({
 
   const handlePlayTone = () => {
     setIsPlaying(true);
-    audioFeedback.playVietnameseTone(tone.id);
-    onPlay?.();
+    // A synthetic pitch glide under the spoken word would blur its tone, so play only one of them.
+    if (onPlay) onPlay();
+    else audioFeedback.playVietnameseTone(tone.id);
     setTimeout(() => {
       setIsPlaying(false);
     }, 600);

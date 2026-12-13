@@ -4,9 +4,11 @@ The page also includes an interactive initial × final pronunciation chart inspi
 
 `/alphabet` is a public, standalone listening reference linked from the learner navigation and course catalog. It has 29 letter tiles, 12 vowel-letter tiles, 17 consonant-letter tiles, 11 common consonant spelling groups and six tones. Repeated letters in the vowel and consonant sections use the same pronunciation mapping. No enrollment or lesson progress is required.
 
-The lower letter, consonant-group and tone tiles use the same VietSyllables syllable recordings and shared player as the chart above. Multi-syllable letter names play their component recordings in order. Letters without a standalone recording use the browser's Vietnamese speech synthesis; inaccessible recordings use the same fallback. Example words in `alphabet.json` are metadata and are not played. The 46 previously generated WAV assets in `public/media/alphabet` are retained for offline reference and can be regenerated with the script below, but are not used by the page.
+The letter, consonant-group and tone tiles play the 46 bundled WAV files in `public/media/alphabet` (synthesized once with a Vietnamese voice) through the same player as the chart, because the VietSyllables host refuses requests from our site. If a file cannot be played, the browser's Vietnamese speech synthesis is used instead. Example words in `alphabet.json` are metadata and are not played. The WAV files can be regenerated with the script below.
 
-- Regenerate on Windows with the Vietnamese voice installed: `powershell.exe -NoProfile -File scripts/render-alphabet-audio.ps1`.
+- Regenerate: `python scripts/speech/render_speech.py <voice.onnx> alphabet` (see the header of that script).
+- Words, sentences and chart syllables play MP3 clips in `public/assets/speech/v1`, listed in `scripts/speech/texts.json` and indexed by `src/utils/speechClips.json`. `src/utils/speech.js` picks the clip by text and otherwise uses the device's Vietnamese voice.
+- Voice: Piper `vi_VN-vais1000-medium`, trained on the [VAIS-1000 corpus](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus), CC BY 4.0. Keep the credit on the page.
 - Verify inventory, WAV structure, duration and non-silent PCM: `node scripts/verify-alphabet.mjs`.
 - Set `ALPHABET_BASE_URL=http://localhost:5173` to also verify that every public URL serves the exact recording.
 - Build: `npm run build`.

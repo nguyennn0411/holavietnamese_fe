@@ -1,3 +1,4 @@
+import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { useCoachDay } from '@/features/ai/hooks/useCoachDay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -655,12 +656,12 @@ Pick a suggested question below or ask me anything!`,
     utterance.onerror = () => setSpeakingId((current) => (current === id ? null : current));
     speakingTextRef.current = text;
     setSpeakingId(id);
-    window.speechSynthesis.speak(utterance);
+    speakWithVietnameseVoice(utterance);
   };
 
   const handleSpeak = (id, text) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      stopVietnameseSpeech();
       if (speakingId === id) {
         setSpeakingId(null);
         return;
@@ -675,7 +676,7 @@ Pick a suggested question below or ask me anything!`,
     setSpeechRate(next);
     try { localStorage.setItem(SPEECH_RATE_KEY, String(next)); } catch { /* private mode */ }
     if (speakingId && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      stopVietnameseSpeech();
       speak(speakingId, speakingTextRef.current, next);
     }
   };

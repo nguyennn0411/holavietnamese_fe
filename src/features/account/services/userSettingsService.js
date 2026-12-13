@@ -4,6 +4,7 @@
  * for learning audio speed, daily goals, pronunciation hints, translations, and streak notifications.
  */
 
+import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 export const DEFAULT_USER_SETTINGS = {
@@ -121,25 +122,18 @@ export function playAudioSpeedSample(rate, text, onEnd) {
     return false;
   }
   try {
-    window.speechSynthesis.cancel();
+    stopVietnameseSpeech();
     const sampleText = text || 'Xin chào! Đây là tốc độ phát âm mẫu của bạn trên HolaVietnamese.';
     const utterance = new SpeechSynthesisUtterance(sampleText);
     utterance.lang = 'vi-VN';
     utterance.rate = typeof rate === 'number' ? rate : getStoredAudioSpeed();
-
-    // Prefer a native Vietnamese voice if available
-    const voices = window.speechSynthesis.getVoices() || [];
-    const viVoice = voices.find((v) => (v.lang || '').toLowerCase().startsWith('vi'));
-    if (viVoice) {
-      utterance.voice = viVoice;
-    }
 
     if (typeof onEnd === 'function') {
       utterance.onend = onEnd;
       utterance.onerror = onEnd;
     }
 
-    window.speechSynthesis.speak(utterance);
+    speakWithVietnameseVoice(utterance);
     return true;
   } catch (err) {
     console.warn('SpeechSynthesis error:', err);
@@ -160,7 +154,7 @@ export function playToneSample(word, rate, onEnd) {
  */
 export function stopSpeechSample() {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
+    stopVietnameseSpeech();
   }
 }
 

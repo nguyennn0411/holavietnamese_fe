@@ -72,8 +72,8 @@ const INITIAL_ARTICLES = [
     coverImage: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80',
     content: 'Người Pháp mang cây cà phê vào Việt Nam từ giữa thế kỷ 19...',
     usefulPhrases: [
-      { word: 'Cà phê phin', pronunciation: 'kà-phê-phin', meaning: 'Drip coffee filter' },
-      { word: 'Cà phê sữa đá', pronunciation: 'kà-phê-sữa-đá', meaning: 'Iced milk coffee' },
+      { word: 'Cà phê phin', pronunciation: '/kaː˨˩ fe˧ fin˧/', meaning: 'Drip coffee filter' },
+      { word: 'Cà phê sữa đá', pronunciation: '/kaː˨˩ fe˧ sɯə˧ˀ˥ ɗaː˧˥/', meaning: 'Iced milk coffee' },
     ],
   },
   {
@@ -91,8 +91,8 @@ const INITIAL_ARTICLES = [
     coverImage: 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=800&q=80',
     content: 'Nước dùng trong vắt ninh từ xương ống bò hơn 10 tiếng...',
     usefulPhrases: [
-      { word: 'Phở bò tái chín', pronunciation: 'phở-bò-tái-chín', meaning: 'Rare & cooked beef pho' },
-      { word: 'Quẩy giòn', pronunciation: 'quẩy-giòn', meaning: 'Crispy fried dough sticks' },
+      { word: 'Phở bò tái chín', pronunciation: '/fəː˧˩˧ ɓɔ˨˩ taːj˧˥ cin˧˥/', meaning: 'Rare & cooked beef pho' },
+      { word: 'Quẩy giòn', pronunciation: '/kwəj˧˩˧ zɔn˨˩/', meaning: 'Crispy fried dough sticks' },
     ],
   },
   {
@@ -110,8 +110,8 @@ const INITIAL_ARTICLES = [
     coverImage: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80',
     content: 'Xã hội như một đại gia đình...',
     usefulPhrases: [
-      { word: 'Kính trên nhường dưới', pronunciation: 'kính-trên-nhường-dưới', meaning: 'Respect elders' },
-      { word: 'Dạ, chào bác ạ', pronunciation: 'dạ-chào-bác-ạ', meaning: 'Polite greeting' },
+      { word: 'Kính trên nhường dưới', pronunciation: '/kiŋ̟˧˥ cen˧ ɲɯəŋ˨˩ zɯəj˧˥/', meaning: 'Respect elders' },
+      { word: 'Dạ, chào bác ạ', pronunciation: '/zaː˨˩ʔ caːw˨˩ ɓaːk̚˦˥ aː˨˩ʔ/', meaning: 'Polite greeting' },
     ],
   },
   {
@@ -129,7 +129,7 @@ const INITIAL_ARTICLES = [
     coverImage: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=800&q=80',
     content: 'Những điều kiêng kỵ đầu năm mới...',
     usefulPhrases: [
-      { word: 'Chúc mừng năm mới', pronunciation: 'chúc-mừng-năm-mới', meaning: 'Happy New Year' },
+      { word: 'Chúc mừng năm mới', pronunciation: '/cuk̚˦˥ mɯŋ˨˩ nam˧ məːj˧˥/', meaning: 'Happy New Year' },
     ],
   },
   {
@@ -328,7 +328,7 @@ const INITIAL_REVIEWS = [
     scenarioId: 'goi-mon-pho-ha-noi',
     scenarioTitle: 'Gọi món tại quán Phở gia truyền Hà Nội',
     rating: 3,
-    userFeedback: 'Có câu nói bị giải thích nhầm dấm tỏi thành nước mắm chua ngọt.',
+    userFeedback: 'Có câu nói bị giải thích nhầm giấm tỏi thành nước mắm chua ngọt.',
     taggedIssues: ['Factual Inaccuracy (Nhầm gia vị ẩm thực Hà Nội)'],
     hasPermissionToView: true,
     reviewedByAdmin: false,

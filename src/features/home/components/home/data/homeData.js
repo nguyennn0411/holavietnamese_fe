@@ -53,7 +53,7 @@ export const CULTURAL_SITUATIONS = [
     situation: 'Quán vỉa hè Hà Nội / Sài Gòn',
     phraseVi: 'Cho tôi một ly cà phê sữa đá ít đường nhé.',
     phraseEn: 'One iced milk coffee with less sugar please.',
-    ipa: '/kaː˨˩ fe˧˧ sɨə˦ˀ˥ daː˧˥/',
+    ipa: '/kaː˨˩ fe˧˧ sɨə˦ˀ˥ ɗaː˧˥/',
   },
   {
     icon: ShoppingBag,
@@ -61,7 +61,7 @@ export const CULTURAL_SITUATIONS = [
     situation: 'Mặc cả & hỏi giá thân thiện',
     phraseVi: 'Cái này bao nhiêu tiền một cái hả cô?',
     phraseEn: 'How much is this one, ma’am?',
-    ipa: '/ɓaːw˧˧ ɲiəw˧˧ tiəŋ˨˩/',
+    ipa: '/ɓaːw˧˧ ɲiəw˧˧ tiən˨˩/',
   },
   {
     icon: Car,
@@ -77,7 +77,7 @@ export const CULTURAL_SITUATIONS = [
     situation: 'Làm quen & chào hỏi lịch sự',
     phraseVi: 'Rất vui được làm quen với bạn! Bạn tên là gì?',
     phraseEn: 'Very nice to meet you! What is your name?',
-    ipa: '/zət˧˥ vwi˧˧ ləm˨˩ kwɛn˧˧/',
+    ipa: '/zət˧˥ vuj˧˧ laːm˨˩ kwɛn˧˧/',
   },
 ];
 
@@ -188,7 +188,7 @@ export const QUICK_SRS_WORDS = [
  * Cultural Tip & Word of the Day
  */
 export const WORD_OF_THE_DAY = {
-  word: '“Dạ” [zâː / jâː]',
+  word: '“Dạ” [zaː˨˩ˀ / jaː˨˩˨]',
   speechText: 'Dạ. Dạ con cảm ơn bác.',
   description:
     'Từ mở đầu câu kinh điển của người miền Nam, thể hiện sự kính trọng, lễ phép và khiêm nhường đối với người lớn tuổi.',

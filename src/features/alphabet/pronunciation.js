@@ -1,11 +1,11 @@
+import { stopVietnameseSpeech, speechClipUrl, speakWithVietnameseVoice, vietnameseVoiceMissingMessage } from "@/utils/speech";
 import { useEffect, useRef, useState } from "react";
 import { getStoredAudioSpeed } from "@/features/account/services/userSettingsService";
 
 export const VIETSYLLABLES_ASSET_HOST = "https://assets.vietsyllables.com";
 export const VIETSYLLABLES_VOICE = "vb_northern_hn_female_nh";
 
-// Keep this in one place so the letter tiles and the syllable chart always use
-// the same VietSyllables recording. Their player resolves audio as:
+// The VietSyllables player resolves audio as:
 // asset host / voice / initial / final_tone.mp3.
 export function getVietSyllablesAudioUrl(initial, final, toneId) {
   const safeInitial = initial || "∅";
@@ -13,57 +13,6 @@ export function getVietSyllablesAudioUrl(initial, final, toneId) {
 }
 
 const toneMarks = { grave: "\u0300", acute: "\u0301", hook: "\u0309", tilde: "\u0303", dot: "\u0323" };
-
-// Letter names and consonant groups assembled from the same recorded syllables
-// used by the chart. A null mapping means the chart has no standalone syllable.
-const tileSamples = {
-  a: [["∅", "a", "none", "a"]],
-  "a-breve": [["∅", "a", "acute", "á"]],
-  "a-circumflex": [["∅", "ơ", "acute", "ớ"]],
-  b: [["b", "ê", "none", "bê"]],
-  c: [["x", "ê", "none", "xê"]],
-  d: [["d", "ê", "none", "dê"]],
-  "d-stroke": [["đ", "ê", "none", "đê"]],
-  e: [["∅", "e", "none", "e"]],
-  "e-circumflex": [["∅", "ê", "none", "ê"]],
-  g: [["gi", "ê", "none", "giê"]],
-  h: [["h", "at", "acute", "hát"]],
-  i: [["∅", "i", "none", "i"]],
-  k: [["c", "a", "none", "ca"]],
-  l: [["∅", "e", "none", "e"], ["l", "ơ", "grave", "lờ"]],
-  m: [["∅", "em", "none", "em"], ["m", "ơ", "grave", "mờ"]],
-  n: [["∅", "en", "none", "en"], ["n", "ơ", "grave", "nờ"]],
-  o: [["∅", "o", "none", "o"]],
-  "o-circumflex": [["∅", "ô", "none", "ô"]],
-  "o-horn": [["∅", "ơ", "none", "ơ"]],
-  p: [["p", "ê", "none", "pê"]],
-  q: [["c", "u", "none", "cu"]],
-  r: [["∅", "e", "none", "e"], ["r", "ơ", "grave", "rờ"]],
-  s: [["∅", "et", "acute", "ét"], ["s", "i", "grave", "sì"]],
-  t: [["t", "ê", "none", "tê"]],
-  u: [["∅", "u", "none", "u"]],
-  "u-horn": [["∅", "ư", "none", "ư"]],
-  v: [["v", "ê", "none", "vê"]],
-  x: [["∅", "ich", "acute", "ích"], ["x", "i", "grave", "xì"]],
-  y: [["∅", "y", "none", "y"]],
-  ch: [["ch", "ơ", "grave", "chờ"]],
-  gh: [["g", "ơ", "grave", "gờ"]],
-  gi: [["gi", "ơ", "grave", "giờ"]],
-  kh: [["kh", "ơ", "grave", "khờ"]],
-  ng: [["ng", "ơ", "grave", "ngờ"]],
-  ngh: [["ng", "ơ", "grave", "ngờ"]],
-  nh: [["nh", "ơ", "grave", "nhờ"]],
-  ph: [["ph", "ơ", "grave", "phờ"]],
-  qu: [["qu", "ơ", "grave", "quờ"]],
-  th: [["th", "ơ", "grave", "thờ"]],
-  tr: [["tr", "ơ", "grave", "trờ"]],
-  "tone-ngang": [["∅", "a", "none", "a"]],
-  "tone-sac": [["∅", "a", "acute", "á"]],
-  "tone-huyen": [["∅", "a", "grave", "à"]],
-  "tone-hoi": [["∅", "a", "hook", "ả"]],
-  "tone-nga": [["∅", "a", "tilde", "ã"]],
-  "tone-nang": [["∅", "a", "dot", "ạ"]],
-};
 
 let activePlayer = null;
 const unavailableUrls = new Set();
@@ -81,18 +30,14 @@ export function withTone(word, tone) {
   return chars.join("");
 }
 
+// Letter, consonant-group and tone tiles play the recordings bundled with the app.
+// The VietSyllables host refuses requests from our site.
 export function entriesForTile(item, group) {
-  const samples = tileSamples[item.id];
-  if (!samples) return [{
+  return [{
     ...item, group, key: `${group}-${item.id}`,
-    syllable: item.reading, spoken: item.reading, url: null,
+    syllable: item.reading, spoken: item.reading,
+    url: `/media/alphabet/${encodeURIComponent(item.id)}.wav?v=2`,
   }];
-  return samples.map(([initial, final, toneId, spoken], index) => ({
-    ...item, group, key: `${group}-${item.id}-${index}`,
-    syllable: item.reading, spoken, toneId,
-    source: "Giọng Hà Nội",
-    url: getVietSyllablesAudioUrl(initial, final, toneId),
-  }));
 }
 
 export function usePronunciationPlayer() {
@@ -107,7 +52,7 @@ export function usePronunciationPlayer() {
   function cancel() {
     requestRef.current += 1;
     audioRef.current?.pause();
-    window.speechSynthesis?.cancel();
+    stopVietnameseSpeech();
     setStatus("idle");
   }
 
@@ -121,7 +66,7 @@ export function usePronunciationPlayer() {
     if (wasActive) activePlayer = null;
     requestRef.current += 1;
     audioRef.current?.pause();
-    if (wasActive) window.speechSynthesis?.cancel();
+    if (wasActive) stopVietnameseSpeech();
   }, []);
 
   function playQueue(queue, index = 0, token) {
@@ -133,9 +78,14 @@ export function usePronunciationPlayer() {
     }
     const request = token ?? ++requestRef.current;
     audioRef.current?.pause();
-    window.speechSynthesis?.cancel();
+    stopVietnameseSpeech();
     const entry = queue[index];
-    const audio = entry.url ? new Audio(entry.url) : null;
+    // Alone, "i" and "y" are recorded as letter names ("i ngắn", "i dài"); the chart needs the vowel.
+    const toned = withTone(entry.syllable === "y" ? "i" : entry.syllable, entry.toneId);
+    const spoken = entry.spoken || (toned === "i" ? "âm i" : toned);
+    // Our own recordings first; the VietSyllables host is only asked for syllables we lack.
+    const url = entry.url?.startsWith("/") ? entry.url : speechClipUrl(spoken) || entry.url;
+    const audio = url ? new Audio(url) : null;
     if (audio) {
       audio.playbackRate = getStoredAudioSpeed();
     }
@@ -155,17 +105,15 @@ export function usePronunciationPlayer() {
     const fail = () => {
       if (request !== requestRef.current || fallbackStarted) return;
       fallbackStarted = true;
-      if (entry.url) unavailableUrls.add(entry.url);
+      if (url) unavailableUrls.add(url);
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
         setStatus("error");
         setError("Không tải được âm mẫu và trình duyệt không hỗ trợ giọng đọc dự phòng.");
         return;
       }
-      const utterance = new SpeechSynthesisUtterance(entry.spoken || withTone(entry.syllable, entry.toneId));
+      const utterance = new SpeechSynthesisUtterance(spoken);
       utterance.lang = "vi-VN";
       utterance.rate = getStoredAudioSpeed();
-      const voice = window.speechSynthesis.getVoices().find((item) => item.lang.toLowerCase().startsWith("vi"));
-      if (voice) utterance.voice = voice;
       utterance.onstart = () => {
         if (request === requestRef.current) {
           setCurrent({ ...entry, index: index + 1, total: queue.length, fallback: true });
@@ -179,7 +127,13 @@ export function usePronunciationPlayer() {
           setError("Không phát được âm thanh. Hãy thử lại hoặc dùng trình duyệt có giọng tiếng Việt.");
         }
       };
-      window.speechSynthesis.speak(utterance);
+      speakWithVietnameseVoice(utterance, {
+        onUnavailable: () => {
+          if (request !== requestRef.current) return;
+          setStatus("error");
+          setError(vietnameseVoiceMissingMessage());
+        },
+      });
     };
     if (audio) {
       audio.onplaying = () => {
@@ -188,7 +142,7 @@ export function usePronunciationPlayer() {
       audio.onerror = fail;
       audio.onended = next;
     }
-    if (!audio || unavailableUrls.has(entry.url)) fail();
+    if (!audio || unavailableUrls.has(url)) fail();
     else audio.play().catch(fail);
   }
 
