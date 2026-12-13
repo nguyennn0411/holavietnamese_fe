@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { ContentImage } from '@/shared/components/common/ContentImage';
@@ -80,7 +81,8 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
 
               {/* Letter Badge */}
               <span
-                className={`option-letter w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-all duration-200 ${
+                translate="no"
+                className={`option-letter notranslate w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-all duration-200 ${
                   selected
                     ? 'bg-[#FFF4E8] text-[#F28C45] border border-[#FED7AA]'
                     : 'bg-[#F9FAFB] text-[#6B7280] border border-[#E5E7EB] group-hover:border-[#FDBA74] group-hover:text-[#F28C45]'
@@ -597,6 +599,7 @@ function ReorderQuestionInput({ options = [], sequence = [], onChange, disabled 
                             handleMoveByOffset(index, -1);
                           }}
                           className="lesson-reorder-move-btn"
+                          onMouseDown={(e) => e.preventDefault()}
                           aria-label={bLabel(`Chuyển "${text}" sang trái`, `Move "${text}" left`)}
                           title={bLabel('Sang trái', 'Move left')}
                         >
@@ -610,6 +613,7 @@ function ReorderQuestionInput({ options = [], sequence = [], onChange, disabled 
                             handleMoveByOffset(index, 1);
                           }}
                           className="lesson-reorder-move-btn"
+                          onMouseDown={(e) => e.preventDefault()}
                           aria-label={bLabel(`Chuyển "${text}" sang phải`, `Move "${text}" right`)}
                           title={bLabel('Sang phải', 'Move right')}
                         >
@@ -626,6 +630,7 @@ function ReorderQuestionInput({ options = [], sequence = [], onChange, disabled 
                         handleRemoveWord(id);
                       }}
                       className="lesson-reorder-remove"
+                          onMouseDown={(e) => e.preventDefault()}
                       aria-label={bLabel(`Bỏ "${text}" khỏi câu`, `Remove "${text}" from sentence`)}
                       title={bLabel('Bỏ chọn', 'Remove')}
                     >
@@ -692,8 +697,9 @@ function ReorderQuestionInput({ options = [], sequence = [], onChange, disabled 
         )}
       </div>
 
-      {/* Floating Drag Ghost */}
-      {isDragging && (
+      {/* Floating Drag Ghost: portalled to <body> so a transformed ancestor (page transition)
+          cannot offset its position: fixed coordinates from the pointer. */}
+      {isDragging && typeof document !== 'undefined' && createPortal(
         <div
           className="lesson-reorder-drag-ghost"
           style={{
@@ -710,7 +716,8 @@ function ReorderQuestionInput({ options = [], sequence = [], onChange, disabled 
           <span className="lesson-reorder-remove-ghost">
             <X size={13} strokeWidth={2.4} />
           </span>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -2295,6 +2295,27 @@ button.learning-path-customize-btn.secondary:hover:not(:disabled) {
 #learning-path-active-checklist { scroll-margin-top: 110px; }
 
 /* Apply-path picker (ApplyPathDialog.jsx): tick the recommended courses to keep. */
+.apply-path-dialog__lock-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #FDBA74;
+  background: #FFF7ED;
+  color: #9A3412;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.apply-path-dialog__lock-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #EA580C;
+}
+
 .apply-path-dialog__toolbar {
   display: flex;
   align-items: center;
@@ -2333,6 +2354,49 @@ button.learning-path-customize-btn.secondary:hover:not(:disabled) {
 .apply-path-dialog__list li.is-selected {
   border-color: #FDBA74;
   background: #FFFBF7 !important;
+}
+
+.apply-path-dialog__list li.is-locked,
+.apply-path-dialog__list li.is-locked label {
+  cursor: not-allowed;
+}
+
+.apply-path-dialog__list li.is-completed {
+  border-color: #BBF7D0;
+  background: #F0FDF4 !important;
+}
+
+.apply-path-dialog__list li.is-completed .apply-path-dialog__order,
+.apply-path-dialog__list li.is-completed .apply-path-dialog__check {
+  border-color: #16A34A;
+  background: #16A34A;
+}
+
+.apply-path-dialog__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.apply-path-dialog__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.apply-path-dialog__status.is-in-progress {
+  background: #FFEDD5;
+  color: #C2410C;
+}
+
+.apply-path-dialog__status.is-completed {
+  background: #DCFCE7;
+  color: #15803D;
 }
 
 .apply-path-dialog__list li.is-off {

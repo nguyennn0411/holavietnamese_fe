@@ -958,6 +958,8 @@ export function LearningPathPage() {
           titleOf={titleOf}
           initialSelectedIds={activePath.map(courseIdOf)}
           appliedIds={activePath.map(courseIdOf)}
+          inProgressIds={activePath.filter(c => Boolean(c.courseInProgress || (c.courseStarted && !c.courseCompleted))).map(courseIdOf)}
+          completedIds={activePath.filter(c => Boolean(c.courseCompleted)).map(courseIdOf)}
           saving={path.saving}
           onConfirm={courses => applyChosenCourses(courses, true)}
           onClose={closePathPicker}

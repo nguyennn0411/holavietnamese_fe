@@ -272,7 +272,7 @@ export function QuestionForm({ initial = {}, onSave, onCancel }) {
                   return (
                     <div className={`admin-q-option-card ${isCorrectOpt ? 'is-correct' : ''}`} key={option.id}>
                       <div className="admin-q-option-row">
-                        <span className="admin-q-option-badge">{badgeText}</span>
+                        <span translate="no" className="admin-q-option-badge notranslate">{badgeText}</span>
                         <input
                           className="admin-q-option-input"
                           aria-label={bilingualLabel(`Lựa chọn ${index + 1}`)}

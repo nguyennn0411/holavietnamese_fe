@@ -113,6 +113,12 @@ export function normalizeActivityContent(content = {}, activityType = '') {
   if (primaryText && questionPromptEn) {
     questionPromptEn = stripDuplicatePassagePrefix(primaryText, questionPromptEn);
   }
+  if (rawTranslation && questionPromptEn) {
+    questionPromptEn = stripDuplicatePassagePrefix(rawTranslation, questionPromptEn);
+  }
+  if (rawTranslation && !rawPromptVi && questionPrompt) {
+    questionPrompt = stripDuplicatePassagePrefix(rawTranslation, questionPrompt);
+  }
 
   // Deduplicate richBody against primaryText and questionPrompt
   if (rawBody) {

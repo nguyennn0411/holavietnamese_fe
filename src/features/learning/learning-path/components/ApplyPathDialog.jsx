@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Route, X } from 'lucide-react';
+import { Check, Lock, Route, X } from 'lucide-react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { inCourseOrder } from '../utils/courseOrder';
 
@@ -15,6 +15,8 @@ export function ApplyPathDialog({
   titleOf,
   initialSelectedIds,
   appliedIds = [],
+  inProgressIds = [],
+  completedIds = [],
   saving = false,
   onConfirm,
   onClose,
@@ -25,11 +27,17 @@ export function ApplyPathDialog({
   const descriptionId = useId();
   const [confirming, setConfirming] = useState(false);
   const orderedCourses = useMemo(() => inCourseOrder(courses || []), [courses]);
+  const completedSet = useMemo(() => new Set(completedIds), [completedIds]);
+  const inProgressSet = useMemo(() => new Set(inProgressIds), [inProgressIds]);
+  const lockedIds = useMemo(() => {
+    const allIds = new Set(orderedCourses.map(courseIdOf));
+    return new Set([...completedIds, ...inProgressIds].filter((id) => allIds.has(id)));
+  }, [orderedCourses, courseIdOf, completedIds, inProgressIds]);
   const [selected, setSelected] = useState(() => {
     const allIds = orderedCourses.map(courseIdOf);
     if (Array.isArray(initialSelectedIds) && initialSelectedIds.length > 0) {
       const matching = initialSelectedIds.filter((id) => allIds.includes(id));
-      if (matching.length > 0) return new Set(matching);
+      if (matching.length > 0) return new Set([...matching, ...lockedIds]);
     }
     return new Set(allIds);
   });
@@ -52,6 +60,8 @@ export function ApplyPathDialog({
     return () => { document.removeEventListener('keydown', onKeyDown); previous?.focus?.(); };
   }, [confirming, onClose]);
 
+  const hasInProgress = inProgressSet.size > 0;
+  const inProgressCourse = orderedCourses.find((course) => inProgressSet.has(courseIdOf(course)));
   const chosen = orderedCourses.filter((course) => selected.has(courseIdOf(course)));
   const allSelected = chosen.length === orderedCourses.length;
   // Same courses as the path already applied: applying again would change nothing.
@@ -59,13 +69,19 @@ export function ApplyPathDialog({
   const alreadyApplied = applied.size > 0 && chosen.length === applied.size
     && chosen.every((course) => applied.has(courseIdOf(course)));
 
-  const toggle = (id) => setSelected((current) => {
-    const next = new Set(current);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+  const toggle = (id) => {
+    if (hasInProgress || lockedIds.has(id)) return;
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
 
-  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(orderedCourses.map(courseIdOf)));
+  const toggleAll = () => {
+    if (hasInProgress) return;
+    setSelected(allSelected ? new Set(lockedIds) : new Set(orderedCourses.map(courseIdOf)));
+  };
 
   const reviewSelection = async () => {
     if (!chosen.length || alreadyApplied || saving || confirming) return;
@@ -94,6 +110,17 @@ export function ApplyPathDialog({
             />
           </p>
           <div className="confirm-dialog__details">
+            {hasInProgress && (
+              <div className="apply-path-dialog__lock-banner" role="status">
+                <Lock size={15} />
+                <span>
+                  <BilingualText
+                    vi={`Hãy hoàn thành khóa học đang học dở${inProgressCourse ? ` (${titleOf(inProgressCourse, 'vi')})` : ''} trước khi thay đổi lộ trình.`}
+                    en={`Complete your in-progress course${inProgressCourse ? ` (${titleOf(inProgressCourse, 'en')})` : ''} before changing your path.`}
+                  />
+                </span>
+              </div>
+            )}
             <div className="apply-path-dialog__toolbar">
               <span>
                 <BilingualText
@@ -101,30 +128,56 @@ export function ApplyPathDialog({
                   en={`${chosen.length} of ${orderedCourses.length} courses selected`}
                 />
               </span>
-              <button type="button" className="secondary apply-path-dialog__toggle-all" onClick={toggleAll}>
-                {allSelected
-                  ? <BilingualText vi="Bỏ chọn tất cả" en="Clear all" />
-                  : <BilingualText vi="Chọn tất cả" en="Select all" />}
-              </button>
+              {!hasInProgress && (
+                <button type="button" className="secondary apply-path-dialog__toggle-all" onClick={toggleAll}>
+                  {allSelected
+                    ? <BilingualText vi="Bỏ chọn tất cả" en="Clear all" />
+                    : <BilingualText vi="Chọn tất cả" en="Select all" />}
+                </button>
+              )}
             </div>
             <ol className="learning-path-confirm-list apply-path-dialog__list">
               {orderedCourses.map((course) => {
                 const id = courseIdOf(course);
-                const isOn = selected.has(id);
+                const isCompleted = completedSet.has(id);
+                const isInProgress = !isCompleted && inProgressSet.has(id);
+                const isLocked = hasInProgress || isCompleted || isInProgress;
+                const isOn = isCompleted || isInProgress || selected.has(id);
                 const order = isOn ? chosen.indexOf(course) + 1 : null;
+                const lockHint = isCompleted
+                  ? bilingualLabel('Khóa học đã hoàn thành luôn được giữ trong lộ trình.', 'Completed courses stay in your path.')
+                  : isInProgress
+                    ? bilingualLabel('Hãy hoàn thành khóa học đang học dở trước khi bỏ khỏi lộ trình.', 'Complete this in-progress course before removing it from your path.')
+                    : undefined;
                 return (
-                  <li key={id} className={isOn ? 'is-selected' : 'is-off'}>
+                  <li
+                    key={id}
+                    className={`${isOn ? 'is-selected' : 'is-off'}${isLocked ? ' is-locked' : ''}${isCompleted ? ' is-completed' : ''}${isInProgress ? ' is-in-progress' : ''}`}
+                    title={lockHint}
+                  >
                     <label>
                       <span className="apply-path-dialog__order" aria-hidden="true">{order ?? '–'}</span>
                       <div>
-                        <small>
-                          {course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}
-                        </small>
+                        <div className="apply-path-dialog__meta">
+                          <small>
+                            {course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}
+                          </small>
+                          {isCompleted && (
+                            <span className="apply-path-dialog__status is-completed">
+                              <BilingualText vi="Đã hoàn thành" en="Completed" />
+                            </span>
+                          )}
+                          {isInProgress && (
+                            <span className="apply-path-dialog__status is-in-progress">
+                              <BilingualText vi="Đang học" en="In progress" />
+                            </span>
+                          )}
+                        </div>
                         <strong>{titleOf(course, language)}</strong>
                       </div>
-                      <input type="checkbox" checked={isOn} onChange={() => toggle(id)} />
+                      <input type="checkbox" checked={isOn} disabled={isLocked} onChange={() => toggle(id)} />
                       <span className="apply-path-dialog__check" aria-hidden="true">
-                        {isOn ? <Check size={14} strokeWidth={3} /> : null}
+                        {isLocked ? <Lock size={13} strokeWidth={2.5} /> : isOn ? <Check size={14} strokeWidth={3} /> : null}
                       </span>
                     </label>
                   </li>
@@ -141,11 +194,17 @@ export function ApplyPathDialog({
             data-confirm
             className="confirm-dialog__confirm is-warning"
             type="button"
-            disabled={!chosen.length || saving || alreadyApplied}
-            title={alreadyApplied ? bilingualLabel('Bạn đang học đúng lộ trình này. Thay đổi lựa chọn để áp dụng lộ trình khác.', 'You are already on this path. Change the selection to apply a different one.') : undefined}
-            onClick={reviewSelection}
+            disabled={!chosen.length || saving || alreadyApplied || hasInProgress}
+            title={hasInProgress
+              ? bilingualLabel('Hãy hoàn thành khóa học đang học dở trước khi thay đổi lộ trình.', 'Complete your in-progress course before changing your path.')
+              : alreadyApplied
+                ? bilingualLabel('Bạn đang học đúng lộ trình này. Thay đổi lựa chọn để áp dụng lộ trình khác.', 'You are already on this path. Change the selection to apply a different one.')
+                : undefined}
+            onClick={() => { if (!hasInProgress) reviewSelection(); }}
           >
-            {alreadyApplied ? (
+            {hasInProgress ? (
+              <BilingualText vi="Đang học dở — chưa thể đổi" en="Finish current course to change" />
+            ) : alreadyApplied ? (
               <BilingualText vi="Đã áp dụng lộ trình này" en="Path already applied" />
             ) : (
               <BilingualText

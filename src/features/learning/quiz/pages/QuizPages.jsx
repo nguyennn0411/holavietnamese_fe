@@ -3,7 +3,7 @@ import { QuizProgressPanel } from '@/features/learning/quiz/components/QuizProgr
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { contentService } from '@/features/learning/api/contentService';
 import { ResourceState } from '@/shared/components/common/ResourceState';
@@ -38,13 +38,21 @@ function quizResultUrl(attemptId, courseId, lessonId) {
  */
 export function QuizPage() {
   const { courseId, lessonId, quizId } = useParams();
+  const { state } = useLocation();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const prefetchedQuiz = state?.prefetchedQuiz && String(state.prefetchedQuiz.id) === String(quizId)
+    ? state.prefetchedQuiz
+    : null;
+
   const resource = useAsyncResource(
     useCallback((signal) => contentService.quiz(quizId, signal), [quizId])
   );
+  const effectiveResource = !resource.data && prefetchedQuiz
+    ? { ...resource, data: prefetchedQuiz, loading: false }
+    : resource;
 
   useEffect(() => {
     if (resource.data) {
@@ -80,7 +88,7 @@ export function QuizPage() {
   }
 
   return (
-    <ResourceState resource={resource}>
+    <ResourceState resource={effectiveResource}>
       {(quiz) => {
         const cId = courseId || quiz.courseId;
         const lId = lessonId || quiz.lessonId;
@@ -457,7 +465,7 @@ function Attempt({ attempt, courseId, lessonId }) {
   const isCriticalTimer = remaining !== null && remaining <= 20;
 
   return (
-    <section className="quiz-workspace-container w-full max-w-none mx-auto py-6 space-y-6">
+    <section translate="no" className="notranslate quiz-workspace-container w-full max-w-none mx-auto py-6 space-y-6">
       {/* Sticky Header with Title and Countdown Timer */}
       <header className="sticky top-4 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-[#E8E5DF] p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -521,8 +529,13 @@ function Attempt({ attempt, courseId, lessonId }) {
         </Notice>
       )}
 
-      {/* Main Question Card */}
-      <article className="quiz-question card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-6">
+      {/* Main Question Card. Keyed by question so each one gets fresh DOM: browser page translation
+          swaps text nodes, and reusing them showed the previous question's type and options.
+          translate="no" also keeps the browser from translating a Vietnamese test. */}
+      <article
+        key={question.questionId}
+        translate="no"
+        className="notranslate quiz-question card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-6">
         {/* Question Header & Type Badge */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E5DF]/40 pb-4">
           <div className="flex items-center gap-2">
