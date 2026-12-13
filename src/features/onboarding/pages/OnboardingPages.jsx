@@ -5,8 +5,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Check, ChevronRight, Medal, Play, ShieldCheck, Volume2, X } from 'lucide-react';
 import {
   benefits, dailyGoals, firstLessonQuestions, learningReasons, levelOptions,
-  getPlacementQuestions, evaluatePlacementTest,
-  getLocalizedOption, areOptionsMatching, isAnswerCorrect,
+  getPlacementQuestions, refreshPlacementPrompts, evaluatePlacementTest,
+  getLocalizedOption, isAnswerCorrect,
 } from '../data/onboardingData';
 import { useOnboarding } from '../context/OnboardingContext';
 import { Brand, Confetti, LessonHeader, Mascot, OnboardingLayout, PrimaryButton, SelectionCard } from '../components/OnboardingUI';
@@ -348,7 +348,7 @@ function ExerciseRunner({ mode }) {
   const questions = useMemo(() => {
     if (mode === 'lesson') return firstLessonQuestions;
     if (data.placementQuestions && Array.isArray(data.placementQuestions) && data.placementQuestions.length === 15) {
-      return data.placementQuestions;
+      return refreshPlacementPrompts(data.placementQuestions);
     }
     const fresh = getPlacementQuestions(activeLevel);
     update({ placementQuestions: fresh });
@@ -540,9 +540,9 @@ function ExerciseRunner({ mode }) {
               </>
             ) : (
               <div className="ob-answer-grid">
-                {question.options.map((option, optIdx) => {
-                  const localizedOption = getLocalizedOption(option, textLang, question, optIdx);
-                  const isSelected = selected === option || selected === localizedOption || areOptionsMatching(selected, option, question);
+                {question.options.map((option) => {
+                  const localizedOption = getLocalizedOption(option, textLang, question);
+                  const isSelected = selected === option;
                   const isCorrect = checked && isAnswerCorrect(option, question);
                   const isWrong = checked && isSelected && !correct;
 
@@ -551,7 +551,7 @@ function ExerciseRunner({ mode }) {
                       type="button"
                       key={option}
                       disabled={checked}
-                      onClick={() => setSelected(localizedOption)}
+                      onClick={() => setSelected(option)}
                       className={`answer-card ${isSelected ? 'is-selected selected' : ''} ${isCorrect ? 'is-correct' : ''} ${isWrong ? 'is-wrong' : ''}`}
                       aria-selected={isSelected}
                       data-state={isSelected ? 'checked' : 'unchecked'}
