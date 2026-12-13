@@ -13,9 +13,14 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { vocabularyCatalogService } from '@/features/vocabulary/api/vocabularyCatalogService';
 import { vocabularyService, VOCABULARY_NOTEBOOK_CHANGED_EVENT } from '@/features/vocabulary/api/vocabularyService';
-import { courseService } from '@/features/learning/course/api/courseService';
-import { learningService } from '@/features/learning/api/learningService';
-import { learnerService } from '@/features/learning/api/learnerService';
+import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
+import { useLearnerLevel } from '@/shared/context/LearnerLevelContext';
+import {
+  extractLearningPathLevel,
+  nextAutoVocabularyLevel,
+  normalizeCefrLevel,
+  USER_LEVEL_CHANGED_EVENT,
+} from '@/shared/utils/userLevel';
 import { dictionaryQuery, definitionOf, matchingMeaning, PART_OF_SPEECH_CODES, partOfSpeechLabel } from '@/features/vocabulary/models/Dictionary';
 import '@/features/vocabulary/components/vocabulary.css';
 import '@/features/vocabulary/components/dictionary.css';
@@ -43,7 +48,71 @@ export function VocabularyCatalogPage() {
   const [params, setParams] = useSearchParams();
   const query = dictionaryQuery(params);
   const [keyword, setKeyword] = useState(query.keyword);
-  const appliedDefaultLevel = useRef(false);
+  const sharedLevel = useLearnerLevel();
+  const [fallbackLevelState, setFallbackLevelState] = useState({
+    learnerLevel: null,
+    levelLoaded: false,
+  });
+  const autoAppliedLevelRef = useRef(null);
+  const manualFilterRef = useRef(
+    Boolean(query.level || query.topic || query.partOfSpeech || query.keyword.trim())
+  );
+
+  // Reset per-account filter tracking on login/logout/account switch so previous learner's level never leaks.
+  useEffect(() => {
+    autoAppliedLevelRef.current = null;
+    manualFilterRef.current = Boolean(
+      query.level || query.topic || query.partOfSpeech || query.keyword.trim()
+    );
+    setFallbackLevelState({ learnerLevel: null, levelLoaded: !isAuthenticated });
+    // Intentionally scoped to account identity only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, authUserKey]);
+
+  // Fallback to learningPathService.me() only when rendered outside MainLayout's LearnerLevelContext.
+  useEffect(() => {
+    if (sharedLevel.provided) return undefined;
+    if (!isAuthenticated) {
+      setFallbackLevelState({ learnerLevel: null, levelLoaded: true });
+      return undefined;
+    }
+    let active = true;
+    const controller = new AbortController();
+    setFallbackLevelState({ learnerLevel: null, levelLoaded: false });
+    learningPathService.me({ signal: controller.signal })
+      .then((pathData) => {
+        if (!active) return;
+        setFallbackLevelState({
+          learnerLevel: extractLearningPathLevel(pathData),
+          levelLoaded: true,
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setFallbackLevelState({
+          learnerLevel: normalizeCefrLevel(user?.targetLevel) || normalizeCefrLevel(user?.level) || null,
+          levelLoaded: true,
+        });
+      });
+    const handleLevelChanged = (event) => {
+      setFallbackLevelState({
+        learnerLevel: normalizeCefrLevel(event?.detail?.level),
+        levelLoaded: true,
+      });
+    };
+    window.addEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
+    return () => {
+      active = false;
+      controller.abort();
+      window.removeEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
+    };
+  }, [sharedLevel.provided, isAuthenticated, authUserKey, user?.targetLevel, user?.level]);
+
+  const learnerLevel = isAuthenticated
+    ? (sharedLevel.provided ? sharedLevel.learnerLevel : fallbackLevelState.learnerLevel)
+    : null;
+  const levelReady = !isAuthenticated
+    || (sharedLevel.provided ? sharedLevel.levelLoaded : fallbackLevelState.levelLoaded);
 
   useEffect(() => setKeyword(query.keyword), [query.keyword]);
 
@@ -163,62 +232,30 @@ export function VocabularyCatalogPage() {
     return () => window.removeEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleNotebookChanged);
   }, [syncSavedEntry, removeSavedEntry]);
 
-  // Dữ liệu cá nhân hóa chỉ dùng để tóm tắt việc học từ, không thay đổi CEFR.
-  const learningHub = useAsyncResource(useCallback(async signal => {
-    if (!isAuthenticated) {
-      return {
-        activeCourse: null,
-        lessonVocabulary: [],
-        learnerLevel: '',
-        coursesUnavailable: false,
-      };
-    }
-    const [coursesResult, profileResult, progressResult] = await Promise.allSettled([
-      courseService.myCourses(),
-      learnerService.getProfile(),
-      learnerService.getProgressData(),
-    ]);
-    if (signal?.aborted) return null;
-    const courses = coursesResult.status === 'fulfilled' ? coursesResult.value : [];
-    const profile = profileResult.status === 'fulfilled' ? profileResult.value : null;
-    const progress = progressResult.status === 'fulfilled' ? progressResult.value : null;
-    const list = Array.isArray(courses) ? courses : (courses?.content || []);
-    const activeCourse = list.find(item => item.lastAccessedLessonId)
-      || list.find(item => Number(item.progressPercentage) > 0 && Number(item.progressPercentage) < 100)
-      || list[0]
-      || null;
-    let lessonVocabulary = [];
-    if (activeCourse?.lastAccessedLessonId) {
-      const related = await learningService.relatedContent(activeCourse.lastAccessedLessonId).catch(() => null);
-      lessonVocabulary = related?.vocabulary || related?.vocabularies || [];
-    }
-    // currentLevel trong progress là cấp XP (Lv.1, Lv.2...), không phải CEFR.
-    const learnerLevel = progress?.cefrLevel || progress?.assessedLevel
-      || activeCourse?.level || profile?.cefrLevel || profile?.targetLevel || '';
-    return {
-      activeCourse,
-      lessonVocabulary,
-      learnerLevel,
-      coursesUnavailable: coursesResult.status === 'rejected',
-    };
-  }, [isAuthenticated, authUserKey]));
-
   useEffect(() => {
-    if (query.level || query.topic || query.partOfSpeech || query.keyword.trim()) {
-      appliedDefaultLevel.current = true;
-      return;
-    }
-    const level = learningHub.data?.learnerLevel;
-    if (appliedDefaultLevel.current || !LEVELS.includes(level)) return;
-    appliedDefaultLevel.current = true;
+    const hasOtherSearchCriteria = Boolean(query.topic || query.partOfSpeech || query.keyword.trim());
+    const decision = nextAutoVocabularyLevel({
+      queryLevel: query.level,
+      hasOtherSearchCriteria,
+      learnerLevel,
+      levelReady,
+      autoAppliedLevel: autoAppliedLevelRef.current,
+      manuallyOverridden: manualFilterRef.current,
+    });
+    if (!decision.shouldUpdate) return;
+    autoAppliedLevelRef.current = decision.nextLevel || null;
     const next = new URLSearchParams(params);
-    next.set('level', level);
+    if (decision.nextLevel) next.set('level', decision.nextLevel);
+    else next.delete('level');
     next.delete('page');
     setParams(next, { replace: true });
-  }, [learningHub.data?.learnerLevel, params, query.keyword, query.level, query.topic, query.partOfSpeech, setParams]);
+  }, [learnerLevel, levelReady, params, query.keyword, query.level, query.topic, query.partOfSpeech, setParams]);
 
   // 3. Cập nhật từ khóa và phân trang trên URL
   function filter(key, value) {
+    if (key !== 'page') {
+      manualFilterRef.current = true;
+    }
     const next = new URLSearchParams(params);
     if (value === '' || value == null) next.delete(key);
     else next.set(key, String(value));
@@ -342,88 +379,61 @@ export function VocabularyCatalogPage() {
         </p>
       </form>
 
-      <ResourceState resource={learningHub}>
-        {data => (
-          <section className="dictionary-learning-hub">
-            <div className="dictionary-hub-heading">
-              <div>
-                <p className="eyebrow"><BilingualText vi="HỌC THEO LỘ TRÌNH" en="LEARN WITH YOUR PATH" /></p>
-                <h2><BilingualText vi="Từ vựng dành cho bạn" en="Vocabulary for you" /></h2>
-                <p>
-                  <BilingualText vi="Theo dõi từ đang học và ôn lại đúng lúc." en="Follow the words you are learning and review them at the right time." />
-                  {data.learnerLevel && <span className="dictionary-personalized-reason">{isVi ? ` Đang ưu tiên trình độ ${data.learnerLevel} của bạn.` : ` Prioritizing your ${data.learnerLevel} level.`}</span>}
-                </p>
-              </div>
-              <div className="dictionary-hub-actions">
-                <Link className="button secondary" to={ROUTES.VOCABULARY_NOTEBOOK}><BilingualText vi="Sổ tay" en="Notebook" /></Link>
-                <Link className="button" to={ROUTES.VOCABULARY_REVIEW}><BilingualText vi="Ôn tập ngay" en="Review now" /> <ArrowUpRight size={16} /></Link>
-              </div>
-            </div>
+      <section className="dictionary-learning-hub">
+        <div className="dictionary-hub-heading">
+          <div>
+            <p className="eyebrow"><BilingualText vi="HỌC THEO LỘ TRÌNH" en="LEARN WITH YOUR PATH" /></p>
+            <h2><BilingualText vi="Từ vựng dành cho bạn" en="Vocabulary for you" /></h2>
+            <p>
+              <BilingualText vi="Theo dõi từ đang học và ôn lại đúng lúc." en="Follow the words you are learning and review them at the right time." />
+              {levelReady && learnerLevel && (!query.level || query.level === learnerLevel) && (
+                <span className="dictionary-personalized-reason">
+                  {isVi ? ` Đang ưu tiên trình độ ${learnerLevel} của bạn.` : ` Prioritizing your ${learnerLevel} level.`}
+                </span>
+              )}
+              {levelReady && learnerLevel && query.level && query.level !== learnerLevel && (
+                <span className="dictionary-personalized-reason">
+                  {isVi
+                    ? ` Trình độ hiện tại của bạn là ${learnerLevel}. Bạn đang lọc từ vựng trình độ ${query.level}.`
+                    : ` Your current level is ${learnerLevel}. You are filtering ${query.level} vocabulary.`}
+                </span>
+              )}
+            </p>
+          </div>
+          <div className="dictionary-hub-actions">
+            <Link className="button secondary" to={ROUTES.VOCABULARY_NOTEBOOK}><BilingualText vi="Sổ tay" en="Notebook" /></Link>
+            <Link className="button" to={ROUTES.VOCABULARY_REVIEW}><BilingualText vi="Ôn tập ngay" en="Review now" /> <ArrowUpRight size={16} /></Link>
+          </div>
+        </div>
 
-            {summaryUnavailable ? (
-              <div className="dictionary-hub-warning" role="status">
-                <BilingualText vi="Chưa tải được tiến độ ôn từ. Bạn vẫn có thể tra cứu và học từ vựng." en="Review progress is temporarily unavailable. You can still search and learn vocabulary." />
-              </div>
-            ) : <div className="dictionary-mastery-grid">
-              {[
-                [Layers3, summary?.newWords ?? 0, 'Từ mới', 'New'],
-                [BookOpen, (summary?.learningWords ?? 0) + (summary?.reviewingWords ?? 0), 'Đang học', 'Learning'],
-                [Clock3, summary?.dueWords ?? 0, 'Cần ôn', 'Due'],
-                [Brain, summary?.masteredWords ?? 0, 'Đã thuộc', 'Mastered'],
-              ].map(([Icon, value, vi, en]) => (
-                <article key={en}>
-                  <Icon size={20} /><strong>{value}</strong><span><BilingualText vi={vi} en={en} /></span>
-                </article>
-              ))}
-              <article className="dictionary-mastery-rate">
-                <strong>{summary?.masteryRate ?? 0}%</strong>
-                <span><BilingualText vi="Tỷ lệ ghi nhớ" en="Mastery rate" /></span>
-              </article>
-            </div>}
+        {summaryUnavailable ? (
+          <div className="dictionary-hub-warning" role="status">
+            <BilingualText vi="Chưa tải được tiến độ ôn từ. Bạn vẫn có thể tra cứu và học từ vựng." en="Review progress is temporarily unavailable. You can still search and learn vocabulary." />
+          </div>
+        ) : <div className="dictionary-mastery-grid">
+          {[
+            [Layers3, summary?.newWords ?? 0, 'Từ mới', 'New'],
+            [BookOpen, (summary?.learningWords ?? 0) + (summary?.reviewingWords ?? 0), 'Đang học', 'Learning'],
+            [Clock3, summary?.dueWords ?? 0, 'Cần ôn', 'Due'],
+            [Brain, summary?.masteredWords ?? 0, 'Đã thuộc', 'Mastered'],
+          ].map(([Icon, value, vi, en]) => (
+            <article key={en}>
+              <Icon size={20} /><strong>{value}</strong><span><BilingualText vi={vi} en={en} /></span>
+            </article>
+          ))}
+          <article className="dictionary-mastery-rate">
+            <strong>{summary?.masteryRate ?? 0}%</strong>
+            <span><BilingualText vi="Tỷ lệ ghi nhớ" en="Mastery rate" /></span>
+          </article>
+        </div>}
 
-            {data.activeCourse ? (
-              <div className="dictionary-current-course">
-                <div>
-                  <span><BilingualText vi="TỪ TRONG KHÓA ĐANG HỌC" en="WORDS FROM YOUR CURRENT COURSE" /></span>
-                  <h3>{isVi ? (data.activeCourse.titleVi || data.activeCourse.title) : data.activeCourse.title}</h3>
-                  <p>{data.activeCourse.level || query.level || 'A1'} · {Number(data.activeCourse.progressPercentage) || 0}% <BilingualText vi="hoàn thành" en="complete" /></p>
-                  <small className="dictionary-recommendation-reason"><BilingualText vi="Đề xuất vì đây là khóa học bạn đang theo học." en="Suggested because this is your current course." /></small>
-                </div>
-                <div className="dictionary-course-words">
-                  {data.lessonVocabulary.length ? data.lessonVocabulary.slice(0, 6).map(word => (
-                    <Link key={word.id} to={generatePath(ROUTES.VOCABULARY_CATALOG_DETAIL, { id: String(word.id) })}>
-                      <strong lang="vi">{word.word}</strong>
-                      <small>{word.cefrLevel || data.activeCourse.level}</small>
-                    </Link>
-                  )) : <p><BilingualText vi="Hãy mở một bài học để xem các từ được biên soạn cho bài đó." en="Open a lesson to see its curated vocabulary." /></p>}
-                </div>
-                <Link className="dictionary-course-link" to={data.activeCourse.lastAccessedLessonId
-                  ? `/courses/${data.activeCourse.courseId || data.activeCourse.id}/lessons/${data.activeCourse.lastAccessedLessonId}`
-                  : `/courses/${data.activeCourse.courseId || data.activeCourse.id}`}>
-                  <BilingualText vi="Tiếp tục khóa học" en="Continue course" /> <ArrowUpRight size={15} />
-                </Link>
-              </div>
-            ) : data.coursesUnavailable ? (
-              <div className="dictionary-current-course dictionary-current-course--empty">
-                <BookOpen size={22} /><div><h3><BilingualText vi="Chưa tải được khóa học hiện tại" en="Current course unavailable" /></h3><p><BilingualText vi="Hãy thử tải lại trang sau ít phút." en="Please reload the page in a moment." /></p></div>
-              </div>
-            ) : (
-              <div className="dictionary-current-course dictionary-current-course--empty">
-                <BookOpen size={22} />
-                <div><h3><BilingualText vi="Chưa có khóa học đang học" en="No active course yet" /></h3><p><BilingualText vi="Chọn một khóa học để nhận danh sách từ phù hợp trình độ." en="Choose a course to receive level-appropriate vocabulary." /></p></div>
-                <Link className="button secondary" to={ROUTES.COURSES}><BilingualText vi="Chọn khóa học" en="Choose a course" /></Link>
-              </div>
-            )}
-
-            {summary?.weakTopics?.length > 0 && (
-              <div className="dictionary-weak-topics">
-                <strong><BilingualText vi="Chủ đề nên ôn thêm:" en="Topics to review:" /></strong>
-                {summary.weakTopics.map(topic => <button key={topic} type="button" onClick={() => filter('topic', topic)}>{topicLabel(topic, isVi)}</button>)}
-              </div>
-            )}
-          </section>
+        {summary?.weakTopics?.length > 0 && (
+          <div className="dictionary-weak-topics">
+            <strong><BilingualText vi="Chủ đề nên ôn thêm:" en="Topics to review:" /></strong>
+            {summary.weakTopics.map(topic => <button key={topic} type="button" onClick={() => filter('topic', topic)}>{topicLabel(topic, isVi)}</button>)}
+          </div>
         )}
-      </ResourceState>
+      </section>
 
       {/* 6. Hiển thị kết quả tìm kiếm */}
       {hasSearchCriteria && (
@@ -503,9 +513,12 @@ export function VocabularyCatalogPage() {
                           {definitionOf(meaning, isVi ? 'vi' : 'en')}
                         </p>
 
-                        {(item.cefrLevel === learningHub.data?.learnerLevel || item.cefrLevel === query.level) && (
+                        {levelReady && learnerLevel && item.cefrLevel === learnerLevel && (
                           <p className="dictionary-match-reason">
-                            <BilingualText vi={`Phù hợp trình độ ${item.cefrLevel}.`} en={`Matches level ${item.cefrLevel}.`} />
+                            <BilingualText
+                              vi={`Phù hợp trình độ ${item.cefrLevel} của bạn.`}
+                              en={`Matches your ${item.cefrLevel} level.`}
+                            />
                           </p>
                         )}
 
