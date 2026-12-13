@@ -28,6 +28,58 @@ export function resolveHeaderLevel({ stats, user } = {}) {
   );
 }
 
+/**
+ * Shared authoritative learner CEFR level resolver (same rules as Header & Learning Path).
+ * Never uses activeCourse.level or XP level.
+ */
+export function resolveLearnerCefrLevel({ stats, pathData, pathLoaded = false, user } = {}) {
+  if (stats?.levelLoaded) {
+    return normalizeCefrLevel(stats.level);
+  }
+  if (pathLoaded) {
+    return extractLearningPathLevel(pathData);
+  }
+  return (
+    normalizeCefrLevel(stats?.level)
+    || normalizeCefrLevel(user?.targetLevel)
+    || normalizeCefrLevel(user?.level)
+    || null
+  );
+}
+
+/**
+ * Pure helper to determine whether the Vocabulary Catalog should automatically
+ * apply or update its default CEFR level filter without overriding manual user filters.
+ */
+export function nextAutoVocabularyLevel({
+  queryLevel = '',
+  hasOtherSearchCriteria = false,
+  learnerLevel = null,
+  levelReady = false,
+  autoAppliedLevel = null,
+  manuallyOverridden = false,
+} = {}) {
+  if (!levelReady || manuallyOverridden) {
+    return { shouldUpdate: false, nextLevel: queryLevel || '' };
+  }
+  const normalizedLearner = normalizeCefrLevel(learnerLevel);
+
+  // Initial automatic default filter when no search criteria are active
+  if (!queryLevel && !hasOtherSearchCriteria && autoAppliedLevel === null) {
+    if (!normalizedLearner) {
+      return { shouldUpdate: false, nextLevel: '' };
+    }
+    return { shouldUpdate: true, nextLevel: normalizedLearner };
+  }
+
+  // React to authoritative learner-level change ONLY if current filter was auto-applied
+  if (autoAppliedLevel !== null && queryLevel === autoAppliedLevel && normalizedLearner !== queryLevel) {
+    return { shouldUpdate: true, nextLevel: normalizedLearner || '' };
+  }
+
+  return { shouldUpdate: false, nextLevel: queryLevel || '' };
+}
+
 export function notifyUserLevelChanged(level) {
   if (typeof window === 'undefined') return;
   const normalized = normalizeCefrLevel(level);

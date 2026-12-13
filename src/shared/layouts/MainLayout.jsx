@@ -1,7 +1,8 @@
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { LearnerLevelContext } from '@/shared/context/LearnerLevelContext';
 import { AppFooter, LayoutToast } from '@/shared/components/layout';
 import { learnerService } from '@/features/learning/api/learnerService';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
@@ -186,6 +187,7 @@ export function MainLayout() {
         xp: progress?.totalXp ?? previous.xp ?? 0,
         level: pathData ? resolvedLevel : previous.level,
         levelLoaded: Boolean(pathData) || previous.levelLoaded,
+        levelSettled: true,
       }));
 
       if (pathData && updateCurrentUser) {
@@ -207,6 +209,7 @@ export function MainLayout() {
         ...previous,
         level: nextLevel,
         levelLoaded: true,
+        levelSettled: true,
       }));
     };
     window.addEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
@@ -259,21 +262,36 @@ export function MainLayout() {
     document.getElementById('main-content')?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
 
+  const learnerLevelValue = useMemo(() => {
+    if (!isAuthenticated) {
+      return { learnerLevel: null, levelLoaded: true, provided: true };
+    }
+    const levelLoaded = Boolean(learnerStats.levelLoaded || learnerStats.levelSettled);
+    const learnerLevel = learnerStats.levelLoaded
+      ? normalizeCefrLevel(learnerStats.level)
+      : (learnerStats.levelSettled
+        ? (normalizeCefrLevel(learnerStats.level) || normalizeCefrLevel(user?.targetLevel) || normalizeCefrLevel(user?.level) || null)
+        : null);
+    return { learnerLevel, levelLoaded, provided: true };
+  }, [isAuthenticated, learnerStats.level, learnerStats.levelLoaded, learnerStats.levelSettled, user?.targetLevel, user?.level]);
+
   return (
-    <AiSidebarProvider isSidebarCollapsed={isSidebarCollapsed} setIsSidebarCollapsed={setIsSidebarCollapsed}>
-      <MainLayoutShell
-        isAuthenticated={isAuthenticated}
-        user={user}
-        logout={logout}
-        learnerStats={learnerStats}
-        toastError={toastError}
-        setToastError={setToastError}
-        isSidebarCollapsed={isSidebarCollapsed}
-        toggleSidebar={toggleSidebar}
-        guestDrawerOpen={guestDrawerOpen}
-        setGuestDrawerOpen={setGuestDrawerOpen}
-        closeGuestDrawer={closeGuestDrawer}
-      />
-    </AiSidebarProvider>
+    <LearnerLevelContext.Provider value={learnerLevelValue}>
+      <AiSidebarProvider isSidebarCollapsed={isSidebarCollapsed} setIsSidebarCollapsed={setIsSidebarCollapsed}>
+        <MainLayoutShell
+          isAuthenticated={isAuthenticated}
+          user={user}
+          logout={logout}
+          learnerStats={learnerStats}
+          toastError={toastError}
+          setToastError={setToastError}
+          isSidebarCollapsed={isSidebarCollapsed}
+          toggleSidebar={toggleSidebar}
+          guestDrawerOpen={guestDrawerOpen}
+          setGuestDrawerOpen={setGuestDrawerOpen}
+          closeGuestDrawer={closeGuestDrawer}
+        />
+      </AiSidebarProvider>
+    </LearnerLevelContext.Provider>
   );
 }
