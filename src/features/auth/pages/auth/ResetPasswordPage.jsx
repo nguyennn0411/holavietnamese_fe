@@ -109,7 +109,7 @@ export function ResetPasswordPage() {
                     id="reset-direct-pass"
                     className="auth-input auth-password-input"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder={bilingualLabel("Tối thiểu 8 ký tự")}
+                    placeholder={bilingualLabel("Tối thiểu 8 ký tự", "At least 8 characters")}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required

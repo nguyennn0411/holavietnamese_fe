@@ -8,7 +8,7 @@ import { highlightedParts, partOfSpeechLabel } from '@/features/vocabulary/model
 export function DictionaryAudio({ entry }) {
   return <div className="dictionary-audio">
     {entry.audioUrl && <span><SpeakButton text={entry.word} audioUrl={entry.audioUrl} className="vocab-action-btn vocabulary-speak-btn" /> <BilingualText vi="Audio mục từ" en="Word audio" /></span>}
-    <span><SpeakButton text={entry.word} className="vocab-action-btn vocabulary-speak-btn" /> <BilingualText vi="Giọng đọc tổng hợp" en="Text-to-speech" /> <small><BilingualText vi="(trình duyệt)" en="(browser)" /></small></span>
+    <span><SpeakButton text={entry.word} className="vocab-action-btn vocabulary-speak-btn" /> <BilingualText vi="Giọng đọc tổng hợp" en="Text-to-speech" /></span>
   </div>;
 }
 export function DictionaryAttribution({ source, compact = false }) {

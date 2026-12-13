@@ -1,18 +1,8 @@
+import { speakVietnamese } from '@/utils/speech';
 import React from 'react';
 import { useTextLanguage } from '@/shared/components/common/BilingualText';
 import { motion } from 'motion/react';
 import { audioFeedback } from '@/utils/audioFeedback';
-
-// Speak utility for native Vietnamese speech synthesis
-const speakVietnamese = (text, rate = 0.9) => {
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'vi-VN';
-    utterance.rate = rate;
-    window.speechSynthesis.speak(utterance);
-  }
-};
 
 /**
  * Floating 3D Vietnamese Diacritic Letters

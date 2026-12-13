@@ -221,7 +221,7 @@ export function AlphabetPage() {
               {selected ? (
                 <>
                   <BilingualText vi="Cách đọc: " en="Pronunciation: " />
-                  {selected.reading} · {selected.fallback || !selected.url ? <BilingualText vi="Giọng tổng hợp trên thiết bị" en="Device synthesized voice" /> : selected.source}
+                  {selected.reading} · {selected.fallback || !selected.url ? <BilingualText vi="Giọng tổng hợp trên thiết bị" en="Device synthesized voice" /> : <BilingualText vi="Giọng đọc mẫu" en="Sample voice" />}
                 </>
               ) : (
                 <BilingualText vi="Nghe cách đọc, rồi thử nhắc lại." en="Listen to the pronunciation, then repeat." />
@@ -234,7 +234,7 @@ export function AlphabetPage() {
               className="alphabet-player-btn secondary"
               aria-label={bilingualLabel("Nghe lại âm đã chọn", "Replay selected sound")}
               disabled={!selected}
-              onClick={() => play([selected], selected.group)}
+              onClick={() => playQueue([selected])}
             >
               <RotateCcw size={16} aria-hidden="true" />
               <BilingualText vi="Nghe lại" en="Replay" />
@@ -257,6 +257,11 @@ export function AlphabetPage() {
           </p>
         )}
         <footer className="alphabet-footer">
+          <small className="alphabet-credit">
+            <BilingualText vi="Giọng đọc tạo bằng Piper từ kho âm" en="Voice generated with Piper from the" />{' '}
+            <a href="https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus" target="_blank" rel="noreferrer">VAIS-1000</a>
+            {' '}(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)
+          </small>
           <Link to="/courses">
             <ArrowLeft size={16} aria-hidden="true" />
             <BilingualText vi="Về khóa học" en="Back to courses" />

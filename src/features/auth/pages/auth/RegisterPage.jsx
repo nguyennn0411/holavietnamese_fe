@@ -355,7 +355,7 @@ export function RegisterPage() {
                       id="password"
                       className={`auth-input auth-password-input ${fieldErrors.password ? 'auth-input-error' : ''}`}
                       type={showPassword ? 'text' : 'password'}
-                      placeholder={bilingualLabel("Tối thiểu 8 ký tự")}
+                      placeholder={bilingualLabel("Tối thiểu 8 ký tự", "At least 8 characters")}
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);

@@ -65,7 +65,7 @@ export const VIETNAMESE_TONES = {
     pitchContour: [3.5, 4.0, 3.2, 4.6, 5.0],
     mnemonicTip: 'Like speaking while hitting a bump in a car, your voice breaks briefly before climbing.',
     sampleWord: 'mã',
-    sampleIpa: '/maː˧ˀ˥/',
+    sampleIpa: '/maː˦ˀ˥/',
     sampleMeaning: 'Horse / Code / Appearance',
     audioSampleKey: 'nga',
   },

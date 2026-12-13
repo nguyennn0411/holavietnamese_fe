@@ -1,3 +1,4 @@
+import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { BilingualText, bilingualLabel, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import {
   getActivityTypePair,
@@ -28,22 +29,10 @@ import { Modal } from '@/shared/components/common/Modal';
 import { mediaSource } from '@/shared/components/common/mediaSource';
 import { distinctIllustrations } from '@/features/learning/lesson/utils/illustrations';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
-import alphabetData from '@/features/alphabet/alphabet.json';
 import { MessageCircle, BookOpen, FileText, CheckSquare, Award, Layers, LayoutGrid, Languages, Bookmark, CheckCircle2, ChevronDown, ArrowLeft, ArrowRight, RotateCcw, Headphones, Check, Pause, Play, Lightbulb, AlertCircle, ZoomIn, X } from 'lucide-react';
 import { getStoredAudioSpeed, isAutoTranslateEnabled, isPronunciationHintsEnabled } from '@/features/account/services/userSettingsService';
 import '../styles/lesson-illustrations.css';
 import '../styles/lesson-workspace.css';
-
-const alphabetAudioBySymbol = new Map(
-  alphabetData.letters.map(({ symbol, id }) => [symbol, `/media/alphabet/${id}.wav`])
-);
-
-function alphabetAudioFor(item) {
-  const symbol = item.wordVi;
-  return typeof symbol === 'string' && item.meaningEn === symbol.toLocaleUpperCase('vi')
-    ? alphabetAudioBySymbol.get(symbol)
-    : undefined;
-}
 
 const practiceTypes = [
   'MULTIPLE_CHOICE',
@@ -1474,6 +1463,7 @@ function DialogueRenderer({ content = {}, activity = {} }) {
   const [activeLineIndex, setActiveLineIndex] = useState(null);
   const [isPlayingAll, setIsPlayingAll] = useState(false);
   const playAllRef = useRef(null);
+  const playAllRunRef = useRef(0);
 
   const lines = useMemo(() => {
     if (Array.isArray(content)) return content;
@@ -1496,11 +1486,12 @@ function DialogueRenderer({ content = {}, activity = {} }) {
   // Dừng phát âm khi rời khỏi component
   useEffect(() => {
     return () => {
+      playAllRunRef.current += 1;
       if (playAllRef.current) {
         playAllRef.current.pause();
       }
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+        stopVietnameseSpeech();
       }
     };
   }, []);
@@ -1508,13 +1499,15 @@ function DialogueRenderer({ content = {}, activity = {} }) {
   // Phát toàn bộ đoạn hội thoại tự động theo từng câu
   const togglePlayAll = async () => {
     if (isPlayingAll) {
+      playAllRunRef.current += 1;
       if (playAllRef.current) playAllRef.current.pause();
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if ('speechSynthesis' in window) stopVietnameseSpeech();
       setIsPlayingAll(false);
       setActiveLineIndex(null);
       return;
     }
 
+    const run = ++playAllRunRef.current;
     setIsPlayingAll(true);
 
     for (let i = 0; i < lines.length; i++) {
@@ -1540,7 +1533,9 @@ function DialogueRenderer({ content = {}, activity = {} }) {
       });
 
       // Khoảng nghỉ tự nhiên giữa hai câu thoại
+      if (run !== playAllRunRef.current) return;
       await new Promise((r) => setTimeout(r, 650));
+      if (run !== playAllRunRef.current) return;
     }
 
     setIsPlayingAll(false);
@@ -1549,13 +1544,13 @@ function DialogueRenderer({ content = {}, activity = {} }) {
 
   const speakWithSpeechSynthesis = (text, callback) => {
     if ('speechSynthesis' in window && text) {
-      window.speechSynthesis.cancel();
+      stopVietnameseSpeech();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'vi-VN';
       utterance.rate = getStoredAudioSpeed();
       utterance.onend = callback;
       utterance.onerror = callback;
-      window.speechSynthesis.speak(utterance);
+      speakWithVietnameseVoice(utterance);
     } else {
       callback();
     }
@@ -1805,7 +1800,7 @@ function VocabularyRenderer({ items = [], lessonId, preview }) {
   const meaningEn = currentItem.meaningEn || currentItem.meaning || currentItem.definition || currentItem.translation || '';
   const exampleVi = currentItem.exampleVi || currentItem.example || '';
   const exampleEn = currentItem.exampleEn || currentItem.exampleTranslation || currentItem.translation || '';
-  const audioUrl = currentItem.audioUrl || currentItem.audio || alphabetAudioFor(currentItem);
+  const audioUrl = currentItem.audioUrl || currentItem.audio;
   const imageUrl = currentItem.imageUrl || currentItem.image;
   const pronunciation = currentItem.pronunciation || currentItem.ipa;
   const wordType = currentItem.wordType || currentItem.partOfSpeech || 'Từ vựng';
@@ -2075,7 +2070,7 @@ function VocabularyRenderer({ items = [], lessonId, preview }) {
               const itemMeaning = item.meaningEn || item.meaning || item.definition || item.translation || '';
               const itemExampleVi = item.exampleVi || item.example || '';
               const itemExampleEn = item.exampleEn || item.exampleTranslation || item.translation || '';
-              const itemAudioUrl = item.audioUrl || item.audio || alphabetAudioFor(item);
+              const itemAudioUrl = item.audioUrl || item.audio;
               const itemImageUrl = item.imageUrl || item.image;
               const itemPronunciation = item.pronunciation || item.ipa;
               const itemWordType = item.wordType || item.partOfSpeech || '';

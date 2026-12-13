@@ -8,7 +8,7 @@ import { ROUTES } from '@/constants/routes';
 
 const SAMPLE_CARDS = [
   { word: 'cà phê sữa đá', pronunciation: 'kah feh suh-ah dah', meaning: 'Vietnamese iced milk coffee', example: 'Cho tôi một ly cà phê sữa đá.' },
-  { word: 'cảm ơn', pronunciation: 'gahm uhn', meaning: 'thank you', example: 'Cảm ơn bạn rất nhiều!' },
+  { word: 'cảm ơn', pronunciation: 'kahm uhn', meaning: 'thank you', example: 'Cảm ơn bạn rất nhiều!' },
   { word: 'bao nhiêu tiền?', pronunciation: 'bow nyew tee-en', meaning: 'how much is it?', example: 'Cái áo này bao nhiêu tiền?' },
 ];
 

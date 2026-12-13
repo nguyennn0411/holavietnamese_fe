@@ -244,22 +244,6 @@ class AudioFeedbackManager {
     osc.connect(gain);
     gain.connect(ctx.destination);
   }
-
-  /**
-   * Browser Speech Synthesis fallback for full Vietnamese words
-   */
-  public speakVietnamese(text: string, rate: number = 0.85) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'vi-VN';
-      utterance.rate = rate; // 1.0 for normal, 0.55 for turtle slow
-      window.speechSynthesis.speak(utterance);
-    } catch (e) {
-      console.warn('Speech synthesis not available:', e);
-    }
-  }
 }
 
 export const audioFeedback = new AudioFeedbackManager();

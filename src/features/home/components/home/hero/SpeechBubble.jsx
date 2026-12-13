@@ -1,18 +1,9 @@
+import { speakVietnamese } from '@/utils/speech';
 import React from 'react';
 import { motion } from 'motion/react';
 import { Volume2 } from 'lucide-react';
 import { audioFeedback } from '@/utils/audioFeedback';
 import { useBilingualLabel } from '@/shared/components/common/BilingualText';
-
-const speakVietnamese = (text, rate = 0.9) => {
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'vi-VN';
-    utterance.rate = rate;
-    window.speechSynthesis.speak(utterance);
-  }
-};
 
 /**
  * SpeechBubble - 3D glassmorphism conversation card with real audio pronunciation

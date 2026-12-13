@@ -1,3 +1,4 @@
+import { stopVietnameseSpeech, speakWithVietnameseVoice, vietnameseVoiceMissingMessage } from '@/utils/speech';
 import { BilingualText, bilingualLabel, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Link } from 'react-router-dom';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -70,10 +71,10 @@ function SpeechAttempt({ text, audioUrl, className, fallbackToSpeech }) {
     }
     if (currentAttempt !== attempt.current) return;
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      stopVietnameseSpeech();
       const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'vi-VN'; utterance.rate = getStoredAudioSpeed();
       utterance.onerror = event => { if (currentAttempt === attempt.current && !['canceled', 'interrupted'].includes(event.error)) setError(label('Không phát được giọng đọc trên trình duyệt này.', 'Text-to-speech failed on this browser.')); };
-      window.speechSynthesis.speak(utterance);
+      speakWithVietnameseVoice(utterance, { onUnavailable: () => { if (currentAttempt === attempt.current) setError(vietnameseVoiceMissingMessage()); } });
     } else setError(label('Trình duyệt chưa hỗ trợ giọng đọc.', 'Speech synthesis is not supported on this browser.'));
   }
   return <><button type="button" className={`speak-button ${className}`} disabled={!text && !audioUrl}

@@ -118,31 +118,31 @@ Uống cà phê ở Việt Nam là một cách tuyệt vời để bạn thực 
     usefulPhrases: [
       {
         word: 'Cà phê phin',
-        pronunciation: 'kà-phê-phin',
+        pronunciation: '/kaː˨˩ fe˧ fin˧/',
         meaning: 'Traditional Vietnamese drip filter coffee',
         context: 'Dùng khi muốn gọi cà phê pha bằng phin truyền thống.',
       },
       {
         word: 'Cà phê sữa đá',
-        pronunciation: 'kà-phê-sữa-đá',
+        pronunciation: '/kaː˨˩ fe˧ sɯə˧ˀ˥ ɗaː˧˥/',
         meaning: 'Iced coffee with sweetened condensed milk',
         context: 'Thức uống quốc dân phổ biến nhất ở miền Nam.',
       },
       {
         word: 'Cà phê trứng',
-        pronunciation: 'kà-phê-trứng',
+        pronunciation: '/kaː˨˩ fe˧ cɯŋ˧˥/',
         meaning: 'Hanoi specialty egg coffee with whipped egg yolk',
         context: 'Đặc sản trứ danh của Hà Nội, thường uống nóng.',
       },
       {
         word: 'Cà phê bệt',
-        pronunciation: 'kà-phê-bệt',
+        pronunciation: '/kaː˨˩ fe˧ ɓet̚˨˩/',
         meaning: 'Sidewalk/park coffee sitting on newspaper sheets on the ground',
         context: 'Nét văn hóa trẻ trung, phóng khoáng tại TP. Hồ Chí Minh.',
       },
       {
         word: 'Ít ngọt / Ít đá',
-        pronunciation: 'ít-ngọt / ít-đá',
+        pronunciation: '/it̚˦˥ ŋɔt̚˨˩/ · /it̚˦˥ ɗaː˧˥/',
         meaning: 'Less sweet / Less ice',
         context: 'Dùng để dặn người bán pha chế theo khẩu vị riêng.',
       },
@@ -196,9 +196,9 @@ Thịt bò tái được dần mỏng, trần vừa chín tới giữ trọn đ�
 
 ---
 
-### 🍋 Dấm tỏi hay Chanh?
+### 🍋 Giấm tỏi hay Chanh?
 
-Người Hà Nội xưa thường ăn phở với **dấm tỏi ớt ngâm** thay vì vắt chanh, bởi vị chua thanh của dấm không làm át đi hương thơm tự nhiên của nước dùng bò. Hãy thử một lần thưởng thức phở với vài giọt tương ớt cay nồng tự làm và lát tỏi ngâm giòn rụm!`,
+Người Hà Nội xưa thường ăn phở với **giấm tỏi ớt ngâm** thay vì vắt chanh, bởi vị chua thanh của dấm không làm át đi hương thơm tự nhiên của nước dùng bò. Hãy thử một lần thưởng thức phở với vài giọt tương ớt cay nồng tự làm và lát tỏi ngâm giòn rụm!`,
     contentEn: `### 🍲 The Broth - The Soul of Pho
 
 A bowl of authentic Hanoi pho must start with a pot of crystal-clear broth deeply simmered from beef marrow bones for 10 to 12 hours. The delicate aroma of charred ginger, roasted shallots, star anise, cinnamon, and black cardamom weaves together into an irresistible olfactory symphony.
@@ -236,31 +236,31 @@ Thịt bò tái được dần mỏng, trần vừa chín tới giữ trọn đ�
 
 ---
 
-### 🍋 Dấm tỏi hay Chanh?
+### 🍋 Giấm tỏi hay Chanh?
 
-Người Hà Nội xưa thường ăn phở với **dấm tỏi ớt ngâm** thay vì vắt chanh, bởi vị chua thanh của dấm không làm át đi hương thơm tự nhiên của nước dùng bò. Hãy thử một lần thưởng thức phở với vài giọt tương ớt cay nồng tự làm và lát tỏi ngâm giòn rụm!`,
+Người Hà Nội xưa thường ăn phở với **giấm tỏi ớt ngâm** thay vì vắt chanh, bởi vị chua thanh của dấm không làm át đi hương thơm tự nhiên của nước dùng bò. Hãy thử một lần thưởng thức phở với vài giọt tương ớt cay nồng tự làm và lát tỏi ngâm giòn rụm!`,
     usefulPhrases: [
       {
         word: 'Nước dùng trong',
-        pronunciation: 'nước-dùng-chong',
+        pronunciation: '/nɯək̚˦˥ zuŋ˨˩ cɔŋ˧/',
         meaning: 'Clear broth',
         context: 'Đặc trưng cốt lõi của phở Hà Nội.',
       },
       {
         word: 'Phở bò tái chín',
-        pronunciation: 'phở-bò-tái-chín',
+        pronunciation: '/fəː˧˩˧ ɓɔ˨˩ taːj˧˥ cin˧˥/',
         meaning: 'Beef pho with both rare and well-done beef',
         context: 'Lựa chọn phổ biến nhất khi lần đầu gọi phở.',
       },
       {
         word: 'Quẩy giòn',
-        pronunciation: 'quẩy-giòn',
+        pronunciation: '/kwəj˧˩˧ zɔn˨˩/',
         meaning: 'Crispy fried dough sticks',
         context: 'Món ăn kèm nhúng vào nước phở cực kỳ hấp dẫn.',
       },
       {
-        word: 'Dấm tỏi',
-        pronunciation: 'dấm-tỏi',
+        word: 'Giấm tỏi',
+        pronunciation: '/zəm˧˥ tɔj˧˩˧/',
         meaning: 'Garlic-infused vinegar condiment',
         context: 'Gia vị truyền thống ăn kèm phở tại miền Bắc.',
       },
@@ -350,19 +350,19 @@ Trong tiếng Việt, một người ngoại quốc nói được chữ **"Dạ"
     usefulPhrases: [
       {
         word: 'Kính trên nhường dưới',
-        pronunciation: 'kính-trên-nhường-dưới',
+        pronunciation: '/kiŋ̟˧˥ cen˧ ɲɯəŋ˨˩ zɯəj˧˥/',
         meaning: 'Respect elders and yield to youngsters',
         context: 'Đạo lý cốt lõi trong giao tiếp người Việt.',
       },
       {
         word: 'Dạ, chào bác ạ',
-        pronunciation: 'dạ-chào-bác-ạ',
+        pronunciation: '/zaː˨˩ʔ caːw˨˩ ɓaːk̚˦˥ aː˨˩ʔ/',
         meaning: 'Polite greeting to an elder uncle/aunt',
         context: 'Dùng khi chào hỏi người lớn tuổi hơn cha mẹ mình.',
       },
       {
         word: 'Anh / Chị / Em',
-        pronunciation: 'anh / chị / em',
+        pronunciation: '/ajŋ̟˧/ · /ci˨˩ʔ/ · /ɛm˧/',
         meaning: 'Older brother / Older sister / Younger sibling',
         context: 'Cách xưng hô phổ biến nhất trong đời sống hàng ngày.',
       },
@@ -434,19 +434,19 @@ Người đầu tiên bước vào nhà sau thời khắc giao thừa gọi là 
     usefulPhrases: [
       {
         word: 'Chúc mừng năm mới',
-        pronunciation: 'chúc-mừng-năm-mới',
+        pronunciation: '/cuk̚˦˥ mɯŋ˨˩ nam˧ məːj˧˥/',
         meaning: 'Happy New Year!',
         context: 'Lời chúc cửa miệng thân thuộc nhất dịp Tết.',
       },
       {
         word: 'An khang thịnh vượng',
-        pronunciation: 'an-khang-thịnh-vượng',
+        pronunciation: '/aːn˧ xaːŋ˧ tʰiŋ̟˨˩ʔ vɯəŋ˨˩ʔ/',
         meaning: 'Peace, health, and prosperity',
         context: 'Lời chúc trang trọng dành tặng đối tác, gia đình.',
       },
       {
         word: 'Lì xì may mắn',
-        pronunciation: 'lì-xì-may-mắn',
+        pronunciation: '/li˨˩ si˨˩ maj˧ man˧˥/',
         meaning: 'Lucky red envelope money',
         context: 'Phong tục trao may mắn cho trẻ em và người già.',
       },
@@ -512,19 +512,19 @@ Khi hoàng hôn buông xuống, toàn bộ khu phố cổ tắt bớt đèn đi�
     usefulPhrases: [
       {
         word: 'Đèn lồng phố cổ',
-        pronunciation: 'đèn-lồng-phố-cổ',
+        pronunciation: '/ɗɛn˨˩ loŋ˨˩ fo˧˥ ko˧˩˧/',
         meaning: 'Old town silk lanterns',
         context: 'Biểu tượng văn hóa đặc sắc của Hội An.',
       },
       {
         word: 'Thả hoa đăng',
-        pronunciation: 'thả-hoa-đăng',
+        pronunciation: '/tʰaː˧˩˧ hwaː˧ ɗaŋ˧/',
         meaning: 'Floating flower lanterns on the river to make wishes',
         context: 'Hoạt động trải nghiệm nổi tiếng trên sông Hoài.',
       },
       {
         word: 'Cao lầu Hội An',
-        pronunciation: 'cao-lầu-hội-an',
+        pronunciation: '/kaːw˧ ləw˨˩ hoj˨˩ʔ aːn˧/',
         meaning: 'Hoi An signature noodle bowl with crispy pork and greens',
         context: 'Món ăn đặc sản nhất định phải thử khi đến Hội An.',
       },
@@ -590,19 +590,19 @@ Còn gì thi vị bằng việc neo ghe cạnh một chiếc thuyền bán đồ
     usefulPhrases: [
       {
         word: 'Cây bẹo',
-        pronunciation: 'cây-bẹo',
+        pronunciation: '/kəj˧ ɓɛw˨˩ʔ/',
         meaning: 'Bamboo pole used on boats to display merchandise for sale',
         context: 'Nét sáng tạo độc đáo của chợ nổi Nam Bộ.',
       },
       {
         word: 'Thương hồ',
-        pronunciation: 'thương-hồ',
+        pronunciation: '/tʰɯəŋ˧ ho˨˩/',
         meaning: 'River traders / boat merchants living on waters',
         context: 'Từ ngữ chỉ những người buôn bán lênh đênh trên sông.',
       },
       {
         word: 'Miệt vườn sông nước',
-        pronunciation: 'miệt-vườn-sông-nước',
+        pronunciation: '/miət̚˨˩ vɯən˨˩ soŋ˧ nɯək̚˦˥/',
         meaning: 'Fruit orchard countryside along waterways',
         context: 'Cảnh quan đặc trưng của vùng đồng bằng sông Cửu Long.',
       },

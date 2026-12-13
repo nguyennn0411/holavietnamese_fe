@@ -5,7 +5,6 @@ import { motion } from 'motion/react';
 import { Volume2 } from 'lucide-react';
 import { ToneCurveGraph } from './ToneCurveGraph';
 import { VIETNAMESE_TONES } from '@/features/home/components/home/data/vietnameseTones';
-import { audioFeedback } from '@/utils/audioFeedback';
 import { speakVietnamese } from '@/utils/speech';
 import { TONE_LIST } from '@/features/home/components/home/data/homeData';
 
@@ -18,7 +17,6 @@ export function TonePitchCard() {
 
   const handlePlayTone = (tId) => {
     setActiveTone(tId);
-    audioFeedback.playVietnameseTone(tId);
     const item = TONE_LIST.find((x) => x.id === tId);
     if (item) speakVietnamese(item.word);
   };

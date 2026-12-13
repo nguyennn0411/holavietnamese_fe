@@ -1,3 +1,4 @@
+import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -486,12 +487,12 @@ export function AiTutorPage() {
     }
 
     if (speakingMessageId === msgId) {
-      window.speechSynthesis.cancel();
+      stopVietnameseSpeech();
       setSpeakingMessageId(null);
       return;
     }
 
-    window.speechSynthesis.cancel();
+    stopVietnameseSpeech();
     const cleanText = text.replace(/#|\*|`|>|---/g, '').trim();
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'vi-VN';
@@ -509,7 +510,7 @@ export function AiTutorPage() {
       setSpeakingMessageId(null);
     };
 
-    window.speechSynthesis.speak(utterance);
+    speakWithVietnameseVoice(utterance);
     showToast(isEn ? `Playing Vietnamese audio (${speechRate}x)...` : `Đang phát âm giọng đọc tiếng Việt (${speechRate}x)...`);
   };
 

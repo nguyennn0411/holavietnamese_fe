@@ -1,3 +1,4 @@
+import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -130,7 +131,7 @@ export function RoleplaySessionPage() {
       showToast(bLabel('Trình duyệt không hỗ trợ phát âm.', 'Browser does not support text-to-speech.'));
       return;
     }
-    window.speechSynthesis.cancel();
+    stopVietnameseSpeech();
     setPlayingMsgId(msgId);
 
     const utterance = new SpeechSynthesisUtterance(text);
@@ -139,7 +140,7 @@ export function RoleplaySessionPage() {
     utterance.onend = () => setPlayingMsgId(null);
     utterance.onerror = () => setPlayingMsgId(null);
 
-    window.speechSynthesis.speak(utterance);
+    speakWithVietnameseVoice(utterance);
     showToast(bLabel('Đang phát âm tiếng Việt...', 'Playing Vietnamese audio...'));
   };
 

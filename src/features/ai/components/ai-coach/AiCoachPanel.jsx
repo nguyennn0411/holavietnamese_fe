@@ -1,3 +1,4 @@
+import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { useCoachDay } from '@/features/ai/hooks/useCoachDay';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
@@ -211,11 +212,11 @@ export function AiCoachPanel({
   const handleSpeak = (msgId, text) => {
     if (!('speechSynthesis' in window)) return;
     if (speakingId === msgId) {
-      window.speechSynthesis.cancel();
+      stopVietnameseSpeech();
       setSpeakingId(null);
       return;
     }
-    window.speechSynthesis.cancel();
+    stopVietnameseSpeech();
     const cleanText = text.replace(/[#*`_\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'vi-VN';
@@ -223,7 +224,7 @@ export function AiCoachPanel({
     utterance.onend = () => setSpeakingId(null);
     utterance.onerror = () => setSpeakingId(null);
     setSpeakingId(msgId);
-    window.speechSynthesis.speak(utterance);
+    speakWithVietnameseVoice(utterance);
   };
 
   const sendMessage = useCallback(async (text, mode = activeMode) => {

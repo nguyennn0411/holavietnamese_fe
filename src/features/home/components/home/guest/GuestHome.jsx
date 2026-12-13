@@ -1,3 +1,4 @@
+import { stopVietnameseSpeech } from '@/utils/speech';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -116,7 +117,7 @@ export function GuestHome() {
 
   function changeScenario(id) {
     if (id === scenario) return;
-    window.speechSynthesis?.cancel();
+    stopVietnameseSpeech();
     setScenario(id);
   }
 

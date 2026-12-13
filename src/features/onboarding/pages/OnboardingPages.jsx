@@ -1,3 +1,4 @@
+import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -19,10 +20,10 @@ import { requestAppTour } from '@/shared/components/learner/AppTour';
 
 const speak = (text) => {
   if (!('speechSynthesis' in window)) return false;
-  window.speechSynthesis.cancel();
+  stopVietnameseSpeech();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'vi-VN'; utterance.rate = 0.78;
-  window.speechSynthesis.speak(utterance);
+  speakWithVietnameseVoice(utterance);
   return true;
 };
 
