@@ -17,7 +17,7 @@ const LEVEL_BADGES = {
 export function CourseCard({ course, enrollment, recommendationRank }) {
   const isEnrolled = Boolean(enrollment?.isEnrolled);
   const isCompleted =
-    enrollment?.status === 'COMPLETED' || enrollment?.progressPercentage === 100;
+    enrollment?.status === 'COMPLETED';
   const isInProgress =
     isEnrolled &&
     !isCompleted &&

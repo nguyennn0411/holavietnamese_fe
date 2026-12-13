@@ -116,7 +116,8 @@ export function MyLearningPage({ initialTab = 'courses' }) {
         const progressPercentage = Number(c.progressPercentage) || 0;
         const completedLessons = Number(c.completedLessons) || 0;
         const totalLessons = Number(c.totalLessons || cat?.lessonCount || cat?.lesson_count || 0);
-        const isCompleted = progressPercentage >= 100 || c.status === 'COMPLETED';
+        // Finishing every lesson is not enough: a course with a final assessment is completed by passing it.
+        const isCompleted = c.status === 'COMPLETED';
         const hasStarted = progressPercentage > 0 || Boolean(c.lastAccessedLessonId);
         const rawCover = cat?.thumbnailUrl || c.thumbnailUrl || c.image;
 
@@ -147,7 +148,7 @@ export function MyLearningPage({ initialTab = 'courses' }) {
         const key = String(id);
         const cat = catalogMap.get(key);
         const progress = Number(c.progress || c.progressPercentage) || 0;
-        const isCompleted = progress >= 100 || c.status === 'COMPLETED';
+        const isCompleted = c.status === 'COMPLETED';
         const hasStarted = progress > 0 || Boolean(c.lastAccessedLessonId);
         const rawCover = cat?.thumbnailUrl || c.image || c.thumbnailUrl;
 
@@ -201,8 +202,8 @@ export function MyLearningPage({ initialTab = 'courses' }) {
         return Number(a.id) - Number(b.id);
       });
 
-      const completedCount = mergedCourses.filter((c) => c.status === 'COMPLETED' || c.progressPercentage >= 100).length;
-      const inProgressCount = mergedCourses.filter((c) => c.status !== 'COMPLETED' && c.progressPercentage < 100 && c.hasStarted).length;
+      const completedCount = mergedCourses.filter((c) => c.status === 'COMPLETED').length;
+      const inProgressCount = mergedCourses.filter((c) => c.status !== 'COMPLETED' && c.hasStarted).length;
       const realCompletedLessons = mergedCourses.reduce((sum, c) => sum + (c.completedLessons || 0), 0);
 
       return {
@@ -311,7 +312,7 @@ export function MyLearningPage({ initialTab = 'courses' }) {
 
           // Lọc danh sách khóa học theo bộ lọc con
           const filteredCourses = allCourses.filter((c) => {
-            const isCompleted = c.progressPercentage >= 100 || c.status === 'COMPLETED';
+            const isCompleted = c.status === 'COMPLETED';
             if (courseFilter === 'in_progress') return !isCompleted;
             if (courseFilter === 'completed') return isCompleted;
             return true;
@@ -515,7 +516,7 @@ export function MyLearningPage({ initialTab = 'courses' }) {
                   {filteredCourses.length > 0 ? (
                     <div className="course-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {filteredCourses.map((course) => {
-                        const isCompleted = course.progressPercentage >= 100 || course.status === 'COMPLETED';
+                        const isCompleted = course.status === 'COMPLETED';
                         const continueUrl = course.lastAccessedLessonId
                           ? `/courses/${course.id}/lessons/${course.lastAccessedLessonId}`
                           : `/courses/${course.id}/learn`;
