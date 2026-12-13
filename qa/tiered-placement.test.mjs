@@ -3,11 +3,77 @@ import assert from 'node:assert/strict';
 import {
   getPlacementQuestions,
   evaluatePlacementTest,
+  firstLessonQuestions,
+  getLocalizedOption,
+  isAnswerCorrect,
+  placementQuestionBank,
+  refreshPlacementPrompts,
   PLACEMENT_DISTRIBUTIONS,
-  TIER_THRESHOLDS,
   levelOptions,
 } from '../src/features/onboarding/data/onboardingData.js';
 import { resolveTargetLevel, buildOnboardingRecommendation } from '../src/features/onboarding/services/recommendationEngine.js';
+import { QUESTION_EXPLANATION_MAP } from '../src/features/onboarding/data/onboardingTranslations.js';
+
+const placementBank = Object.values(placementQuestionBank).flat();
+
+test('onboarding prompts preserve the same quoted examples in English and Vietnamese', () => {
+  const quotedExamples = (prompt) => [...prompt.matchAll(/“([^”]+)”/g)].map((match) => match[1].toLowerCase());
+  for (const question of [...placementBank, ...firstLessonQuestions]) {
+    assert.ok(question.prompt.trim() && question.promptVi.trim(), question.id);
+    assert.deepEqual(quotedExamples(question.prompt), quotedExamples(question.promptVi), question.id);
+  }
+
+  const examples = {
+    p_b1_13: '___ ngày mai tôi sẽ bận việc gia đình.',
+    p_b1_15: 'Bức tranh này gợi nhớ về quê hương.',
+    p_b1_21: 'Tôi rất ấn tượng với sự mến khách của người Việt.',
+  };
+  for (const [id, example] of Object.entries(examples)) {
+    const question = placementBank.find((item) => item.id === id);
+    assert.ok(question.prompt.includes(example), id);
+    assert.ok(question.promptVi.includes(example), id);
+  }
+});
+
+test('localized options map to the same choice and keep exactly one correct answer after shuffling', () => {
+  for (const question of [...placementBank, ...firstLessonQuestions].filter((q) => q.options)) {
+    const pair = QUESTION_EXPLANATION_MAP[question.id];
+    const shuffled = [...question.options].reverse();
+    for (const lang of ['vi', 'en']) {
+      const displayed = shuffled.map((option) => getLocalizedOption(option, lang, question));
+      assert.equal(new Set(displayed).size, shuffled.length, question.id);
+      assert.equal(displayed.filter((label) => isAnswerCorrect(label, question)).length, 1, question.id);
+      shuffled.forEach((option, index) => {
+        const authoredIndex = pair?.vi.includes(option) ? pair.vi.indexOf(option) : pair?.en.indexOf(option);
+        if (pair) assert.ok(authoredIndex >= 0, `${question.id}: ${option}`);
+        assert.equal(displayed[index], pair ? pair[lang][authoredIndex] : option, question.id);
+        assert.equal(isAnswerCorrect(displayed[index], question), option === question.answer, question.id);
+      });
+    }
+  }
+});
+
+test('question-specific translations match the current option text in higher tiers', () => {
+  const cases = [
+    ['p_c1_05', 'Sự bài xích tuyệt đối các nền văn hóa khác', 'Flatly rejecting other cultures'],
+    ['p_c1_06', 'Đồng hóa hoàn toàn theo lối sống phương Tây', 'Fully assimilating to a Western lifestyle'],
+    ['p_c1_10', 'Sử dụng các sản phẩm có bao bì màu xanh lá cây', 'Using products with green packaging'],
+    ['p_c2_03', 'Chỉ cần tra từ điển các từ đơn lẻ', 'Only looking up individual words in a dictionary'],
+    ['p_c2_04', 'Luôn dùng đại từ ngôi thứ nhất “tôi” trong mọi tình huống', 'Always using the first-person pronoun “tôi” in every situation'],
+  ];
+  for (const [id, vi, en] of cases) {
+    const question = placementBank.find((item) => item.id === id);
+    assert.equal(getLocalizedOption(vi, 'en', question), en, id);
+    assert.equal(getLocalizedOption(en, 'vi', question), vi, id);
+    assert.equal(isAnswerCorrect(en, question), false, id);
+  }
+});
+
+test('resuming a placement test refreshes old prompts while preserving question and option order', () => {
+  const questions = getPlacementQuestions('B1');
+  const saved = questions.map((question) => ({ ...question, prompt: 'old English', promptVi: 'old Vietnamese' }));
+  assert.deepEqual(refreshPlacementPrompts(saved), questions);
+});
 
 test('levelOptions contains all 6 CEFR levels A1 to C2 with badges and titles', () => {
   const ids = levelOptions.map((opt) => opt.id);
