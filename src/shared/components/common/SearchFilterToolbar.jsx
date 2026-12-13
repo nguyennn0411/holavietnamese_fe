@@ -61,6 +61,7 @@ export default function SearchFilterToolbar({
           <input
             id={inputId}
             type="search"
+            className="search-filter-toolbar__input"
             value={searchValue}
             onChange={(event) => onSearchChange?.(event.target.value)}
             placeholder={placeholder}
