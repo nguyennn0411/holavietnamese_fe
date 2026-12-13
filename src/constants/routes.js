@@ -1,6 +1,8 @@
 export const ROUTES = {
   // Public & Auth
   HOME: '/',
+  TERMS_OF_SERVICE: '/terms',
+  PRIVACY_POLICY: '/privacy',
   TRIAL: '/trial',
   TRIAL_COURSE_DETAIL: '/trial/:courseSlug',
   TRIAL_LESSON: '/trial/:courseSlug/lessons/:lessonSlug',

@@ -1,4 +1,5 @@
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { ROUTES } from '@/constants/routes';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/config/support';
 import { Link } from 'react-router-dom';
 
@@ -8,8 +9,8 @@ export function AuthFooter() {
       <span>© {new Date().getFullYear()} HolaVietnamese</span>
       <nav aria-label={bilingualLabel("Liên kết chính sách", "Policy links")}>
         <a href={SUPPORT_MAILTO} title={SUPPORT_EMAIL}><BilingualText>{"Trợ giúp"}</BilingualText></a>
-        <Link to="/"><BilingualText>{"Quyền riêng tư"}</BilingualText></Link>
-        <Link to="/"><BilingualText>{"Điều khoản"}</BilingualText></Link>
+        <Link to={ROUTES.PRIVACY_POLICY}><BilingualText>{"Quyền riêng tư"}</BilingualText></Link>
+        <Link to={ROUTES.TERMS_OF_SERVICE}><BilingualText>{"Điều khoản"}</BilingualText></Link>
       </nav>
     </footer>
   );

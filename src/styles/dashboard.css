@@ -964,7 +964,8 @@ button.guest-landing-header__menu:hover {
   .guest-landing-header__nav {
     display: none;
   }
-  .guest-landing-header__menu {
+  .guest-landing-header__menu,
+  button.guest-landing-header__menu {
     display: inline-flex;
   }
   .guest-app .guest-drawer__backdrop {

@@ -14,6 +14,8 @@ import { MaintenanceGuard } from '@/features/maintenance/components/MaintenanceG
 
 // Public & Auth Pages (Người 1)
 const HomePage = lazy(() => import('@/features/home/pages/HomePage').then(module => ({ default: module.HomePage })));
+const TermsOfServicePage = lazy(() => import('@/app/pages/LegalPages').then(module => ({ default: module.TermsOfServicePage })));
+const PrivacyPolicyPage = lazy(() => import('@/app/pages/LegalPages').then(module => ({ default: module.PrivacyPolicyPage })));
 const TrialCoursePage = lazy(() => import('@/features/learning/trial/pages/TrialCoursePage').then(module => ({ default: module.TrialCoursePage })));
 const TrialCourseDetailPage = lazy(() => import('@/features/learning/trial/pages/TrialCourseDetailPage').then(module => ({ default: module.TrialCourseDetailPage })));
 const TrialLessonPage = lazy(() => import('@/features/learning/trial/pages/TrialLessonPage').then(module => ({ default: module.TrialLessonPage })));
@@ -148,6 +150,8 @@ export function AppRouter() {
             {/* Learner Main Layout */}
             <Route element={<MainLayout />}>
               <Route path={ROUTES.HOME} element={<HomePage />} />
+              <Route path={ROUTES.TERMS_OF_SERVICE} element={<TermsOfServicePage />} />
+              <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicyPage />} />
               <Route path={ROUTES.TRIAL} element={<TrialCoursePage />} />
               <Route path={ROUTES.TRIAL_COURSE_DETAIL} element={<TrialCourseDetailPage />} />
               <Route path={ROUTES.TRIAL_LESSON} element={<TrialLessonPage />} />

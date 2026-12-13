@@ -130,3 +130,15 @@ test('GuestHome displays trial courses section and AppRouter mounts public trial
   const authIndex = router.indexOf('<Route element={<RequireAuth />}>');
   assert.ok(trialIndex > 0 && trialIndex < authIndex, 'Trial routes are public before RequireAuth');
 });
+
+test('trial course passages are not cut off in the middle of a quotation', async () => {
+  const { getTrialCourses: courses } = await import('../src/features/learning/trial/data/trialCourseRepository.js');
+  const broken = [];
+  const visit = (value) => {
+    if (typeof value === 'string') {
+      if (value.split('“').length !== value.split('”').length) broken.push(value);
+    } else if (value && typeof value === 'object') Object.values(value).forEach(visit);
+  };
+  visit(courses());
+  assert.deepEqual(broken, []);
+});

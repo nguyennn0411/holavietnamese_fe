@@ -201,7 +201,7 @@ export function ForgotPasswordPage() {
                     id="reset-new-password"
                     className="auth-input auth-password-input"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder={bilingualLabel("Tối thiểu 8 ký tự")}
+                    placeholder={bilingualLabel("Tối thiểu 8 ký tự", "At least 8 characters")}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required

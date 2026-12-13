@@ -79,8 +79,8 @@ export function AppFooter() {
           <strong><BilingualText vi="Hỗ trợ & Pháp lý" en="Help & Legal" /></strong>
           <a href={SUPPORT_MAILTO} title={SUPPORT_EMAIL}><BilingualText vi="Liên hệ hỗ trợ" en="Contact Support" /></a>
           <Link to="/settings"><BilingualText vi="Cài đặt học tập" en="Learning Settings" /></Link>
-          <Link to="/login"><BilingualText vi="Điều khoản dịch vụ" en="Terms of Service" /></Link>
-          <Link to="/register"><BilingualText vi="Chính sách bảo mật" en="Privacy Policy" /></Link>
+          <Link to={ROUTES.TERMS_OF_SERVICE}><BilingualText vi="Điều khoản dịch vụ" en="Terms of Service" /></Link>
+          <Link to={ROUTES.PRIVACY_POLICY}><BilingualText vi="Chính sách bảo mật" en="Privacy Policy" /></Link>
         </nav>
       </div>
 
@@ -103,9 +103,9 @@ export function AppFooter() {
         </div>
 
         <div className="site-footer__legal-links">
-          <Link to="/login"><BilingualText vi="Điều khoản" en="Terms" /></Link>
+          <Link to={ROUTES.TERMS_OF_SERVICE}><BilingualText vi="Điều khoản" en="Terms" /></Link>
           <span className="site-footer__sep" aria-hidden="true">·</span>
-          <Link to="/register"><BilingualText vi="Bảo mật" en="Privacy" /></Link>
+          <Link to={ROUTES.PRIVACY_POLICY}><BilingualText vi="Bảo mật" en="Privacy" /></Link>
           <span className="site-footer__sep" aria-hidden="true">·</span>
           <a href={SUPPORT_MAILTO} title={SUPPORT_EMAIL}><BilingualText vi="Trợ giúp" en="Help" /></a>
         </div>
