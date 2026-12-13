@@ -421,8 +421,8 @@ function QuizBuilder({ quiz, reload }) {
             <strong>{quiz.passingScore}%</strong>
           </div>
           <div className="quiz-config-item">
-            <small><BilingualText>{"Số lần tối đa"}</BilingualText></small>
-            <strong><BilingualText>{quiz.maxAttempts || 'Không giới hạn'}</BilingualText></strong>
+            <small><BilingualText vi="Lượt làm bài" en="Attempts" /></small>
+            <strong><BilingualText vi="Không giới hạn" en="Unlimited" /></strong>
           </div>
           <div className="quiz-config-item">
             <small><BilingualText>{"Giới hạn thời gian"}</BilingualText></small>
