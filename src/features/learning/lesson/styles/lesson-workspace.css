@@ -487,3 +487,425 @@
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+ * LEARNING CONTENT DESIGN SYSTEM (Scoped strictly to .activity-workspace)
+ * Resolves legacy design-system.css conflicts (.activity-intro justify,
+ * .activity-prompt center, .editorial-phrase 30px Georgia, min-height 400px)
+ * while preserving HolaVietnamese warm visual identity across A1–C2.
+ * ========================================================================== */
+
+.activity-workspace .activity-card {
+  min-height: 0;
+  padding: 24px 22px;
+}
+
+@media (min-width: 640px) {
+  .activity-workspace .activity-card {
+    padding: 28px 32px;
+  }
+}
+
+.activity-workspace .activity-card .activity-intro,
+.activity-workspace .activity-card.activity-no-image .activity-intro,
+.activity-workspace .activity-card.activity-has-image .activity-intro {
+  display: block;
+  min-height: 0;
+  text-align: left;
+  text-justify: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.activity-workspace .activity-card .activity-prompt {
+  display: block;
+  text-align: left;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+}
+
+.activity-workspace .activity-card .quiz-gate {
+  min-height: 0;
+}
+
+.activity-workspace .activity-card .dialogue-lines {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Comfortable reading measure (65–85 chars), horizontally centered block, strictly left-aligned text */
+.lc-content-stack {
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.lc-reading-panel {
+  background: #FFFDF9;
+  border: 1px solid #E8E5DF;
+  border-radius: 14px;
+  padding: 20px 22px;
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .lc-reading-panel {
+    padding: 24px 28px;
+  }
+}
+
+.lc-reading-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #EA580C;
+  margin-bottom: 12px;
+}
+
+.lc-reading-text {
+  font-size: 16.5px;
+  font-weight: 400;
+  line-height: 1.8;
+  color: #253044;
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  word-break: normal;
+  margin: 0;
+}
+
+.lc-model-sentence {
+  background: #FFF7E8;
+  border: 1px solid #FFE0B5;
+  border-radius: 14px;
+  padding: 20px 24px;
+  text-align: center;
+}
+
+.lc-model-sentence__text {
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.5;
+  color: #253044;
+  margin: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.lc-question-prompt {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #253044;
+  text-align: left;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.lc-translation-box {
+  background: #FAF8F5;
+  border: 1px solid #E8E5DF;
+  border-radius: 12px;
+  padding: 14px 18px;
+  text-align: left;
+}
+
+.lc-translation-text {
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.7;
+  color: #475569;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.lc-translation-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 9px !important;
+  border: 1px solid #E8E5DF !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.lc-translation-toggle:hover {
+  background: #FFF7E8 !important;
+  border-color: #FFE0B5 !important;
+  color: #EA580C !important;
+}
+
+/* Scoped prose styling for RichText & SafeImportedHtml inside activities */
+.activity-workspace .lc-prose {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.78;
+  color: #253044;
+  text-align: left;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.activity-workspace .lc-prose p {
+  margin: 0 0 12px;
+  line-height: 1.78;
+  text-align: left;
+}
+
+.activity-workspace .lc-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.activity-workspace .lc-prose h1,
+.activity-workspace .lc-prose h2,
+.activity-workspace .lc-prose h3,
+.activity-workspace .lc-prose h4 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #253044;
+  margin: 18px 0 8px;
+  text-align: left;
+}
+
+.activity-workspace .lc-prose ul,
+.activity-workspace .lc-prose ol {
+  margin: 8px 0 14px;
+  padding-left: 22px;
+}
+
+.activity-workspace .lc-prose li {
+  margin-bottom: 6px;
+  line-height: 1.7;
+}
+
+.activity-workspace .lc-prose blockquote {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-left: 3px solid #FF7A00;
+  background: #FFFDF9;
+  border-radius: 0 10px 10px 0;
+  color: #475569;
+}
+
+.activity-workspace .lc-prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.activity-workspace .lc-prose th,
+.activity-workspace .lc-prose td {
+  border: 1px solid #E8E5DF;
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.activity-workspace .lc-prose th {
+  background: #FFF7E8;
+  color: #253044;
+  font-weight: 600;
+}
+
+/* Container-aware Vocabulary Grid (adapts when sidebar or Hola AI panel is open) */
+.lc-vocab-grid-container {
+  container-type: inline-size;
+  container-name: lc-vocab-grid;
+  min-width: 0;
+}
+
+.lc-vocab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@container lc-vocab-grid (min-width: 480px) {
+  .lc-vocab-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container lc-vocab-grid (min-width: 760px) {
+  .lc-vocab-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container lc-vocab-grid (min-width: 1060px) {
+  .lc-vocab-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.activity-workspace .activity-word h3 {
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.activity-workspace .activity-word p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+ * 3D VOCABULARY FLASHCARD FLIP & TOGGLEABLE BOOKMARK
+ * ========================================================================== */
+.lesson-flashcard-scene {
+  perspective: 1200px;
+  width: 100%;
+}
+
+.lesson-flashcard-inner {
+  display: grid;
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 500ms cubic-bezier(0.22, 0.75, 0.25, 1);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.lesson-flashcard-inner:focus-visible .lesson-flashcard-face {
+  border-color: #FF7A00;
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.16);
+}
+
+.lesson-flashcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.lesson-flashcard-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 272px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: #FFFDF9;
+  border: 1px solid #E8E5DF;
+  box-shadow: 0 2px 8px rgba(37, 48, 68, 0.04);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+@media (min-width: 640px) {
+  .lesson-flashcard-face {
+    padding: 24px 28px;
+  }
+}
+
+.lesson-flashcard-inner:hover .lesson-flashcard-face {
+  border-color: #FFE0B5;
+}
+
+.lesson-flashcard-front {
+  transform: rotateY(0deg);
+}
+
+.lesson-flashcard-back {
+  transform: rotateY(180deg);
+}
+
+/* Prevent pointer interaction with the hidden face */
+.lesson-flashcard-inner.is-flipped .lesson-flashcard-front,
+.lesson-flashcard-inner:not(.is-flipped) .lesson-flashcard-back {
+  pointer-events: none;
+}
+
+/* Scoped bookmark pill styling inside Lesson VocabularyRenderer (flashcard & grid) */
+.vocabulary-renderer .vocabulary-card-save--labeled {
+  display: inline-flex;
+  align-items: center;
+}
+
+.vocabulary-renderer button.vocabulary-save-pill.vocab-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-height: 32px;
+  min-width: 96px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid #FED7AA;
+  background: #FFFFFF;
+  color: #C2410C;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.vocabulary-renderer button.vocabulary-save-pill.vocab-action-btn:hover:not(:disabled) {
+  background: #FFF7ED;
+  border-color: #F97316;
+  color: #C2410C;
+}
+
+.vocabulary-renderer button.vocabulary-save-pill.vocab-action-btn.is-saved {
+  background: #FFF0D8;
+  border-color: #FDBA74;
+  color: #C2410C;
+}
+
+.vocabulary-renderer button.vocabulary-save-pill.vocab-action-btn.is-saved:hover:not(:disabled) {
+  background: #FFE7C2;
+  border-color: #EA580C;
+  color: #9A3412;
+}
+
+.vocabulary-renderer button.vocabulary-save-pill.vocab-action-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vocabulary-renderer .activity-word .vocabulary-card-save--labeled,
+.vocabulary-renderer .activity-word button.vocabulary-save-pill.vocab-action-btn {
+  width: 100%;
+}
+
+/* ==================== LESSON REORDER MOTION INTEGRATION ==================== */
+.activity-workspace .lesson-reorder-question {
+  --reorder-ease: var(--lesson-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-flashcard-inner {
+    transition: none !important;
+  }
+}

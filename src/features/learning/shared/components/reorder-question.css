@@ -1,0 +1,461 @@
+/* Scoped horizontal drag-and-drop styles for REORDER / REORDER_SENTENCE questions.
+ * Imported directly by QuestionInput.jsx so styles are guaranteed across Lesson,
+ * Quiz, Trial Quiz, Path Final Assessment, and Quiz Preview screens.
+ */
+
+@keyframes lesson-reorder-token-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lesson-reorder-question {
+  --reorder-ease: var(--lesson-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  width: 100%;
+  max-width: none;
+  margin: 12px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.lesson-reorder-question.is-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lesson-reorder-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lesson-reorder-header {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.lesson-reorder-title-group {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lesson-reorder-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748B;
+  line-height: 1.4;
+}
+
+.lesson-reorder-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FFF7E8;
+  border: 1px solid #FED7AA;
+  color: #C2410C;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+
+.lesson-reorder-hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748B;
+  line-height: 1.4;
+}
+
+.lesson-reorder-question .lesson-reorder-tray {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  align-content: flex-start;
+  gap: 8px;
+  min-height: 68px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #FFFBF3;
+  border: 1.5px dashed #E8E5DF;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.lesson-reorder-question .lesson-reorder-tray.is-drag-target {
+  border-style: solid;
+  border-color: #FDBA74;
+  background: #FFF8EC;
+}
+
+.lesson-reorder-empty {
+  margin: 0;
+  padding: 4px 2px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #64748B;
+}
+
+.lesson-reorder-token {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px 10px 8px 9px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid #E8E5DF;
+  color: #253044;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: 0 1px 2px rgba(37, 48, 68, 0.04);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+}
+
+.lesson-reorder-token:hover:not(.is-disabled) {
+  background: #FFF7E8;
+  border-color: #FDBA74;
+}
+
+.lesson-reorder-token:focus-visible {
+  outline: 2px solid #FF7A00;
+  outline-offset: 2px;
+  border-color: #FF7A00;
+}
+
+.lesson-reorder-token.is-disabled {
+  cursor: default;
+  touch-action: auto;
+  opacity: 0.72;
+}
+
+.lesson-reorder-token.is-dragging-source {
+  opacity: 0.35;
+  border-style: dashed;
+  border-color: #FDBA74;
+  background: #FFF7E8;
+  box-shadow: none;
+  cursor: grabbing;
+}
+
+.lesson-reorder-token.is-entering {
+  animation: lesson-reorder-token-enter 200ms var(--reorder-ease) both;
+}
+
+.lesson-reorder-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: #94A3B8;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  transition: color 150ms ease;
+}
+
+.lesson-reorder-token:hover:not(.is-disabled) .lesson-reorder-drag-handle {
+  color: #EA580C;
+}
+
+.lesson-reorder-token-text {
+  display: inline-block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.lesson-reorder-move-group {
+  display: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.lesson-reorder-token:focus-within .lesson-reorder-move-group {
+  display: inline-flex;
+}
+
+.lesson-reorder-drop-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 999px;
+  background: #FF7A00;
+  box-shadow: 0 0 0 2px rgba(255, 122, 0, 0.18);
+  pointer-events: none;
+}
+
+.lesson-reorder-drop-indicator--before {
+  left: -6px;
+}
+
+.lesson-reorder-drop-indicator--end {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.lesson-reorder-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 9px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1.5px solid #FF7A00;
+  color: #253044;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.6;
+  box-shadow: 0 10px 24px -4px rgba(37, 48, 68, 0.16), 0 4px 10px -2px rgba(255, 122, 0, 0.14);
+  will-change: transform;
+}
+
+.lesson-reorder-remove-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  color: #94A3B8;
+}
+
+/* ==================== SCOPED BUTTONS ==================== */
+.lesson-reorder-question button.lesson-reorder-reset,
+.admin-content .lesson-reorder-question button.lesson-reorder-reset {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid #E8E5DF;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: none;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 100ms ease;
+}
+
+.lesson-reorder-question button.lesson-reorder-reset:hover:not(:disabled),
+.admin-content .lesson-reorder-question button.lesson-reorder-reset:hover:not(:disabled) {
+  background: #FFF7E8;
+  border-color: #FDBA74;
+  color: #C2410C;
+}
+
+.lesson-reorder-question button.lesson-reorder-reset:active:not(:disabled),
+.admin-content .lesson-reorder-question button.lesson-reorder-reset:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lesson-reorder-question button.lesson-reorder-reset:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lesson-reorder-question button.lesson-reorder-remove,
+.lesson-reorder-question button.lesson-reorder-move-btn,
+.admin-content .lesson-reorder-question button.lesson-reorder-remove,
+.admin-content .lesson-reorder-question button.lesson-reorder-move-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94A3B8;
+  box-shadow: none;
+  flex: 0 0 24px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 100ms ease;
+}
+
+.lesson-reorder-question button.lesson-reorder-remove:hover:not(:disabled),
+.admin-content .lesson-reorder-question button.lesson-reorder-remove:hover:not(:disabled) {
+  background: #FFF0D8;
+  color: #C2410C;
+}
+
+.lesson-reorder-question button.lesson-reorder-move-btn:hover:not(:disabled),
+.admin-content .lesson-reorder-question button.lesson-reorder-move-btn:hover:not(:disabled) {
+  background: #FFF0D8;
+  color: #C2410C;
+}
+
+.lesson-reorder-question button.lesson-reorder-remove:active:not(:disabled),
+.lesson-reorder-question button.lesson-reorder-move-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.lesson-reorder-question button.lesson-reorder-remove:disabled,
+.lesson-reorder-question button.lesson-reorder-move-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ==================== WORD BANK ==================== */
+.lesson-reorder-bank {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.lesson-reorder-question button.lesson-reorder-bank-token,
+.admin-content .lesson-reorder-question button.lesson-reorder-bank-token {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid #E8E5DF;
+  color: #253044;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  box-shadow: 0 1px 2px rgba(37, 48, 68, 0.03);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 100ms ease;
+}
+
+.lesson-reorder-question button.lesson-reorder-bank-token:hover:not(:disabled),
+.admin-content .lesson-reorder-question button.lesson-reorder-bank-token:hover:not(:disabled) {
+  background: #FFF7E8;
+  border-color: #FDBA74;
+  color: #253044;
+}
+
+.lesson-reorder-question button.lesson-reorder-bank-token:active:not(:disabled),
+.admin-content .lesson-reorder-question button.lesson-reorder-bank-token:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lesson-reorder-question button.lesson-reorder-bank-token:focus-visible {
+  outline: 2px solid #FF7A00;
+  outline-offset: 2px;
+  border-color: #FF7A00;
+}
+
+.lesson-reorder-question button.lesson-reorder-bank-token:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lesson-reorder-bank-complete {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #F8FAFC;
+  border: 1px solid #E8E5DF;
+  color: #64748B;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .lesson-reorder-question .lesson-reorder-tray {
+    padding: 12px;
+    min-height: 60px;
+  }
+
+  .lesson-reorder-token,
+  .lesson-reorder-drag-ghost {
+    font-size: 14px;
+    padding: 7px 8px 7px 7px;
+    gap: 6px;
+  }
+
+  .lesson-reorder-question button.lesson-reorder-bank-token,
+  .admin-content .lesson-reorder-question button.lesson-reorder-bank-token {
+    font-size: 14px;
+    padding: 7px 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-reorder-token,
+  .lesson-reorder-token.is-entering,
+  .lesson-reorder-question .lesson-reorder-tray,
+  .lesson-reorder-question button {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -4,6 +4,7 @@ import { mediaSource, youtubeEmbedSource } from '@/shared/components/common/medi
 import { Volume2, Video, AlertCircle } from 'lucide-react';
 
 export function MediaPlayer({ videoUrl, audioUrl }) {
+  if (!videoUrl && !audioUrl) return null;
   return (
     <div className="media-player-group space-y-3">
       {videoUrl && <MediaAttempt key={`video-${String(videoUrl)}`} value={videoUrl} type="video" />}
@@ -36,11 +37,11 @@ function MediaAttempt({ value, type }) {
   if (type === 'video') {
     if (youtubeSrc) {
       return (
-        <div className="video-player-frame rounded-2xl overflow-hidden bg-black/90 shadow-sm border border-[#E8E5DF]/60">
+        <div className="video-player-frame max-w-3xl mx-auto rounded-xl overflow-hidden bg-black/90 border border-[#E8E5DF]">
           <iframe
             src={youtubeSrc}
             title={bilingualLabel('Video YouTube của bài học', 'Lesson YouTube video')}
-            className="w-full aspect-video rounded-2xl"
+            className="w-full aspect-video block"
             loading="lazy"
             referrerPolicy="strict-origin-when-cross-origin"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -50,12 +51,12 @@ function MediaAttempt({ value, type }) {
       );
     }
     return (
-      <div className="video-player-frame rounded-2xl overflow-hidden bg-black/90 shadow-sm border border-[#E8E5DF]/60">
+      <div className="video-player-frame max-w-3xl mx-auto rounded-xl overflow-hidden bg-black/90 border border-[#E8E5DF]">
         <Player
           src={src}
           controls
           preload="metadata"
-          className="w-full aspect-video rounded-2xl"
+          className="w-full aspect-video block"
           aria-label={bilingualLabel("Video bài học", "Lesson video")}
           onError={() => setFailed(true)}
         >

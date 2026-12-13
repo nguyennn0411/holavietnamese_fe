@@ -1,9 +1,11 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
-import { Check, ArrowUp, ArrowDown, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, GripVertical, RotateCcw, X } from 'lucide-react';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
+import './reorder-question.css';
 
 export function QuestionInput({ question, answer = {}, onChange, disabled = false }) {
   useTextLanguage();
@@ -37,8 +39,18 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
       }
     };
 
+    const hasLongTextOption = options.some((opt) => {
+      const text = String(opt.textVi || opt.text || opt.textEn || '');
+      return !opt.imageUrl && text.length > 44;
+    });
+
     return (
-      <div className="question-options grid grid-cols-1 sm:grid-cols-2 gap-3.5 my-4 max-w-3xl mx-auto" role="radiogroup">
+      <div
+        className={`question-options grid grid-cols-1 ${
+          hasLongTextOption ? '' : 'sm:grid-cols-2'
+        } gap-3 my-3 max-w-3xl mx-auto`}
+        role={isMulti ? 'group' : 'radiogroup'}
+      >
         {options.map((option, index) => {
           const selected = currentOptionIds.includes(String(option.id));
           const letter = String.fromCharCode(65 + index);
@@ -50,13 +62,12 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                 e.preventDefault();
                 handleSelect(option.id);
               }}
-              className={`question-option answer-card group relative flex items-center gap-3.5 p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 select-none bg-white ${
+              className={`question-option answer-card group relative flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border-2 cursor-pointer transition-colors select-none text-left ${
                 selected
-                  ? 'selected border-[#F28C45] shadow-xs ring-1 ring-[#F28C45]/20'
-                  : 'border-[#E5E7EB] hover:border-[#FDBA74] shadow-2xs hover:shadow-xs'
-              } ${disabled ? 'opacity-50 cursor-not-allowed bg-stone-50' : 'active:scale-[0.995]'}`}
+                  ? 'selected border-[#FF7A00] bg-[#FFF7E8]/60'
+                  : 'border-[#E8E5DF] bg-white hover:border-[#FFE0B5] hover:bg-[#FFFDF9]'
+              } ${disabled ? 'opacity-50 cursor-not-allowed bg-stone-50' : ''}`}
               aria-selected={selected}
-              style={{ backgroundColor: '#ffffff' }}
             >
               <input
                 type={isMulti ? 'checkbox' : 'radio'}
@@ -90,7 +101,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                   </div>
                 )}
 
-                <div className="text-sm sm:text-base font-bold text-[#1F2937] group-hover:text-[#F28C45] transition-colors leading-snug">
+                <div className="text-sm sm:text-[15px] font-medium text-[#253044] leading-[1.6] text-left break-words vn-diacritic-safe">
                   <BilingualText vi={option.textVi || option.text || option.textEn} en={option.textEn || option.text || option.textVi} />
                 </div>
 
@@ -128,124 +139,13 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
 
   // 2. SẮP XẾP TỪ / CÂU (Reorder Sentence / Word Bank)
   if (['REORDER', 'REORDER_SENTENCE'].includes(type)) {
-    const sequence = answer?.sequence || [];
-
-    const handleAddWord = (id) => {
-      if (disabled) return;
-      onChange({ sequence: [...sequence, id] });
-    };
-
-    const handleRemoveWord = (id) => {
-      if (disabled) return;
-      onChange({ sequence: sequence.filter((value) => value !== id) });
-    };
-
-    const unusedOptions = options.filter(
-      (opt) => !sequence.map(String).includes(String(opt.id))
-    );
-
     return (
-      <div className="reorder-question space-y-5 my-4 max-w-3xl mx-auto">
-        {/* Selected Word Sequence Tray */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-[#6B7280] block">
-            <BilingualText vi="Câu của bạn (bấm vào từ để bỏ chọn):" en="Your sentence (click a word to remove):" />
-          </label>
-          <div className="reorder-answer min-h-[85px] p-4 rounded-2xl bg-[#F9FAFB] border-2 border-dashed border-[#E5E7EB] flex flex-wrap gap-2.5 items-center transition-all">
-            {sequence.length > 0 ? (
-              sequence.map((id, index) => {
-                const opt = options.find((o) => String(o.id) === String(id));
-                const text = opt?.textVi || opt?.text || id;
-                return (
-                  <button
-                    key={`${id}-${index}`}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => handleRemoveWord(id)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#1F2937] font-bold text-sm shadow-xs border border-[#E5E7EB] hover:border-[#F28C45] hover:text-[#F28C45] transition-all cursor-pointer group active:scale-95"
-                    title={bLabel("Bấm để loại bỏ", "Click to remove")}
-                  >
-                    <span>{text}</span>
-                    <X size={13} className="shrink-0" />
-                  </button>
-                );
-              })
-            ) : (
-              <p className="text-xs text-[#6B7280] italic m-auto text-center py-2">
-                <BilingualText
-                  vi="Chọn các từ bên dưới theo thứ tự đúng để ghép thành câu hoàn chỉnh."
-                  en="Select the words below in the correct order to form a complete sentence."
-                />
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Available Word Bank */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-[#6B7280] block">
-            <BilingualText vi="Kho từ có sẵn:" en="Available word bank:" />
-          </label>
-          <div className="actions flex flex-wrap gap-2.5 p-3.5 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xs">
-            {unusedOptions.length > 0 ? (
-              unusedOptions.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => handleAddWord(opt.id)}
-                  className="px-3.5 py-2 rounded-xl bg-[#F9FAFB] text-[#1F2937] hover:bg-[#FFF4E8] hover:text-[#F28C45] hover:border-[#FED7AA] font-bold text-sm border border-[#E5E7EB] shadow-2xs transition-all cursor-pointer active:scale-95"
-                >
-                  {opt.textVi || opt.text || opt.textEn}
-                </button>
-              ))
-            ) : (
-              <p className="text-xs text-[#9CA3AF] italic py-1 px-2">
-                <BilingualText vi="Tất cả các từ đã được đặt vào câu." en="All words have been placed in the sentence." />
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Reorder Arrows Controls for Fine Tuning */}
-        {sequence.length > 1 && (
-          <div className="reorder-controls pt-2 flex flex-wrap gap-2 items-center text-xs">
-            <span className="font-semibold text-stone-500 mr-1 text-[11px]"><BilingualText vi="Đổi thứ tự:" en="Reorder:" /></span>
-            {sequence.map((id, index) => {
-              const opt = options.find((o) => String(o.id) === String(id));
-              const text = opt?.textVi || opt?.text || id;
-              return (
-                <div
-                  key={`ctrl-${id}-${index}`}
-                  className="inline-flex items-center gap-1 bg-stone-100 px-2 py-1 rounded-lg border border-stone-200"
-                >
-                  <span className="font-bold text-[#EA580C] text-[11px] truncate max-w-[80px]">
-                    {index + 1}. {text}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={disabled || index === 0}
-                    onClick={() => onChange({ sequence: moveItem(sequence, index, -1) })}
-                    className="p-1 rounded text-stone-600 hover:bg-white disabled:opacity-30 cursor-pointer"
-                    aria-label={bLabel(`Đưa từ ${index + 1} lên`, `Move word ${index + 1} up`)}
-                  >
-                    <ArrowUp size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled || index === sequence.length - 1}
-                    onClick={() => onChange({ sequence: moveItem(sequence, index, 1) })}
-                    className="p-1 rounded text-stone-600 hover:bg-white disabled:opacity-30 cursor-pointer"
-                    aria-label={bLabel(`Đưa từ ${index + 1} xuống`, `Move word ${index + 1} down`)}
-                  >
-                    <ArrowDown size={12} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <ReorderQuestionInput
+        options={options}
+        sequence={answer?.sequence || []}
+        onChange={onChange}
+        disabled={disabled}
+      />
     );
   }
 
@@ -334,6 +234,484 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
           en="Tip: Pay attention to Vietnamese punctuation and tone marks (Sắc, Huyền, Hỏi, Ngã, Nặng)."
         />
       </p>
+    </div>
+  );
+}
+
+function reorderSequence(items, fromIndex, toIndex) {
+  if (fromIndex < 0 || fromIndex >= items.length) return items;
+  const clamped = Math.max(0, Math.min(items.length, toIndex));
+  const next = [...items];
+  const [moved] = next.splice(fromIndex, 1);
+  const insertAt = clamped > fromIndex ? clamped - 1 : clamped;
+  if (insertAt === fromIndex) return items;
+  next.splice(insertAt, 0, moved);
+  return next;
+}
+
+function computeDropIndex(clientX, clientY, sequence, itemRefs) {
+  const rects = sequence
+    .map((id, index) => {
+      const el = itemRefs.current.get(String(id));
+      if (!el) return null;
+      return { index, rect: el.getBoundingClientRect() };
+    })
+    .filter(Boolean);
+
+  if (!rects.length) return 0;
+
+  // Group tokens into visual rows (supporting wrapped horizontal flex rows)
+  const rows = [];
+  for (const entry of rects) {
+    const midY = entry.rect.top + entry.rect.height / 2;
+    let row = rows.find((r) => Math.abs(r.centerY - midY) < Math.max(entry.rect.height * 0.65, 18));
+    if (!row) {
+      row = { centerY: midY, top: entry.rect.top, bottom: entry.rect.bottom, items: [] };
+      rows.push(row);
+    }
+    row.top = Math.min(row.top, entry.rect.top);
+    row.bottom = Math.max(row.bottom, entry.rect.bottom);
+    row.items.push(entry);
+  }
+
+  // Pick the row containing clientY, or the nearest row vertically
+  let targetRow = rows.find((r) => clientY >= r.top - 8 && clientY <= r.bottom + 8);
+  if (!targetRow) {
+    targetRow = rows.reduce((best, r) =>
+      Math.abs(r.centerY - clientY) < Math.abs(best.centerY - clientY) ? r : best
+    );
+  }
+
+  // Within the target row, find horizontal insertion slot
+  for (const item of targetRow.items) {
+    const midX = item.rect.left + item.rect.width / 2;
+    if (clientX < midX) {
+      return item.index;
+    }
+  }
+
+  const lastInRow = targetRow.items[targetRow.items.length - 1];
+  return lastInRow.index + 1;
+}
+
+function ReorderQuestionInput({ options = [], sequence = [], onChange, disabled = false }) {
+  const bLabel = useBilingualLabel();
+  const itemRefs = useRef(new Map());
+  const prevRectsRef = useRef(null);
+  const pendingFocusIdRef = useRef(null);
+  const dragSessionRef = useRef(null);
+
+  const [lastAddedId, setLastAddedId] = useState(null);
+  const [dragState, setDragState] = useState(null);
+
+  const sequenceStrSet = new Set(sequence.map(String));
+  const unusedOptions = options.filter((opt) => !sequenceStrSet.has(String(opt.id)));
+
+  const captureRects = useCallback(() => {
+    const snapshot = new Map();
+    for (const [key, el] of itemRefs.current.entries()) {
+      if (el) {
+        snapshot.set(key, el.getBoundingClientRect());
+      }
+    }
+    prevRectsRef.current = snapshot;
+  }, []);
+
+  // FLIP animation for smooth horizontal & multi-row reordering
+  useLayoutEffect(() => {
+    const prevRects = prevRectsRef.current;
+    prevRectsRef.current = null;
+
+    if (pendingFocusIdRef.current !== null) {
+      const el = itemRefs.current.get(String(pendingFocusIdRef.current));
+      pendingFocusIdRef.current = null;
+      if (el) el.focus({ preventScroll: true });
+    }
+
+    if (!prevRects || prevRects.size === 0) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    for (const [key, el] of itemRefs.current.entries()) {
+      const oldRect = prevRects.get(key);
+      if (!oldRect || !el) continue;
+      const newRect = el.getBoundingClientRect();
+      const dx = oldRect.left - newRect.left;
+      const dy = oldRect.top - newRect.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      // Force layout flush before animating to natural position
+      el.getBoundingClientRect();
+      el.style.transition = 'transform 210ms cubic-bezier(0.22, 1, 0.36, 1)';
+      el.style.transform = '';
+      const cleanup = () => {
+        el.style.transition = '';
+        el.removeEventListener('transitionend', cleanup);
+      };
+      el.addEventListener('transitionend', cleanup);
+    }
+  }, [sequence]);
+
+  // Clear entrance highlight after animation finishes
+  useEffect(() => {
+    if (lastAddedId === null) return undefined;
+    const timer = window.setTimeout(() => setLastAddedId(null), 240);
+    return () => window.clearTimeout(timer);
+  }, [lastAddedId]);
+
+  const handleAddWord = (id) => {
+    if (disabled) return;
+    if (sequenceStrSet.has(String(id))) return;
+    captureRects();
+    setLastAddedId(String(id));
+    onChange({ sequence: [...sequence, id] });
+  };
+
+  const handleRemoveWord = (id) => {
+    if (disabled) return;
+    captureRects();
+    onChange({ sequence: sequence.filter((value) => String(value) !== String(id)) });
+  };
+
+  const handleReset = () => {
+    if (disabled || sequence.length === 0) return;
+    onChange({ sequence: [] });
+  };
+
+  const handleMoveByOffset = (index, direction, keepFocusId = null) => {
+    if (disabled) return;
+    const target = index + direction;
+    if (target < 0 || target >= sequence.length) return;
+    captureRects();
+    if (keepFocusId !== null) {
+      pendingFocusIdRef.current = String(keepFocusId);
+    }
+    onChange({ sequence: moveItem(sequence, index, direction) });
+  };
+
+  // Pointer-based horizontal & multi-row drag-and-drop (desktop + touch)
+  useEffect(() => {
+    const handlePointerMove = (e) => {
+      const session = dragSessionRef.current;
+      if (!session || e.pointerId !== session.pointerId) return;
+
+      const dx = e.clientX - session.startX;
+      const dy = e.clientY - session.startY;
+      if (!session.active) {
+        if (Math.hypot(dx, dy) < 6) return;
+        session.active = true;
+      }
+
+      if (e.cancelable) e.preventDefault();
+      const dropIndex = computeDropIndex(e.clientX, e.clientY, session.sequence, itemRefs);
+      session.dropIndex = dropIndex;
+
+      setDragState({
+        id: session.id,
+        fromIndex: session.fromIndex,
+        dropIndex,
+        text: session.text,
+        width: session.width,
+        height: session.height,
+        x: e.clientX - session.offsetX,
+        y: e.clientY - session.offsetY,
+      });
+    };
+
+    const finishDrag = (e) => {
+      const session = dragSessionRef.current;
+      if (!session || (e && e.pointerId !== undefined && e.pointerId !== session.pointerId)) return;
+      dragSessionRef.current = null;
+
+      if (session.active) {
+        const nextSequence = reorderSequence(session.sequence, session.fromIndex, session.dropIndex);
+        if (nextSequence !== session.sequence) {
+          captureRects();
+          onChange({ sequence: nextSequence });
+        }
+      }
+      setDragState(null);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', finishDrag);
+      window.removeEventListener('pointercancel', finishDrag);
+    };
+  }, [captureRects, onChange]);
+
+  const handleTokenPointerDown = (e, id, index, text) => {
+    if (disabled || sequence.length <= 1) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('button')) return;
+
+    const tokenEl = itemRefs.current.get(String(id));
+    if (!tokenEl) return;
+    const rect = tokenEl.getBoundingClientRect();
+
+    dragSessionRef.current = {
+      pointerId: e.pointerId,
+      id,
+      fromIndex: index,
+      dropIndex: index,
+      text,
+      sequence,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      active: false,
+    };
+  };
+
+  const handleTokenKeyDown = (e, id, index) => {
+    if (disabled) return;
+    if (e.target !== e.currentTarget) return;
+
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handleMoveByOffset(index, -1, id);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleMoveByOffset(index, 1, id);
+    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      handleRemoveWord(id);
+    }
+  };
+
+  const setTokenRef = (id) => (node) => {
+    const key = String(id);
+    if (node) {
+      itemRefs.current.set(key, node);
+    } else {
+      itemRefs.current.delete(key);
+    }
+  };
+
+  const isDragging = Boolean(dragState);
+  const showTrailingIndicator =
+    isDragging &&
+    dragState.dropIndex === sequence.length &&
+    dragState.fromIndex !== sequence.length - 1;
+
+  return (
+    <div className={`lesson-reorder-question${isDragging ? ' is-dragging' : ''}`}>
+      {/* Answer Area Header */}
+      <div className="lesson-reorder-section">
+        <div className="lesson-reorder-header">
+          <div className="lesson-reorder-title-group">
+            <span className="lesson-reorder-label">
+              <BilingualText vi="Câu của bạn" en="Your sentence" />
+            </span>
+            <span className="lesson-reorder-count" aria-live="polite">
+              {sequence.length}/{options.length}
+            </span>
+            {sequence.length > 1 && !disabled && (
+              <span className="lesson-reorder-hint">
+                <BilingualText vi="Kéo thả để đổi vị trí" en="Drag and drop to reorder" />
+              </span>
+            )}
+          </div>
+
+          {sequence.length > 0 && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={handleReset}
+              className="lesson-reorder-reset"
+            >
+              <RotateCcw size={13} strokeWidth={2.2} aria-hidden="true" />
+              <span>
+                <BilingualText vi="Đặt lại" en="Reset" />
+              </span>
+            </button>
+          )}
+        </div>
+
+        {/* Horizontal Sentence Tray */}
+        <div
+          className={`lesson-reorder-tray${isDragging ? ' is-drag-target' : ''}`}
+          role="list"
+          aria-label={bLabel('Câu của bạn', 'Your sentence')}
+        >
+          {sequence.length > 0 ? (
+            <>
+              {sequence.map((id, index) => {
+                const opt = options.find((o) => String(o.id) === String(id));
+                const text = opt?.textVi || opt?.text || opt?.textEn || String(id);
+                const isDraggedSource = isDragging && String(dragState.id) === String(id);
+                const showIndicatorBefore =
+                  isDragging &&
+                  dragState.dropIndex === index &&
+                  dragState.fromIndex !== index &&
+                  dragState.fromIndex !== index - 1;
+                const isJustAdded = lastAddedId === String(id);
+
+                return (
+                  <div
+                    key={String(id)}
+                    ref={setTokenRef(id)}
+                    role="listitem"
+                    tabIndex={disabled ? -1 : 0}
+                    aria-label={bLabel(
+                      `${text} (vị trí ${index + 1}/${sequence.length}). Dùng mũi tên trái/phải để đổi vị trí, phím Delete để bỏ chọn.`,
+                      `${text} (position ${index + 1} of ${sequence.length}). Use Left/Right arrows to reorder, Delete to remove.`
+                    )}
+                    onPointerDown={(e) => handleTokenPointerDown(e, id, index, text)}
+                    onKeyDown={(e) => handleTokenKeyDown(e, id, index)}
+                    className={`lesson-reorder-token${isDraggedSource ? ' is-dragging-source' : ''}${
+                      isJustAdded ? ' is-entering' : ''
+                    }${disabled ? ' is-disabled' : ''}`}
+                  >
+                    {showIndicatorBefore && (
+                      <span
+                        className="lesson-reorder-drop-indicator lesson-reorder-drop-indicator--before"
+                        aria-hidden="true"
+                      />
+                    )}
+
+                    <span className="lesson-reorder-drag-handle" aria-hidden="true">
+                      <GripVertical size={15} strokeWidth={2} />
+                    </span>
+
+                    <span className="lesson-reorder-token-text vn-diacritic-safe">{text}</span>
+
+                    {!disabled && sequence.length > 1 && (
+                      <span className="lesson-reorder-move-group">
+                        <button
+                          type="button"
+                          disabled={index === 0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleMoveByOffset(index, -1);
+                          }}
+                          className="lesson-reorder-move-btn"
+                          aria-label={bLabel(`Chuyển "${text}" sang trái`, `Move "${text}" left`)}
+                          title={bLabel('Sang trái', 'Move left')}
+                        >
+                          <ChevronLeft size={13} strokeWidth={2.4} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={index === sequence.length - 1}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleMoveByOffset(index, 1);
+                          }}
+                          className="lesson-reorder-move-btn"
+                          aria-label={bLabel(`Chuyển "${text}" sang phải`, `Move "${text}" right`)}
+                          title={bLabel('Sang phải', 'Move right')}
+                        >
+                          <ChevronRight size={13} strokeWidth={2.4} />
+                        </button>
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveWord(id);
+                      }}
+                      className="lesson-reorder-remove"
+                      aria-label={bLabel(`Bỏ "${text}" khỏi câu`, `Remove "${text}" from sentence`)}
+                      title={bLabel('Bỏ chọn', 'Remove')}
+                    >
+                      <X size={13} strokeWidth={2.4} />
+                    </button>
+                  </div>
+                );
+              })}
+
+              {showTrailingIndicator && (
+                <span
+                  className="lesson-reorder-drop-indicator lesson-reorder-drop-indicator--end"
+                  aria-hidden="true"
+                />
+              )}
+            </>
+          ) : (
+            <p className="lesson-reorder-empty">
+              <BilingualText
+                vi="Chọn các từ bên dưới theo thứ tự đúng để ghép thành câu hoàn chỉnh."
+                en="Select the words below in the correct order to form a complete sentence."
+              />
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Available Word Bank */}
+      <div className="lesson-reorder-section">
+        <div className="lesson-reorder-header">
+          <span className="lesson-reorder-label">
+            <BilingualText vi="Kho từ có sẵn" en="Available word bank" />
+          </span>
+        </div>
+
+        {unusedOptions.length > 0 ? (
+          <div
+            className="lesson-reorder-bank"
+            role="group"
+            aria-label={bLabel('Kho từ có sẵn', 'Available word bank')}
+          >
+            {unusedOptions.map((opt) => {
+              const text = opt.textVi || opt.text || opt.textEn || String(opt.id);
+              return (
+                <button
+                  key={String(opt.id)}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => handleAddWord(opt.id)}
+                  className="lesson-reorder-bank-token vn-diacritic-safe"
+                >
+                  {text}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="lesson-reorder-bank-complete">
+            <BilingualText
+              vi="Tất cả các từ đã được đặt vào câu."
+              en="All words have been placed in the sentence."
+            />
+          </p>
+        )}
+      </div>
+
+      {/* Floating Drag Ghost */}
+      {isDragging && (
+        <div
+          className="lesson-reorder-drag-ghost"
+          style={{
+            width: `${dragState.width}px`,
+            minHeight: `${dragState.height}px`,
+            transform: `translate3d(${dragState.x}px, ${dragState.y}px, 0) scale(1.02)`,
+          }}
+          aria-hidden="true"
+        >
+          <span className="lesson-reorder-drag-handle">
+            <GripVertical size={15} strokeWidth={2} />
+          </span>
+          <span className="lesson-reorder-token-text vn-diacritic-safe">{dragState.text}</span>
+          <span className="lesson-reorder-remove-ghost">
+            <X size={13} strokeWidth={2.4} />
+          </span>
+        </div>
+      )}
     </div>
   );
 }

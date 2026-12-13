@@ -8,6 +8,7 @@ import {
   getCachedLessonContent,
   updateCachedLessonProgress,
 } from '@/features/learning/lesson/utils/lessonCache';
+import { normalizeActivityContent } from '@/features/learning/lesson/utils/activityContentNormalizer';
 import { useCallback, useState, useMemo, useRef, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
@@ -20,7 +21,8 @@ import { SafeImportedHtml } from '@/shared/components/common/SafeImportedHtml';
 import { ProgressBar } from '@/shared/components/common/ProgressBar';
 import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
 import { answerPresent } from '@/features/learning/shared/utils/answerUtils';
-import { vocabularyService } from '@/features/vocabulary/api/vocabularyService';
+import { vocabularyService, VOCABULARY_NOTEBOOK_CHANGED_EVENT } from '@/features/vocabulary/api/vocabularyService';
+import { SaveVocabularyButton } from '@/features/vocabulary/components/SaveVocabularyButton';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { Modal } from '@/shared/components/common/Modal';
 import { mediaSource } from '@/shared/components/common/mediaSource';
@@ -1007,8 +1009,10 @@ function ActivityContent({
 
   const type = activity.activityType;
 
-  // Trạng thái phóng to hình ảnh (Lightbox modal)
+  // Trạng thái phóng to hình ảnh (Lightbox modal) và bật/tắt bản dịch
   const [zoomedImage, setZoomedImage] = useState(null);
+  const [showTranslation, setShowTranslation] = useState(() => isAutoTranslateEnabled());
+  const normalized = useMemo(() => normalizeActivityContent(content, type), [content, type]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -1081,28 +1085,69 @@ function ActivityContent({
     );
   }
 
-  // 2. RENDERER CHO AI ROLEPLAY / AI TUTOR
+  // 2. RENDERER CHO AI ROLEPLAY / AI CONVERSATION / PRONUNCIATION
   if (externalTypes.includes(type)) {
+    const isPronunciation = type === 'PRONUNCIATION';
+    const isRoleplay = type === 'AI_ROLEPLAY';
+    const externalTo =
+      isRoleplay && content.scenarioId
+        ? `/ai-roleplay/${content.scenarioId}`
+        : isRoleplay
+        ? '/ai-scenarios'
+        : isPronunciation
+        ? '/pronunciation'
+        : '/ai-tutor';
+    const scenarioDesc = content.promptVi || content.prompt || content.description || '';
+
     return (
-      <div className="quiz-gate text-center py-10 px-4 space-y-4 bg-gradient-to-br from-emerald-50 to-white rounded-2xl border border-emerald-200">
-        <h2 className="text-xl sm:text-2xl font-black text-[#253044]">
-          <BilingualText>{"Đến lượt bạn luyện nói & trò chuyện"}</BilingualText>
-        </h2>
-        <p className="text-sm text-[#64748B] max-w-md mx-auto">
-          <BilingualText>{"Thực hành cùng AI Tutor trong môi trường đàm thoại trực tiếp."}</BilingualText>
-        </p>
-        <div className="pt-2">
+      <div className="quiz-gate text-center py-8 px-5 space-y-4 bg-gradient-to-br from-[#FFFDF9] to-[#FFF7E8] rounded-2xl border border-[#E8E5DF]">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-[#FFF2D6] border border-[#FED7AA] text-[#EA580C] flex items-center justify-center">
+          <MessageCircle size={22} aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5 max-w-lg mx-auto">
+          <h3 className="text-lg sm:text-xl font-bold text-[#253044] m-0">
+            {isPronunciation ? (
+              <BilingualText vi="Luyện phát âm tiếng Việt" en="Vietnamese pronunciation practice" />
+            ) : isRoleplay ? (
+              <BilingualText vi="Thực hành đóng vai cùng AI" en="Interactive AI roleplay" />
+            ) : (
+              <BilingualText vi="Luyện hội thoại cùng AI Tutor" en="Practice conversation with AI Tutor" />
+            )}
+          </h3>
+          <p className="text-sm text-[#64748B] m-0 leading-relaxed">
+            {scenarioDesc ? (
+              scenarioDesc
+            ) : isPronunciation ? (
+              <BilingualText
+                vi="Nghe phát âm chuẩn và luyện đọc theo từng âm tiết để cải thiện độ chính xác."
+                en="Listen to native pronunciation and practice speaking to improve accuracy."
+              />
+            ) : isRoleplay ? (
+              <BilingualText
+                vi="Áp dụng kiến thức bài học vào tình huống giao tiếp thực tế cùng AI."
+                en="Apply what you learned in a realistic conversation scenario with AI."
+              />
+            ) : (
+              <BilingualText
+                vi="Trò chuyện trực tiếp với AI Tutor để củng cố phản xạ giao tiếp tiếng Việt."
+                en="Chat directly with AI Tutor to build Vietnamese speaking fluency."
+              />
+            )}
+          </p>
+        </div>
+        <div className="pt-1">
           <Link
-            className="button inline-flex items-center gap-2 py-3 px-6 rounded-2xl bg-[#24382B] hover:bg-[#1a291f] text-white font-black text-sm shadow-md"
-            to={
-              type === 'AI_ROLEPLAY' && content.scenarioId
-                ? `/ai-roleplay/${content.scenarioId}`
-                : type === 'AI_ROLEPLAY'
-                ? '/ai-scenarios'
-                : '/ai-tutor'
-            }
+            className="button lesson-action-btn inline-flex items-center gap-2 py-2.5 px-6 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-semibold text-sm shadow-xs no-underline"
+            to={externalTo}
           >
-            <BilingualText>{"Bắt đầu luyện tập cùng AI →"}</BilingualText>
+            {isPronunciation ? (
+              <BilingualText vi="Bắt đầu luyện phát âm" en="Start pronunciation practice" />
+            ) : isRoleplay ? (
+              <BilingualText vi="Mở kịch bản đóng vai" en="Open roleplay scenario" />
+            ) : (
+              <BilingualText vi="Bắt đầu luyện tập cùng AI" en="Start AI practice" />
+            )}
+            <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -1144,16 +1189,23 @@ function ActivityContent({
   const isPractice = practiceTypes.includes(type);
 
   return (
-    <div className="space-y-6">
+    <div className="lc-content-stack space-y-5">
       <div className={isPractice || ['AUDIO', 'LISTENING', 'SOUND_PATTERN'].includes(type) ? 'activity-prompt' : 'activity-intro'}>
         <div className="space-y-4">
-          {/* Badge phân loại chi tiết (giọng vùng miền, mẫu âm...) */}
-          {(content.accent || type === 'AUDIO') && (
+          {/* Metadata badges (accent, source lesson, sound pattern) */}
+          {(content.accent || type === 'AUDIO' || type === 'SOUND_PATTERN') && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-xs font-bold">
-                <Headphones size={13} />
-                <span><BilingualText>{content.accent || 'Bản ghi âm giọng chuẩn'}</BilingualText></span>
-              </span>
+              {(content.accent || type === 'AUDIO') && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FFF7E8] text-[#EA580C] border border-[#FFE0B5] text-xs font-semibold">
+                  <Headphones size={13} aria-hidden="true" />
+                  <span><BilingualText>{content.accent || 'Bản ghi âm giọng chuẩn'}</BilingualText></span>
+                </span>
+              )}
+              {type === 'SOUND_PATTERN' && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FFF2D6] text-[#EA580C] border border-[#FFE0B5] text-xs font-semibold">
+                  <BilingualText vi="Mẫu vần & Quy tắc ghép âm" en="Rhyme patterns & sound rules" />
+                </span>
+              )}
               {content.sourceLesson && (
                 <span className="text-xs text-[#64748B]">
                   <BilingualText vi={`Nguồn: ${content.sourceLesson}`} en={`Source: ${content.sourceLesson}`} />
@@ -1162,18 +1214,12 @@ function ActivityContent({
             </div>
           )}
 
-          {type === 'SOUND_PATTERN' && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">
-              <span><BilingualText vi="Mẫu vần & Quy tắc ghép âm" en="Rhyme patterns & Sound combination rules" /></span>
-            </div>
-          )}
-
           {content.speakText && (
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#FFF7E8] border border-[#FED7AA]/70 text-xs font-bold text-[#253044]">
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#FFF7E8] border border-[#FFE0B5] text-xs font-semibold text-[#253044]">
               <SpeakButton
                 text={content.speakText}
                 fallbackToSpeech={true}
-                className="w-8 h-8 rounded-full bg-[#FF7A00] hover:bg-[#EA580C] text-white flex items-center justify-center shadow-xs"
+                className="w-8 h-8 rounded-full bg-[#FF7A00] hover:bg-[#EA580C] text-white flex items-center justify-center shadow-2xs"
               />
               <span>
                 <BilingualText vi="Nghe đoạn tiếng Việt mẫu" en="Listen to sample Vietnamese" />
@@ -1181,70 +1227,126 @@ function ActivityContent({
             </div>
           )}
 
-          {content.textVi && (
-            <div
-              className={
-                content.textVi.includes('\n')
-                  ? 'text-base sm:text-[17px] font-medium text-[#253044] leading-relaxed whitespace-pre-line space-y-2'
-                  : 'editorial-phrase text-xl sm:text-2xl font-bold text-[#253044] leading-relaxed whitespace-pre-line'
-              }
-            >
-              {content.textVi}
+          {/* Reading passage (deduplicated, comfortable measure, left-aligned normal body typography) */}
+          {normalized.passage && (
+            <section className="lc-reading-panel" aria-label={bilingualLabel('Nội dung bài đọc', 'Reading passage')}>
+              {isPractice && (
+                <div className="lc-reading-label">
+                  <BookOpen size={13} aria-hidden="true" />
+                  <BilingualText vi="Đoạn đọc" en="Reading passage" />
+                </div>
+              )}
+              <div className="lc-reading-text vn-diacritic-safe">
+                {normalized.passage}
+              </div>
+            </section>
+          )}
+
+          {/* Short isolated model sentence or pronunciation target */}
+          {normalized.modelSentence && (
+            <div className="lc-model-sentence">
+              <p className="lc-model-sentence__text vn-diacritic-safe">
+                {normalized.modelSentence}
+              </p>
             </div>
           )}
 
-          {(content.promptVi || content.prompt || content.promptEn) && (
-            <h3 className="editorial-phrase text-lg sm:text-xl font-bold text-[#253044]">
-              {content.promptVi || content.prompt || content.promptEn}
-            </h3>
+          {/* Imported sanitized HTML or distinct rich body text */}
+          {content.importedExact && content.html ? (
+            <div className="lc-prose">
+              <SafeImportedHtml html={content.html} />
+            </div>
+          ) : normalized.richBody ? (
+            <div className="lc-prose">
+              <RichText text={normalized.richBody} />
+            </div>
+          ) : null}
+
+          {/* Optional translation disclosure (never reveals answers on TRANSLATION exercises) */}
+          {normalized.translation && (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowTranslation((v) => !v)}
+                aria-expanded={showTranslation}
+                className="secondary lc-translation-toggle"
+              >
+                <Languages size={13} aria-hidden="true" />
+                <BilingualText
+                  vi={showTranslation ? 'Ẩn bản dịch' : 'Hiện bản dịch'}
+                  en={showTranslation ? 'Hide translation' : 'Show translation'}
+                />
+              </button>
+              <div className={`lesson-accordion ${showTranslation ? 'is-expanded' : ''}`} aria-hidden={!showTranslation}>
+                <div className="lesson-accordion-inner">
+                  <div className="lc-translation-box">
+                    <p className="lc-translation-text">{normalized.translation}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
 
-          {content.importedExact && content.html
-            ? <SafeImportedHtml html={content.html} />
-            : <RichText text={content.body || content.textEn || content.translation || ''} />}
-
+          {/* Media Player (renders null if no audio/video) */}
           <MediaPlayer audioUrl={content.audioUrl} videoUrl={content.videoUrl} />
 
-          {content.embedUrl && (
-            <p className="text-sm">
-              <a className="text-link" href={content.videoUrl || content.embedUrl} target="_blank" rel="noopener noreferrer">
+          {content.embedUrl && !content.videoUrl && (
+            <p className="text-sm m-0">
+              <a className="text-link" href={content.embedUrl} target="_blank" rel="noopener noreferrer">
                 <BilingualText vi="Mở video trên YouTube" en="Watch on YouTube" />
               </a>
             </p>
           )}
 
           {content.imageUrl && (
-            <div className="my-4">
+            <div className="my-2">
               <div
                 onClick={() => setZoomedImage(content.imageUrl)}
-                className="relative overflow-hidden flex justify-center cursor-pointer max-w-3xl mx-auto"
-                title={bilingualLabel("Bấm để phóng to hình ảnh", "Click to enlarge image")}
+                className="relative overflow-hidden flex justify-center cursor-zoom-in max-w-3xl mx-auto"
+                title={bilingualLabel('Bấm để phóng to hình ảnh', 'Click to enlarge image')}
               >
                 <ContentImage
-                  className="activity-content-image max-h-[500px] w-auto max-w-full object-contain rounded-xl"
+                  className="activity-content-image max-h-[460px] w-auto max-w-full object-contain rounded-xl border border-[#E8E5DF]"
                   src={content.imageUrl}
                   alt={content.captionVi || content.caption || content.captionEn || activity.titleVi || activity.title || bilingualLabel('Nội dung bài học', 'Lesson content')}
                 />
               </div>
+              {(content.captionVi || content.caption || content.captionEn) && (
+                <p className="text-xs text-[#64748B] text-center mt-2 mb-0">
+                  {content.captionVi || content.caption || content.captionEn}
+                </p>
+              )}
             </div>
           )}
 
           {(content.captionVi || content.caption || content.captionEn) && !content.imageUrl && (
-            <p className="text-xs text-[#64748B] italic text-center">
+            <p className="text-xs text-[#64748B] italic m-0">
               {content.captionVi || content.caption || content.captionEn}
             </p>
           )}
 
-          {/* Hình minh họa giáo trình */}
+          {/* Independent Question Prompt (deduplicated from passage) */}
+          {normalized.questionPrompt && (
+            <div className={normalized.passage || normalized.modelSentence ? 'pt-2' : ''}>
+              <h3 className="lc-question-prompt vn-diacritic-safe">
+                <BilingualText
+                  vi={normalized.questionPromptVi || normalized.questionPrompt}
+                  en={normalized.questionPromptEn || normalized.questionPrompt}
+                />
+              </h3>
+            </div>
+          )}
+
+          {/* Textbook Illustrations */}
           {textbookIllustrations.length > 0 && (
-            <section className="textbook-illustrations space-y-4 pt-5 border-t border-[#E8E5DF]/50" aria-label={bilingualLabel("Hình minh họa trong giáo trình", "Textbook illustrations")}>
+            <section className="textbook-illustrations space-y-3 pt-4 border-t border-[#E8E5DF]/70" aria-label={bilingualLabel('Hình minh họa trong giáo trình', 'Textbook illustrations')}>
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-xl bg-[#FFF2D6] text-[#EA580C] border border-[#FFCD00]/40 flex items-center justify-center shrink-0 shadow-2xs">
-                    <BookOpen size={14} />
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-[#FFF2D6] text-[#EA580C] border border-[#FFE0B5] flex items-center justify-center shrink-0">
+                    <BookOpen size={14} aria-hidden="true" />
                   </span>
                   <div>
-                    <strong className="text-sm font-bold text-[#253044] block">
+                    <strong className="text-sm font-semibold text-[#253044] block">
                       <BilingualText vi="Trang minh họa giáo trình Tiếng Việt" en="Textbook Illustrated Pages" />
                     </strong>
                     <small className="text-xs text-[#64748B]">
@@ -1252,7 +1354,7 @@ function ActivityContent({
                     </small>
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-stone-100 text-stone-600 text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-lg bg-[#F5F2EC] text-[#64748B] text-xs font-semibold">
                   <BilingualText vi={`${textbookIllustrations.length} hình`} en={`${textbookIllustrations.length} images`} />
                 </span>
               </div>
@@ -1262,27 +1364,27 @@ function ActivityContent({
                   <figure
                     key={`${illustration.imageUrl}-${index}`}
                     onClick={() => setZoomedImage(illustration.imageUrl)}
-                    className="group rounded-2xl border border-[#E8E5DF] overflow-hidden bg-[#FFFDF9] hover:bg-white p-2.5 space-y-2 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+                    className="group rounded-xl border border-[#E8E5DF] overflow-hidden bg-[#FFFDF9] hover:bg-white p-2.5 space-y-2 transition-colors cursor-zoom-in flex flex-col justify-between m-0"
                   >
-                    <div className="relative w-full overflow-hidden rounded-xl bg-stone-50/80 flex items-center justify-center min-h-[220px] max-h-[360px]">
+                    <div className="relative w-full overflow-hidden rounded-lg bg-[#F8F6F2] flex items-center justify-center max-h-[340px]">
                       <ContentImage
-                        className="w-full h-full max-h-[360px] object-contain rounded-xl group-hover:scale-[1.02] transition-transform"
+                        className="w-full h-auto max-h-[340px] object-contain rounded-lg"
                         src={illustration.imageUrl}
                         alt={illustration.captionVi || illustration.captionEn || bilingualLabel(`Hình minh họa ${index + 1}`, `Illustration ${index + 1}`)}
                       />
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center pointer-events-none">
-                        <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 text-[#253044] text-xs font-bold px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1.5">
-                          <ZoomIn size={14} className="text-[#FF7A00]" />
+                        <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 text-[#253044] text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1.5">
+                          <ZoomIn size={14} className="text-[#FF7A00]" aria-hidden="true" />
                           <span><BilingualText vi="Bấm để phóng to" en="Click to enlarge" /></span>
                         </span>
                       </div>
                     </div>
-                    <figcaption className="text-xs text-[#64748B] px-1 pt-1 flex items-center justify-between border-t border-[#E8E5DF]/30">
-                      <span className="font-semibold text-[#253044] truncate mr-2">
+                    <figcaption className="text-xs text-[#64748B] px-1 pt-1 flex items-center justify-between gap-2 border-t border-[#E8E5DF]/50">
+                      <span className="font-medium text-[#253044] break-words">
                         <BilingualText vi={illustration.captionVi} en={illustration.captionEn} />
                       </span>
                       {illustration.sourcePage && (
-                        <span className="font-bold text-[#EA580C] bg-[#FFF2D6] px-2 py-0.5 rounded-md text-[10px] shrink-0">
+                        <span className="font-semibold text-[#EA580C] bg-[#FFF2D6] px-2 py-0.5 rounded-md text-[11px] shrink-0">
                           <BilingualText vi={`Trang ${illustration.sourcePage}`} en={`Page ${illustration.sourcePage}`} />
                         </span>
                       )}
@@ -1293,24 +1395,23 @@ function ActivityContent({
             </section>
           )}
 
-          {/* Lời thoại transcript */}
+          {/* Transcript disclosure */}
           {(content.transcriptVi || content.transcript || content.transcriptEn) && (
-            <details className="group rounded-2xl border border-[#E8E5DF] bg-[#FFFDF9] p-4 text-xs open:bg-white transition-all">
-              <summary className="font-bold text-[#EA580C] cursor-pointer select-none">
-                <BilingualText>{"Xem lời thoại (Transcript)"}</BilingualText>
+            <details className="group rounded-xl border border-[#E8E5DF] bg-[#FFFDF9] p-3.5 text-xs open:bg-white transition-colors">
+              <summary className="font-semibold text-[#EA580C] cursor-pointer select-none">
+                <BilingualText vi="Xem lời thoại (Transcript)" en="View transcript" />
               </summary>
-              <p className="mt-3 text-stone-700 leading-relaxed border-t border-[#E8E5DF]/30 pt-2">
+              <p className="mt-2.5 mb-0 text-sm text-[#253044] leading-relaxed border-t border-[#E8E5DF]/60 pt-2.5 whitespace-pre-line">
                 {content.transcriptVi || content.transcript || content.transcriptEn}
               </p>
             </details>
           )}
         </div>
-
       </div>
 
-      {/* Bài tập QuestionInput */}
+      {/* Exercise QuestionInput */}
       {isPractice && (
-        <div className="pt-4 border-t border-[#E8E5DF]/40">
+        <div className="pt-3 border-t border-[#E8E5DF]/70">
           <QuestionInput
             question={{ id: activity.id, questionType, options: content.options || [] }}
             answer={answer}
@@ -1461,65 +1562,64 @@ function DialogueRenderer({ content = {}, activity = {} }) {
   };
 
   return (
-    <div className="dialogue-renderer space-y-6">
+    <div className="dialogue-renderer lc-content-stack space-y-5">
       {/* Thanh công cụ hội thoại */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FFF7E8] border border-[#E8E5DF] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#FFF7E8] border border-[#E8E5DF] text-xs">
         <div className="flex items-center gap-2">
-          <span className="w-7 h-7 rounded-lg bg-white border border-[#E8E5DF]/80 text-[#FF7A00] flex items-center justify-center">
-            <MessageCircle size={15} />
+          <span className="w-7 h-7 rounded-lg bg-white border border-[#E8E5DF] text-[#FF7A00] flex items-center justify-center shrink-0">
+            <MessageCircle size={15} aria-hidden="true" />
           </span>
-          <span className="font-bold text-[#253044]">
+          <span className="font-semibold text-[#253044]">
             <BilingualText vi={`Hội thoại thực tế (${lines.length} lượt thoại)`} en={`Real-life dialogue (${lines.length} lines)`} />
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {/* Nút nghe toàn bộ */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Primary audio action */}
           <button
             type="button"
             onClick={togglePlayAll}
-            className={`inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl font-bold transition-all cursor-pointer ${
-              isPlayingAll
-                ? 'bg-[#FF7A00] text-white shadow-xs animate-pulse'
-                : 'bg-white hover:bg-stone-50 text-[#EA580C] border border-[#E8E5DF]'
-            }`}
+            className="inline-flex items-center gap-1.5 !h-8 !min-h-0 px-3 rounded-lg font-semibold text-xs bg-[#FF7A00] hover:bg-[#EA580C] text-white border border-[#FF7A00] cursor-pointer transition-colors"
           >
-            {isPlayingAll ? <Pause size={13} /> : <Play size={13} fill="currentColor" />}
+            {isPlayingAll ? <Pause size={13} aria-hidden="true" /> : <Play size={13} fill="currentColor" aria-hidden="true" />}
             <span><BilingualText vi={isPlayingAll ? 'Dừng đọc' : 'Nghe toàn bộ'} en={isPlayingAll ? 'Stop' : 'Play all'} /></span>
           </button>
 
-          {/* Nút bật/tắt bản dịch */}
+          {/* Secondary translation toggle */}
           <button
             type="button"
             onClick={() => setTranslations((v) => !v)}
-            className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl font-bold bg-white hover:bg-stone-50 text-stone-700 border border-[#E8E5DF] transition-all cursor-pointer"
+            className="secondary lc-translation-toggle"
           >
-            <Languages size={13} />
-            <span><BilingualText vi={translations ? 'Ẩn bản dịch' : 'Hiện bản dịch'} en={translations ? 'Hide translations' : 'Show translations'} /></span>
+            <Languages size={13} aria-hidden="true" />
+            <span><BilingualText vi={translations ? 'Ẩn bản dịch' : 'Hiện bản dịch'} en={translations ? 'Hide translation' : 'Show translation'} /></span>
           </button>
         </div>
       </div>
 
-      {/* Luồng hội thoại bong bóng (Chat-style feed) */}
-      <div className="dialogue-lines space-y-4 py-2">
+      {/* Luồng hội thoại bong bóng */}
+      <div className="dialogue-lines space-y-3 py-1">
         {lines.map((line, index) => {
-          const speakerName = line.speaker || (index % 2 === 0 ? bilingualLabel('Người nói A', 'Speaker A') : bilingualLabel('Người nói B', 'Speaker B'));
-          const isSecondSpeaker = speakers.indexOf(speakerName) % 2 === 1 || index % 2 === 1;
+          const explicitSpeaker = line.speaker || line.role || line.character;
+          const speakerName = explicitSpeaker || (index % 2 === 0 ? bilingualLabel('Người nói A', 'Speaker A') : bilingualLabel('Người nói B', 'Speaker B'));
+          const isSecondSpeaker = explicitSpeaker
+            ? speakers.indexOf(speakerName) % 2 === 1
+            : index % 2 === 1;
           const isActive = activeLineIndex === index;
 
           return (
             <div
               key={index}
-              className={`flex items-start gap-3 transition-all ${
+              className={`flex items-start gap-2.5 ${
                 isSecondSpeaker ? 'flex-row-reverse justify-start' : 'justify-start'
               }`}
             >
               {/* Avatar người nói */}
               <div
-                className={`w-9 h-9 rounded-2xl flex items-center justify-center font-black text-xs shrink-0 shadow-xs border ${
+                className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border ${
                   isSecondSpeaker
-                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                    : 'bg-[#FFF2D6] text-[#EA580C] border-[#FFCD00]/60'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-[#FFF2D6] text-[#EA580C] border-[#FFE0B5]'
                 }`}
                 title={speakerName}
               >
@@ -1528,17 +1628,14 @@ function DialogueRenderer({ content = {}, activity = {} }) {
 
               {/* Bong bóng tin nhắn */}
               <div
-                className={`max-w-[85%] sm:max-w-[75%] rounded-3xl p-4 sm:p-5 space-y-2 border transition-all ${
-                  isActive
-                    ? 'ring-2 ring-[#FF7A00] shadow-md'
-                    : isSecondSpeaker
-                    ? 'bg-[#F0FDF4] border-emerald-200 text-emerald-950 rounded-tr-xs'
-                    : 'bg-[#FFFDF9] border-[#E8E5DF] text-[#253044] rounded-tl-xs shadow-2xs'
-                }`}
+                className={`max-w-[82%] sm:max-w-[74%] rounded-2xl px-4 py-3 space-y-1.5 border transition-colors ${
+                  isSecondSpeaker
+                    ? 'bg-[#F0FDF4] border-emerald-200 text-[#1E293B] rounded-tr-sm'
+                    : 'bg-[#FFFDF9] border-[#E8E5DF] text-[#253044] rounded-tl-sm'
+                } ${isActive ? 'ring-2 ring-[#FF7A00]/60 !border-[#FF7A00]' : ''}`}
               >
-                {/* Tên người nói */}
                 <div className="flex items-center justify-between gap-3 text-xs">
-                  <span className={`font-extrabold ${isSecondSpeaker ? 'text-emerald-800' : 'text-[#EA580C]'}`}>
+                  <span className={`font-semibold ${isSecondSpeaker ? 'text-emerald-800' : 'text-[#EA580C]'}`}>
                     {speakerName}
                   </span>
 
@@ -1546,18 +1643,16 @@ function DialogueRenderer({ content = {}, activity = {} }) {
                     text={line.textVi || line.text || line.vietnameseText}
                     audioUrl={line.audioUrl || line.audio}
                     fallbackToSpeech={true}
-                    className="p-1 hover:bg-black/5 rounded-full"
+                    className="p-1 hover:bg-black/5 rounded-full shrink-0"
                   />
                 </div>
 
-                {/* Nội dung câu nói bằng tiếng Việt */}
-                <p className="text-base sm:text-lg font-bold leading-relaxed m-0">
+                <p className="text-base sm:text-[17px] font-medium leading-[1.65] m-0 text-left vn-diacritic-safe">
                   {line.textVi || line.text || line.vietnameseText}
                 </p>
 
-                {/* Bản dịch tiếng Anh */}
                 {translations && (line.textEn || line.translation || line.meaningEn) && (
-                  <p className="text-xs sm:text-sm text-[#64748B] italic pt-1.5 border-t border-black/5 m-0 leading-normal">
+                  <p className="text-sm text-[#64748B] pt-1.5 border-t border-black/5 m-0 leading-[1.6] text-left">
                     {line.textEn || line.translation || line.meaningEn}
                   </p>
                 )}
@@ -1569,10 +1664,11 @@ function DialogueRenderer({ content = {}, activity = {} }) {
 
       {/* Mẹo Shadowing & phát âm */}
       {isPronunciationHintsEnabled() && (
-        <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900">
-          <Lightbulb size={16} className="text-amber-600 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FFFDF9] border border-[#E8E5DF] text-xs text-[#475569] leading-relaxed">
+          <Lightbulb size={15} className="text-[#EA580C] shrink-0 mt-0.5" aria-hidden="true" />
           <span>
-            <strong><BilingualText vi="Mẹo phát âm & Shadowing:" en="Pronunciation & Shadowing Tip:" /></strong> <BilingualText vi="Hãy bấm nghe từng câu thoại và lặp lại ngay theo giọng người bản xứ để luyện nhịp điệu và ngữ điệu tự nhiên." en="Listen to each dialogue line and repeat immediately after the native speaker to practice natural rhythm and intonation." />
+            <strong className="text-[#253044]"><BilingualText vi="Mẹo phát âm & Shadowing:" en="Pronunciation & Shadowing Tip:" /></strong>{' '}
+            <BilingualText vi="Hãy bấm nghe từng câu thoại và lặp lại ngay theo giọng người bản xứ để luyện nhịp điệu và ngữ điệu tự nhiên." en="Listen to each dialogue line and repeat immediately after the native speaker to practice natural rhythm and intonation." />
           </span>
         </div>
       )}
@@ -1585,26 +1681,126 @@ function DialogueRenderer({ content = {}, activity = {} }) {
  * SUB-COMPONENT: VOCABULARY RENDERER (INTERACTIVE FLASHCARDS & GRID VIEW)
  * =========================================================================
  */
-function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, onSaveWord }) {
+function vocabularyItemKey(item) {
+  const rawMasterId = item?.masterVocabularyId;
+  if (rawMasterId != null && /^\d+$/.test(String(rawMasterId)) && Number(rawMasterId) > 0) {
+    return `master:${Number(rawMasterId)}`;
+  }
+  const word = String(item?.wordVi || item?.word || '').trim().toLowerCase();
+  const meaning = String(item?.meaningEn || item?.meaning || item?.definition || item?.translation || '').trim().toLowerCase();
+  return `word:${word}|${meaning}`;
+}
+
+function indexNotebookEntries(entries = []) {
+  const map = {};
+  (entries || []).forEach((entry) => {
+    if (!entry) return;
+    if (entry.masterVocabularyId != null && Number(entry.masterVocabularyId) > 0) {
+      map[`master:${Number(entry.masterVocabularyId)}`] = entry;
+    }
+    const word = String(entry.word || '').trim().toLowerCase();
+    const meaning = String(entry.meaning || '').trim().toLowerCase();
+    if (word) {
+      map[`word:${word}|${meaning}`] = entry;
+    }
+  });
+  return map;
+}
+
+function VocabularyRenderer({ items = [], lessonId, preview }) {
   useTextLanguage();
+  const bLabel = useBilingualLabel();
   const [viewMode, setViewMode] = useState('flashcard'); // 'flashcard' | 'grid'
   const [cardIndex, setCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [savedEntriesMap, setSavedEntriesMap] = useState({});
+  const [checkingSaved, setCheckingSaved] = useState(!preview);
+
+  // Batch load learner's vocabulary notebook once and sync via VOCABULARY_NOTEBOOK_CHANGED_EVENT
+  useEffect(() => {
+    if (preview) {
+      setCheckingSaved(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadSaved = () => {
+      vocabularyService
+        .list({})
+        .then((entries) => {
+          if (cancelled) return;
+          setSavedEntriesMap(indexNotebookEntries(entries));
+          setCheckingSaved(false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setCheckingSaved(false);
+        });
+    };
+
+    loadSaved();
+
+    const handleNotebookChanged = () => {
+      loadSaved();
+    };
+    window.addEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleNotebookChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleNotebookChanged);
+    };
+  }, [preview, lessonId]);
+
+  const handleEntrySaved = useCallback((item, savedEntry) => {
+    if (!savedEntry) return;
+    const key = vocabularyItemKey(item);
+    setSavedEntriesMap((prev) => {
+      const next = { ...prev, [key]: savedEntry };
+      if (savedEntry.masterVocabularyId != null && Number(savedEntry.masterVocabularyId) > 0) {
+        next[`master:${Number(savedEntry.masterVocabularyId)}`] = savedEntry;
+      }
+      const w = String(savedEntry.word || '').trim().toLowerCase();
+      const m = String(savedEntry.meaning || '').trim().toLowerCase();
+      if (w) next[`word:${w}|${m}`] = savedEntry;
+      return next;
+    });
+  }, []);
+
+  const handleEntryDeleted = useCallback((item, removedEntry) => {
+    const key = vocabularyItemKey(item);
+    setSavedEntriesMap((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      if (removedEntry?.masterVocabularyId != null && Number(removedEntry.masterVocabularyId) > 0) {
+        delete next[`master:${Number(removedEntry.masterVocabularyId)}`];
+      }
+      if (removedEntry?.id != null) {
+        Object.keys(next).forEach((k) => {
+          if (String(next[k]?.id) === String(removedEntry.id)) {
+            delete next[k];
+          }
+        });
+      }
+      return next;
+    });
+  }, []);
 
   if (items.length === 0) {
     return (
       <EmptyState
-        title={bilingualLabel("Chưa có từ vựng để hiển thị", "No vocabulary to display")}
-        description={bilingualLabel("Bạn có thể mở sổ tay từ vựng để ôn lại các từ đã lưu.", "You can open your vocabulary notebook to review saved words.")}
+        title={bLabel('Chưa có từ vựng để hiển thị', 'No vocabulary to display')}
+        description={bLabel('Bạn có thể mở sổ tay từ vựng để ôn lại các từ đã lưu.', 'You can open your vocabulary notebook to review saved words.')}
       >
         <Link className="button secondary" to={ROUTES.VOCABULARY_NOTEBOOK}>
-          <BilingualText>{"Mở sổ tay từ vựng"}</BilingualText>
+          <BilingualText vi="Mở sổ tay từ vựng" en="Open vocabulary notebook" />
         </Link>
       </EmptyState>
     );
   }
 
-  const currentItem = items[cardIndex] || items[0];
+  const safeIndex = cardIndex < items.length ? cardIndex : 0;
+  const currentItem = items[safeIndex] || items[0];
+  const currentKey = vocabularyItemKey(currentItem);
+  const currentSavedEntry = savedEntriesMap[currentKey] || null;
   const wordVi = currentItem.wordVi || currentItem.word || '';
   const meaningEn = currentItem.meaningEn || currentItem.meaning || currentItem.definition || currentItem.translation || '';
   const exampleVi = currentItem.exampleVi || currentItem.example || '';
@@ -1625,307 +1821,348 @@ function VocabularyRenderer({ items = [], lessonId, preview, saved, saveError, o
     setCardIndex((prev) => (prev - 1 >= 0 ? prev - 1 : items.length - 1));
   };
 
+  const currentIsSingleSyllable = wordVi.trim().length > 0 && wordVi.trim().split(/\s+/).length === 1;
+  const flashcardWordClass =
+    wordVi.length > 28
+      ? 'text-xl sm:text-2xl font-bold text-[#253044] leading-snug break-words m-0'
+      : wordVi.length > 14
+      ? 'text-2xl sm:text-3xl font-bold text-[#253044] leading-snug break-words m-0'
+      : 'text-3xl sm:text-4xl font-bold text-[#253044] tracking-tight leading-tight break-words m-0';
+
   return (
-    <div className="vocabulary-renderer space-y-6">
+    <div className="vocabulary-renderer space-y-5">
       {/* Thanh điều khiển chế độ xem */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-[#FFF7E8] border border-[#E8E5DF]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#FFF7E8] border border-[#E8E5DF]">
         <div className="flex items-center gap-2">
-          <BookOpen size={16} className="text-[#FF7A00]" />
-          <span className="text-xs font-bold text-[#253044]">
+          <BookOpen size={15} className="text-[#FF7A00] shrink-0" aria-hidden="true" />
+          <span className="text-xs font-semibold text-[#253044]">
             <BilingualText vi={`Học ${items.length} từ vựng trọng tâm`} en={`Learn ${items.length} key vocabulary words`} />
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white border border-[#E8E5DF]/80">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-white border border-[#E8E5DF]">
           <button
             type="button"
             onClick={() => setViewMode('flashcard')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 !h-8 !min-h-0 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               viewMode === 'flashcard'
-                ? '!bg-[#FF7A00] !text-white !border-[#FF7A00] shadow-xs'
-                : 'secondary !bg-transparent !border-transparent !text-stone-600 hover:!text-stone-900'
+                ? '!bg-[#FF7A00] !text-white !border-[#FF7A00]'
+                : 'secondary !bg-transparent !border-transparent !text-[#64748B] hover:!text-[#253044]'
             }`}
           >
-            <Layers size={13} />
+            <Layers size={13} aria-hidden="true" />
             <span><BilingualText vi="Thẻ Flashcard" en="Flashcard" /></span>
           </button>
 
           <button
             type="button"
             onClick={() => setViewMode('grid')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 !h-8 !min-h-0 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               viewMode === 'grid'
-                ? '!bg-[#FF7A00] !text-white !border-[#FF7A00] shadow-xs'
-                : 'secondary !bg-transparent !border-transparent !text-stone-600 hover:!text-stone-900'
+                ? '!bg-[#FF7A00] !text-white !border-[#FF7A00]'
+                : 'secondary !bg-transparent !border-transparent !text-[#64748B] hover:!text-[#253044]'
             }`}
           >
-            <LayoutGrid size={13} />
+            <LayoutGrid size={13} aria-hidden="true" />
             <span><BilingualText vi="Danh sách lưới" en="Grid view" /></span>
           </button>
         </div>
       </div>
 
-      {/* Thông báo đã lưu từ vào sổ tay */}
-      {saved && (
-        <Notice kind="success">
-          <BilingualText
-            vi={<>Đã lưu thành công “{saved}” vào sổ tay từ vựng.</>}
-            en={<>Saved “{saved}” to your vocabulary notebook.</>}
-          />
-        </Notice>
-      )}
-      {saveError && (
-        <Notice kind="error">
-          <BilingualText>{saveError}</BilingualText>
-        </Notice>
-      )}
-
-      {/* CHẾ ĐỘ 1: THẺ TƯƠNG TÁC FLASHCARD */}
+      {/* CHẾ ĐỘ 1: THẺ TƯƠNG TÁC FLASHCARD 3D */}
       {viewMode === 'flashcard' && (
-        <div className="flashcard-workspace max-w-xl mx-auto space-y-5">
-          {/* Thẻ Flashcard chính */}
-          <div
-            onClick={() => setIsFlipped((v) => !v)}
-            className="group relative w-full min-h-[340px] p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#FFFDF9] via-white to-[#FFF7E8] border-2 border-[#E8E5DF] hover:border-[#FF7A00]/60 shadow-lg cursor-pointer transition-all flex flex-col justify-between select-none"
-          >
-            {/* Header Thẻ: Loại từ & Thanh điệu */}
-            <div className="flex items-center justify-between">
-              <span className="px-3 py-1 rounded-full bg-[#FFF2D6] text-[#EA580C] font-bold text-xs border border-[#FFCD00]/50">
-                <BilingualText>{wordType}</BilingualText>
-              </span>
+        <div className="flashcard-workspace max-w-xl mx-auto space-y-4">
+          <div className="lesson-flashcard-scene">
+            <div
+              key={`flashcard-${safeIndex}-${currentKey}`}
+              onClick={() => setIsFlipped((v) => !v)}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isFlipped}
+              aria-label={bLabel(
+                isFlipped ? `Mặt sau thẻ “${wordVi}” – Nhấn để lật lại mặt trước` : `Mặt trước thẻ “${wordVi}” – Nhấn để lật xem nghĩa`,
+                isFlipped ? `Back of flashcard “${wordVi}” – Click to flip to front` : `Front of flashcard “${wordVi}” – Click to flip and reveal meaning`
+              )}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsFlipped((v) => !v);
+                }
+              }}
+              className={`lesson-flashcard-inner ${isFlipped ? 'is-flipped' : ''}`}
+            >
+              {/* FRONT FACE */}
+              <div className="lesson-flashcard-face lesson-flashcard-front" aria-hidden={isFlipped}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[#FFF2D6] text-[#EA580C] font-semibold text-xs border border-[#FFE0B5]">
+                    <BilingualText>{wordType}</BilingualText>
+                  </span>
 
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${currentTone.badgeClass}`}>
-                <BilingualText vi={`${currentTone.nameVi} (${currentTone.symbol})`} en={`${currentTone.nameEn} (${currentTone.symbol})`} />
-              </span>
-            </div>
-
-            {/* Nội dung Mặt Trước / Mặt Sau */}
-            {!isFlipped ? (
-              // MẶT TRƯỚC: Tiếng Việt, Phát âm, Âm thanh
-              <div className="text-center py-6 space-y-3">
-                {imageUrl ? (
-                  <div className="w-32 h-32 mx-auto rounded-2xl overflow-hidden border-2 border-[#E8E5DF]/80 shadow-xs mb-3 bg-[#FFFDF9] flex items-center justify-center p-1.5">
-                    <ContentImage
-                      className="w-full h-full object-contain rounded-xl"
-                      src={imageUrl}
-                      alt={wordVi || bilingualLabel('Hình minh họa từ vựng', 'Vocabulary illustration')}
-                    />
-                  </div>
-                ) : (
-                  <div className="w-fit min-w-[8.5rem] h-28 mx-auto px-5 rounded-2xl bg-gradient-to-br from-[#FFF7E8] via-[#FFF2D6] to-[#FFE8BD] border border-[#E8E5DF] flex flex-col items-center justify-center gap-1 shadow-inner mb-3">
-                    <span className="font-serif text-4xl leading-none font-black text-[#EA580C]">
-                      {wordVi?.charAt(0)?.toUpperCase() || 'A'}
+                  {currentIsSingleSyllable && (
+                    <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${currentTone.badgeClass}`}>
+                      <BilingualText vi={`${currentTone.nameVi} (${currentTone.symbol})`} en={`${currentTone.nameEn} (${currentTone.symbol})`} />
                     </span>
-                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wide whitespace-nowrap">
-                      <BilingualText vi={currentTone.nameVi} en={currentTone.nameEn} />
-                    </span>
-                  </div>
-                )}
+                  )}
+                </div>
 
-                <h3 className="text-3xl sm:text-4xl font-black text-[#253044] tracking-tight">
-                  {wordVi}
-                </h3>
+                <div className="text-center py-5 space-y-3">
+                  {imageUrl && (
+                    <div className="w-28 h-28 mx-auto rounded-xl overflow-hidden border border-[#E8E5DF] mb-2 bg-white flex items-center justify-center p-1">
+                      <ContentImage
+                        className="w-full h-full object-contain rounded-lg"
+                        src={imageUrl}
+                        alt={wordVi || bLabel('Hình minh họa từ vựng', 'Vocabulary illustration')}
+                      />
+                    </div>
+                  )}
 
-                {pronunciation && (
-                  <p className="text-sm font-mono text-[#64748B] bg-stone-100 inline-block px-3 py-1 rounded-lg">
-                    {pronunciation}
-                  </p>
-                )}
+                  <h3 className={`${flashcardWordClass} vn-diacritic-safe`}>
+                    {wordVi}
+                  </h3>
 
-                <div className="pt-2 flex justify-center">
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <SpeakButton
-                      text={wordVi}
-                      audioUrl={audioUrl}
-                      fallbackToSpeech={true}
-                      className="w-12 h-12 rounded-full bg-[#FF7A00] hover:bg-[#EA580C] text-white flex items-center justify-center shadow-md hover:scale-105 transition-transform"
-                    />
+                  {pronunciation && (
+                    <p className="text-sm font-mono text-[#64748B] bg-[#F5F2EC] inline-block px-3 py-1 rounded-lg m-0">
+                      {pronunciation}
+                    </p>
+                  )}
+
+                  <div className="pt-1 flex justify-center">
+                    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      <SpeakButton
+                        text={wordVi}
+                        audioUrl={audioUrl}
+                        fallbackToSpeech={true}
+                        className="w-11 h-11 rounded-full bg-[#FF7A00] hover:bg-[#EA580C] text-white flex items-center justify-center shadow-xs transition-colors"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              // MẶT SAU: Nghĩa tiếng Anh, Câu ví dụ
-              <div className="text-center py-6 space-y-4">
-                <span className="text-[11px] font-bold text-[#EA580C] uppercase tracking-wider block">
-                  <BilingualText vi="Ý nghĩa & Ví dụ" en="Meaning & Example" />
-                </span>
 
-                <h3 className="text-2xl sm:text-3xl font-black text-[#253044]">
-                  {meaningEn}
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E8E5DF]/70 text-xs text-[#64748B]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EA580C]">
+                    <RotateCcw size={12} aria-hidden="true" />
+                    <BilingualText vi="Bấm để lật xem nghĩa" en="Click to flip and reveal meaning" />
+                  </span>
 
-                {exampleVi && (
-                  <div className="bg-[#FFF7E8] rounded-2xl p-4 border border-[#E8E5DF]/60 text-left space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#EA580C]"><BilingualText vi="Ví dụ thực tế:" en="Real-world example:" /></span>
-                      <div onClick={(e) => e.stopPropagation()}>
-                        <SpeakButton
-                          text={exampleVi}
-                          fallbackToSpeech={true}
-                          className="p-1"
-                        />
-                      </div>
+                  {!preview && (
+                    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      <SaveVocabularyButton
+                        entry={currentItem}
+                        lessonId={lessonId ? Number(lessonId) : null}
+                        compact
+                        showLabel
+                        checking={checkingSaved}
+                        initialSavedEntry={currentSavedEntry}
+                        onSaved={(savedEntry) => handleEntrySaved(currentItem, savedEntry)}
+                        onDeleted={(removedEntry) => handleEntryDeleted(currentItem, removedEntry)}
+                      />
                     </div>
-                    <p className="text-sm font-bold text-[#253044] m-0">
-                      {exampleVi}
-                    </p>
-                    {exampleEn && (
-                      <p className="text-xs text-[#64748B] italic m-0">
-                        {exampleEn}
-                      </p>
-                    )}
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            )}
 
-            {/* Footer thẻ: Hướng dẫn lật & Nút lưu */}
-            <div className="flex items-center justify-between pt-4 border-t border-[#E8E5DF]/40 text-xs text-[#64748B]">
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#EA580C]">
-                <RotateCcw size={12} />
-                <span>{isFlipped ? <BilingualText vi="Bấm để xem lại mặt trước" en="Click to flip back" /> : <BilingualText vi="Bấm để lật xem nghĩa" en="Click to flip and reveal meaning" />}</span>
-              </span>
+              {/* BACK FACE */}
+              <div className="lesson-flashcard-face lesson-flashcard-back" aria-hidden={!isFlipped}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[#FFF2D6] text-[#EA580C] font-semibold text-xs border border-[#FFE0B5]">
+                    <BilingualText vi="Ý nghĩa & Ví dụ" en="Meaning & Example" />
+                  </span>
+                  <span className="text-xs font-medium text-[#64748B] truncate max-w-[55%] vn-diacritic-safe">
+                    {wordVi}
+                  </span>
+                </div>
 
-              {!preview && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSaveWord(currentItem);
-                  }}
-                  className="secondary inline-flex items-center gap-1.5 !h-9 !min-h-0 !px-3.5 !py-0 !rounded-full !bg-white hover:!bg-[#FFF7ED] !text-[#C2410C] !border !border-[#FED7AA] hover:!border-[#F97316] !text-xs !font-bold !shadow-none transition-colors cursor-pointer"
-                >
-                  <Bookmark size={13} className="text-[#F97316]" />
-                  <span><BilingualText vi="Lưu từ" en="Save word" /></span>
-                </button>
-              )}
+                <div className="text-center py-5 space-y-4">
+                  <h3 className="text-xl sm:text-2xl font-semibold text-[#253044] leading-snug m-0 break-words">
+                    {meaningEn}
+                  </h3>
+
+                  {exampleVi && (
+                    <div className="bg-[#FFF7E8] rounded-xl p-3.5 border border-[#E8E5DF] text-left space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#EA580C]">
+                          <BilingualText vi="Ví dụ:" en="Example:" />
+                        </span>
+                        <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                          <SpeakButton
+                            text={exampleVi}
+                            fallbackToSpeech={true}
+                            className="p-1"
+                          />
+                        </div>
+                      </div>
+                      <p className="text-sm font-medium text-[#253044] m-0 leading-relaxed vn-diacritic-safe">
+                        {exampleVi}
+                      </p>
+                      {exampleEn && (
+                        <p className="text-xs text-[#64748B] italic m-0 leading-relaxed">
+                          {exampleEn}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E8E5DF]/70 text-xs text-[#64748B]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EA580C]">
+                    <RotateCcw size={12} aria-hidden="true" />
+                    <BilingualText vi="Bấm để xem lại mặt trước" en="Click to flip back" />
+                  </span>
+
+                  {!preview && (
+                    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      <SaveVocabularyButton
+                        entry={currentItem}
+                        lessonId={lessonId ? Number(lessonId) : null}
+                        compact
+                        showLabel
+                        checking={checkingSaved}
+                        initialSavedEntry={currentSavedEntry}
+                        onSaved={(savedEntry) => handleEntrySaved(currentItem, savedEntry)}
+                        onDeleted={(removedEntry) => handleEntryDeleted(currentItem, removedEntry)}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
-          {currentItem.masterVocabularyId && <Link className="text-link" to={`/vocabulary/${currentItem.masterVocabularyId}`}><BilingualText vi="Xem từ trong danh mục" en="View dictionary entry" /></Link>}
+          {currentItem.masterVocabularyId && (
+            <Link className="text-link text-xs inline-block" to={`/vocabulary/${currentItem.masterVocabularyId}`}>
+              <BilingualText vi="Xem từ trong danh mục" en="View dictionary entry" />
+            </Link>
+          )}
 
-          {/* Thanh điều hướng Thẻ (Prev / Next / Index) */}
-          <div className="flex items-center justify-between gap-3 px-2">
+          {/* Thanh điều hướng Thẻ */}
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={prevCard}
-              className="secondary inline-flex items-center justify-center gap-1.5 !h-10 !min-h-0 min-w-[130px] !px-4 !py-0 !rounded-xl !text-sm !font-bold !text-[#253044] !bg-white hover:!bg-[#FFF7ED] hover:!text-[#C2410C] !border !border-[#E8E5DF] hover:!border-[#FED7AA] !shadow-none cursor-pointer"
+              className="secondary inline-flex items-center justify-center gap-1.5 !h-9 !min-h-0 !px-3.5 !py-0 !rounded-xl !text-xs sm:!text-sm !font-semibold !text-[#253044] !bg-white hover:!bg-[#FFF7ED] hover:!text-[#C2410C] !border !border-[#E8E5DF] hover:!border-[#FED7AA] !shadow-none cursor-pointer transition-colors"
             >
-              <ArrowLeft size={14} />
+              <ArrowLeft size={14} aria-hidden="true" />
               <span><BilingualText vi="Từ trước" en="Previous" /></span>
             </button>
 
-            <span className="inline-flex items-center h-8 px-3 rounded-full bg-[#FFF7ED] text-xs font-extrabold text-[#C2410C]">
-              <BilingualText vi={`Thẻ ${cardIndex + 1} / ${items.length}`} en={`Card ${cardIndex + 1} / ${items.length}`} />
+            <span className="inline-flex items-center h-8 px-3 rounded-lg bg-[#FFF7ED] text-xs font-semibold text-[#C2410C] tabular-nums">
+              <BilingualText vi={`Thẻ ${safeIndex + 1} / ${items.length}`} en={`Card ${safeIndex + 1} / ${items.length}`} />
             </span>
 
             <button
               type="button"
               onClick={nextCard}
-              className="inline-flex items-center justify-center gap-1.5 !h-10 !min-h-0 min-w-[130px] !px-4 !py-0 !rounded-xl !text-sm !font-bold !text-white !bg-[#F97316] hover:!bg-[#C2410C] !border !border-[#F97316] hover:!border-[#C2410C] !shadow-none cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 !h-9 !min-h-0 !px-3.5 !py-0 !rounded-xl !text-xs sm:!text-sm !font-semibold !text-white !bg-[#FF7A00] hover:!bg-[#EA580C] !border !border-[#FF7A00] !shadow-none cursor-pointer transition-colors"
             >
               <span><BilingualText vi="Từ tiếp theo" en="Next" /></span>
-              <ArrowRight size={14} />
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      {/* CHẾ ĐỘ 2: DANH SÁCH LƯỚI TỔNG QUAN */}
+      {/* CHẾ ĐỘ 2: DANH SÁCH LƯỚI CONTAINER-AWARE (đồng bộ bookmark với Flashcard) */}
       {viewMode === 'grid' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {items.map((item, index) => {
-            const itemWord = item.wordVi || item.word || '';
-            const itemTone = detectVietnameseTone(itemWord);
-            const itemMeaning = item.meaningEn || item.meaning || item.definition || item.translation || '';
-            const itemExampleVi = item.exampleVi || item.example || '';
-            const itemExampleEn = item.exampleEn || item.exampleTranslation || item.translation || '';
-            const itemAudioUrl = item.audioUrl || item.audio || alphabetAudioFor(item);
-            const itemImageUrl = item.imageUrl || item.image;
-            const itemPronunciation = item.pronunciation || item.ipa;
-            const itemWordType = item.wordType || item.partOfSpeech || 'Từ vựng';
+        <div className="lc-vocab-grid-container">
+          <div className="lc-vocab-grid">
+            {items.map((item, index) => {
+              const itemKey = vocabularyItemKey(item);
+              const itemSavedEntry = savedEntriesMap[itemKey] || null;
+              const itemWord = item.wordVi || item.word || '';
+              const itemIsSingle = itemWord.trim().length > 0 && itemWord.trim().split(/\s+/).length === 1;
+              const itemTone = itemIsSingle ? detectVietnameseTone(itemWord) : null;
+              const itemMeaning = item.meaningEn || item.meaning || item.definition || item.translation || '';
+              const itemExampleVi = item.exampleVi || item.example || '';
+              const itemExampleEn = item.exampleEn || item.exampleTranslation || item.translation || '';
+              const itemAudioUrl = item.audioUrl || item.audio || alphabetAudioFor(item);
+              const itemImageUrl = item.imageUrl || item.image;
+              const itemPronunciation = item.pronunciation || item.ipa;
+              const itemWordType = item.wordType || item.partOfSpeech || '';
 
-            return (
-              <div
-                key={index}
-                className="card activity-word bg-white rounded-2xl border border-[#E8E5DF] p-5 shadow-xs hover:shadow-md transition-all space-y-3 flex flex-col justify-between"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="badge px-2.5 py-0.5 rounded-md bg-[#FFF2D6] text-[#EA580C] font-bold text-[10px] border border-[#FFCD00]/50">
-                      <BilingualText>{itemWordType}</BilingualText>
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${itemTone.badgeClass}`}>
-                      <BilingualText vi={itemTone.nameVi} en={itemTone.nameEn} />
-                    </span>
-                  </div>
+              return (
+                <div
+                  key={`${itemKey}-${index}`}
+                  className="activity-word bg-white rounded-xl border border-[#E8E5DF] p-4 hover:border-[#FFE0B5] transition-colors space-y-2.5 flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    {(itemWordType || itemTone) && (
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        {itemWordType && (
+                          <span className="px-2 py-0.5 rounded-md bg-[#FFF2D6] text-[#EA580C] font-semibold text-[11px] border border-[#FFE0B5]">
+                            <BilingualText>{itemWordType}</BilingualText>
+                          </span>
+                        )}
+                        {itemTone && (
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${itemTone.badgeClass}`}>
+                            <BilingualText vi={itemTone.nameVi} en={itemTone.nameEn} />
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                  {itemImageUrl ? (
-                    <div className="w-full h-32 rounded-xl overflow-hidden border border-[#E8E5DF]/60 bg-[#FFFDF9] flex items-center justify-center p-1">
-                      <ContentImage
-                        className="activity-word-image w-full h-full object-contain rounded-lg"
-                        src={itemImageUrl}
-                        alt={itemWord || bilingualLabel('Hình minh họa từ vựng', 'Vocabulary illustration')}
+                    {itemImageUrl && (
+                      <div className="w-full h-28 rounded-lg overflow-hidden border border-[#E8E5DF]/70 bg-[#FFFDF9] flex items-center justify-center p-1">
+                        <ContentImage
+                          className="w-full h-full object-contain rounded-md"
+                          src={itemImageUrl}
+                          alt={itemWord || bLabel('Hình minh họa từ vựng', 'Vocabulary illustration')}
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex items-start justify-between gap-2 pt-0.5">
+                      <div className="min-w-0">
+                        <h3 className="text-[17px] font-bold text-[#253044] leading-snug m-0 vn-diacritic-safe">
+                          {itemWord}
+                        </h3>
+                        {itemPronunciation && (
+                          <small className="text-xs font-mono text-[#64748B] block mt-0.5">
+                            {itemPronunciation}
+                          </small>
+                        )}
+                      </div>
+
+                      <SpeakButton
+                        text={itemWord}
+                        audioUrl={itemAudioUrl}
+                        fallbackToSpeech={true}
+                        className="shrink-0"
                       />
                     </div>
-                  ) : (
-                    <div className="w-full h-20 rounded-xl bg-gradient-to-r from-[#FFFDF9] via-[#FFF8EC] to-[#FFFDF9] border border-[#E8E5DF]/40 flex items-center justify-center gap-3 px-4">
-                      <div className="w-10 h-10 rounded-xl bg-white border border-[#E8E5DF]/80 shadow-2xs flex items-center justify-center font-serif text-xl font-black text-[#EA580C] shrink-0">
-                        {itemWord?.charAt(0)?.toUpperCase() || 'A'}
-                      </div>
-                      <div className="text-left">
-                        <span className="text-xs font-bold text-[#253044] block"><BilingualText vi={itemTone.nameVi} en={itemTone.nameEn} /></span>
-                        <span className="text-[10px] text-[#64748B] block"><BilingualText vi={itemTone.symbol ? `Dấu ${itemTone.symbol}` : 'Thanh ngang (không dấu)'} en={itemTone.symbol ? `Mark ${itemTone.symbol}` : 'Level tone (unmarked)'} /></span>
-                      </div>
-                    </div>
-                  )}
 
-                  <div className="flex items-center justify-between pt-1">
-                    <div>
-                      <h3 className="text-xl font-black text-[#253044] m-0">
-                        {itemWord}
-                      </h3>
-                      {itemPronunciation && (
-                        <small className="text-xs font-mono text-[#64748B]">
-                          {itemPronunciation}
-                        </small>
-                      )}
-                    </div>
+                    {itemMeaning && (
+                      <p className="text-sm font-normal text-[#475569] leading-relaxed m-0">
+                        {itemMeaning}
+                      </p>
+                    )}
 
-                    <SpeakButton
-                      text={itemWord}
-                      audioUrl={itemAudioUrl}
-                      fallbackToSpeech={true}
-                    />
+                    {itemExampleVi && (
+                      <div className="bg-[#FFFDF9] rounded-lg p-2.5 text-xs border border-[#E8E5DF]/70 space-y-0.5">
+                        <p className="font-medium text-[#253044] m-0 leading-relaxed vn-diacritic-safe">{itemExampleVi}</p>
+                        {itemExampleEn && <p className="italic m-0 text-[#64748B] leading-relaxed">{itemExampleEn}</p>}
+                      </div>
+                    )}
                   </div>
 
-                  <p className="text-sm font-semibold text-stone-700 m-0 pt-1">
-                    {itemMeaning}
-                  </p>
-
-                  {itemExampleVi && (
-                    <div className="bg-[#FFF7E8] rounded-xl p-2.5 text-xs text-[#64748B] border border-[#E8E5DF]/40 mt-1">
-                      <p className="font-semibold text-[#253044] m-0">{itemExampleVi}</p>
-                      {itemExampleEn && <p className="italic m-0 text-stone-500">{itemExampleEn}</p>}
+                  {!preview && (
+                    <div className="pt-2 border-t border-[#E8E5DF]/60">
+                      <SaveVocabularyButton
+                        entry={item}
+                        lessonId={lessonId ? Number(lessonId) : null}
+                        compact
+                        showLabel
+                        checking={checkingSaved}
+                        initialSavedEntry={itemSavedEntry}
+                        onSaved={(savedEntry) => handleEntrySaved(item, savedEntry)}
+                        onDeleted={(removedEntry) => handleEntryDeleted(item, removedEntry)}
+                      />
                     </div>
                   )}
                 </div>
-
-                {!preview && (
-                  <div className="pt-3 border-t border-[#E8E5DF]/30">
-                    <button
-                      type="button"
-                      onClick={() => onSaveWord(item)}
-                      className="w-full inline-flex items-center justify-center gap-2 !h-10 !min-h-0 !px-4 !py-0 !rounded-xl !bg-[#F97316] hover:!bg-[#C2410C] !text-white !border !border-[#F97316] hover:!border-[#C2410C] !text-sm !font-bold !shadow-none transition-colors cursor-pointer"
-                    >
-                      <Bookmark size={15} className="text-white" />
-                      <span><BilingualText vi="Lưu vào sổ tay" en="Save to notebook" /></span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
@@ -1962,62 +2199,61 @@ function GrammarRenderer({ activity = {}, content = {} }) {
   }
 
   return (
-    <div className="grammar-renderer space-y-8">
+    <div className="grammar-renderer lc-content-stack divide-y divide-[#E8E5DF] space-y-6">
       {grammarTopics.map((topic, topicIdx) => {
-        const titleVi = topic.titleVi || topic.title || '';
-        const titleEn = topic.titleEn || topic.title || '';
+        const titlePair = getLocalizedPair(topic, 'title');
         const pattern = topic.structurePattern || topic.pattern || '';
         const explanation = topic.explanationVi || topic.explanation || '';
         const explanationEn = topic.explanationEn || '';
         const commonMistakesVi = topic.commonMistakesVi || topic.commonMistakes || '';
         const commonMistakesEn = topic.commonMistakesEn || '';
+        const topicNoteVi = topic.noteVi || topic.note || '';
+        const topicNoteEn = topic.noteEn || '';
         const examples = topic.examples || [];
 
         return (
           <section
             key={topic.id || topicIdx}
-            className="bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-xs space-y-6"
+            className={`${topicIdx > 0 ? 'pt-6' : ''} space-y-5`}
           >
-            {/* Header Điểm Ngữ Pháp */}
-            <div className="border-b border-[#E8E5DF]/40 pb-4 space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="w-7 h-7 rounded-lg bg-[#FFF2D6] text-[#FF7A00] flex items-center justify-center">
-                  <FileText size={15} />
-                </span>
-                <span className="text-xs font-bold text-[#EA580C] uppercase tracking-wider">
-                  <BilingualText vi={`Điểm ngữ pháp trọng tâm ${grammarTopics.length > 1 ? `#${topicIdx + 1}` : ''}`.trim()} en={`Key Grammar Point ${grammarTopics.length > 1 ? `#${topicIdx + 1}` : ''}`.trim()} />
-                </span>
+            {/* Grammar Topic Heading */}
+            {(titlePair.vi || titlePair.en) && (
+              <div className="space-y-1">
+                {grammarTopics.length > 1 && (
+                  <span className="text-xs font-semibold text-[#EA580C]">
+                    <BilingualText vi={`Điểm ngữ pháp #${topicIdx + 1}`} en={`Grammar point #${topicIdx + 1}`} />
+                  </span>
+                )}
+                <h3 className="text-lg sm:text-xl font-semibold text-[#253044] leading-snug m-0">
+                  <BilingualText vi={titlePair.vi} en={titlePair.en} />
+                </h3>
               </div>
+            )}
 
-              <h3 className="text-xl sm:text-2xl font-black text-[#253044] tracking-tight">
-                <BilingualText vi={titleVi} en={titleEn} />
-              </h3>
-            </div>
-
-            {/* Công thức / Mẫu cấu trúc (Formula Banner) */}
+            {/* Highlighted Cream Structure Formula */}
             {pattern && (
-              <div className="space-y-2">
-                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wide block">
-                  <BilingualText vi="Công thức cấu trúc:" en="Structure pattern:" />
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-[#64748B] block">
+                  <BilingualText vi="Công thức cấu trúc" en="Structure pattern" />
                 </span>
-                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#FFF7E8] to-[#FFF2D6] border-2 border-[#FFCD00]/70 shadow-xs flex items-center gap-3">
-                  <span className="text-base sm:text-lg font-black text-[#253044] font-mono leading-snug">
+                <div className="px-4 py-3.5 rounded-xl bg-[#FFF7E8] border border-[#FFE0B5]">
+                  <span className="text-[15px] sm:text-base font-semibold text-[#253044] font-mono leading-relaxed break-words">
                     {pattern}
                   </span>
                 </div>
               </div>
             )}
 
-            {/* Giải thích chi tiết cách dùng */}
+            {/* Explanation & Usage */}
             {(explanation || explanationEn) && (
-              <div className="space-y-2">
-                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wide block">
-                  <BilingualText vi="Giải thích và cách dùng:" en="Explanation & usage:" />
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-[#64748B] block">
+                  <BilingualText vi="Giải thích và cách dùng" en="Explanation & usage" />
                 </span>
-                <div className="text-sm sm:text-base text-[#253044] leading-relaxed bg-[#FFFDF9] p-4 rounded-2xl border border-[#E8E5DF]/40 space-y-1">
-                  <RichText text={explanation} />
+                <div className="lc-prose space-y-2">
+                  {explanation && <RichText text={explanation} />}
                   {explanationEn && explanationEn !== explanation && (
-                    <p className="text-xs text-[#64748B] italic pt-1 border-t border-stone-200/50 m-0">
+                    <p className="text-sm text-[#64748B] italic pt-2 border-t border-[#E8E5DF]/70 m-0">
                       {explanationEn}
                     </p>
                   )}
@@ -2025,36 +2261,14 @@ function GrammarRenderer({ activity = {}, content = {} }) {
               </div>
             )}
 
-            {/* Cảnh báo lỗi thường gặp (Common Mistakes) */}
-            {(commonMistakesVi || commonMistakesEn) && (
-              <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 text-xs sm:text-sm">
-                <AlertCircle size={17} className="text-rose-600 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <strong className="block text-rose-900 font-bold">
-                    <BilingualText>{"Lỗi thường gặp cần tránh:"}</BilingualText>
-                  </strong>
-                  {commonMistakesVi && (
-                    <p className="m-0 leading-relaxed font-medium">
-                      {commonMistakesVi}
-                    </p>
-                  )}
-                  {commonMistakesEn && (
-                    <p className="m-0 text-rose-800/80 italic text-xs">
-                      {commonMistakesEn}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Ví dụ thực tế trong câu giao tiếp */}
+            {/* Examples */}
             {examples.length > 0 && (
-              <div className="space-y-3 pt-2">
-                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wide block">
-                  <BilingualText vi="Ví dụ thực tế trong hội thoại:" en="Real-life dialogue examples:" />
+              <div className="space-y-2.5">
+                <span className="text-xs font-semibold text-[#64748B] block">
+                  <BilingualText vi="Ví dụ" en="Examples" />
                 </span>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {examples.map((example, i) => {
                     const exVi = example.vietnameseText || example.vietnamese || example.exampleVi || example.sentenceVi || example.textVi || '';
                     const exEn = example.translation || example.english || example.exampleEn || example.meaningEn || example.textEn || '';
@@ -2064,20 +2278,23 @@ function GrammarRenderer({ activity = {}, content = {} }) {
                     return (
                       <div
                         key={i}
-                        className="flex items-start justify-between gap-3 p-4 rounded-2xl bg-stone-50/80 hover:bg-[#FFF7E8]/70 border border-stone-200 hover:border-[#E8E5DF] transition-colors"
+                        className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl bg-[#FFFDF9] hover:bg-[#FFF7E8]/70 border border-[#E8E5DF] transition-colors"
                       >
-                        <div className="space-y-1">
-                          <p className="text-base font-bold text-[#253044] m-0">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-base font-medium text-[#253044] m-0 leading-relaxed vn-diacritic-safe">
                             {exVi}
                           </p>
                           {exEn && (
-                            <p className="text-xs sm:text-sm text-[#64748B] italic m-0">
+                            <p className="text-sm text-[#64748B] italic m-0 leading-relaxed">
                               {exEn}
                             </p>
                           )}
                           {exNote && (
-                            <p className="text-[11px] text-amber-800 m-0 pt-0.5">
-                              <span className="font-semibold text-amber-900 mr-1"><BilingualText vi="Gợi ý:" en="Hint:" /></span>{exNote}
+                            <p className="text-xs text-[#64748B] m-0 pt-0.5">
+                              <span className="font-semibold text-[#EA580C] mr-1">
+                                <BilingualText vi="Gợi ý:" en="Note:" />
+                              </span>
+                              {exNote}
                             </p>
                           )}
                         </div>
@@ -2096,17 +2313,41 @@ function GrammarRenderer({ activity = {}, content = {} }) {
                 </div>
               </div>
             )}
+
+            {/* Common Mistakes */}
+            {(commonMistakesVi || commonMistakesEn) && (
+              <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-rose-50/75 border border-rose-200 text-rose-950 text-sm">
+                <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1 min-w-0">
+                  <strong className="block text-rose-900 font-semibold text-xs">
+                    <BilingualText vi="Lỗi thường gặp cần tránh" en="Common mistakes to avoid" />
+                  </strong>
+                  {commonMistakesVi && (
+                    <p className="m-0 leading-relaxed text-sm">
+                      {commonMistakesVi}
+                    </p>
+                  )}
+                  {commonMistakesEn && commonMistakesEn !== commonMistakesVi && (
+                    <p className="m-0 text-rose-800/80 italic text-xs">
+                      {commonMistakesEn}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Topic-specific Notes (rendered only when present in source data) */}
+            {(topicNoteVi || topicNoteEn) && (
+              <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-[#FFFDF9] border border-[#E8E5DF] text-xs sm:text-sm text-[#475569]">
+                <Lightbulb size={15} className="text-[#EA580C] shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="leading-relaxed">
+                  <BilingualText vi={topicNoteVi || topicNoteEn} en={topicNoteEn || topicNoteVi} />
+                </span>
+              </div>
+            )}
           </section>
         );
       })}
-
-      {/* Ghi chú văn hóa / Mẹo nhớ */}
-      <div className="flex items-start gap-2.5 p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-xs text-blue-950">
-        <Lightbulb size={16} className="text-blue-600 shrink-0 mt-0.5" />
-        <span>
-          <strong><BilingualText vi="Lưu ý ngữ pháp:" en="Grammar Note:" /></strong> <BilingualText vi="Trong giao tiếp tiếng Việt, việc dùng đúng đại từ nhân xưng (anh, chị, em, cô, chú...) kết hợp cùng cấu trúc câu trên sẽ giúp câu nói tự nhiên và lịch sự hơn rất nhiều." en="In Vietnamese communication, using the correct personal pronouns (anh, chị, em, cô, chú...) combined with the sentence structure above makes your speech much more natural and polite." />
-        </span>
-      </div>
     </div>
   );
 }
