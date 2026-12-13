@@ -95,8 +95,6 @@ const AdminAiReviewsPage = lazy(() => import('@/features/ai/admin/AdminAiReviews
 const VocabularyReviewPage = lazy(() => import('@/features/vocabulary/pages/VocabularyReviewPage').then(module => ({ default: module.VocabularyReviewPage })));
 const ExploreVietnamPage = lazy(() => import('@/features/explore/pages/ExplorePages').then(module => ({ default: module.ExploreVietnamPage })));
 const DestinationDetailPage = lazy(() => import('@/features/explore/pages/ExplorePages').then(module => ({ default: module.DestinationDetailPage })));
-const BlogHomePage = lazy(() => import('@/features/blog/pages/blog/BlogPages').then(module => ({ default: module.BlogHomePage })));
-const BlogDetailPage = lazy(() => import('@/features/blog/pages/blog/BlogPages').then(module => ({ default: module.BlogDetailPage })));
 const QuizPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizPage })));
 const QuizAttemptPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizAttemptPage })));
 const QuizResultPage = lazy(() => import('@/features/learning/quiz/pages/QuizPages').then(module => ({ default: module.QuizResultPage })));
@@ -158,8 +156,6 @@ export function AppRouter() {
 
               <Route path={ROUTES.ALPHABET} element={<AlphabetPage />} />
 
-              <Route path={ROUTES.BLOG} element={<BlogHomePage />} />
-              <Route path={ROUTES.BLOG_DETAIL} element={<BlogDetailPage />} />
               <Route path={ROUTES.LOGIN_REQUIRED} element={<AuthRequiredPage />} />
               <Route path={ROUTES.AUTH_REQUIRED} element={<AuthRequiredPage />} />
 

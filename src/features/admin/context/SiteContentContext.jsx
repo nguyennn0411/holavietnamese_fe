@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BUNDLED_BANNER_IMAGES, DEFAULT_BANNERS, DEFAULT_MENU_ITEMS } from '@/config/siteContentDefaults';
+import { BUNDLED_BANNER_IMAGES, DEFAULT_BANNERS, DEFAULT_MENU_ITEMS, RETIRED_MENU_CODES } from '@/config/siteContentDefaults';
 import { siteContentService } from '@/features/admin/api/siteContentService';
 
 const SiteContentContext = createContext(null);
@@ -10,6 +10,7 @@ const byDisplayOrder = (left, right) => (
   || String(left?.code || '').localeCompare(String(right?.code || ''))
 );
 
+const retiredMenuCodes = new Set(RETIRED_MENU_CODES.map(normalizedKey));
 const fallbackMenusByCode = new Map(DEFAULT_MENU_ITEMS.map((item) => [normalizedKey(item.code), item]));
 const fallbackBannersByCode = new Map(DEFAULT_BANNERS.map((item) => [normalizedKey(item.code), item]));
 const fallbackBannersBySlot = new Map();
@@ -38,7 +39,7 @@ function normalizeFeatures(value) {
 
 function normalizeMenuItems(value, fallback = DEFAULT_MENU_ITEMS) {
   if (!Array.isArray(value)) return [...fallback];
-  return value.map((item) => {
+  return value.filter((item) => !retiredMenuCodes.has(normalizedKey(item?.code))).map((item) => {
     const defaults = fallbackMenusByCode.get(normalizedKey(item?.code)) || {};
     return { ...defaults, ...item };
   }).sort(byDisplayOrder);

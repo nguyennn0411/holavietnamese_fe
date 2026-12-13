@@ -55,8 +55,6 @@ export const ROUTES = {
   DESTINATION_DETAIL: '/explore/:id',
   EXPLORE_VIETNAM: '/explore-vietnam',
   LEARNER_DESTINATION_DETAIL: '/destinations/:id',
-  BLOG: '/blog',
-  BLOG_DETAIL: '/blog/:id',
   QUIZ: '/quizzes/:quizId',
   QUIZ_ATTEMPT: '/quiz-attempts/:attemptId',
   QUIZ_RESULT: '/quiz-attempts/:attemptId/result',

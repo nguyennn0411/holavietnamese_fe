@@ -12,11 +12,16 @@ const steps = [
   '/onboarding/daily-goal', '/onboarding/learning-path',
 ];
 
-export function Brand({ light = false, compact = false, className = '' }) {
+/**
+ * Logo. `to={null}` renders it without a link: inside the onboarding steps a click on the logo
+ * must not leave the survey for the home page.
+ */
+export function Brand({ light = false, compact = false, className = '', to = '/' }) {
+  const Wrapper = to ? Link : 'span';
   return (
-    <Link
-      to="/"
-      className={`ob-brand site-brand ${light ? 'is-light' : ''} ${compact ? 'is-compact' : ''} ${className}`.trim()}
+    <Wrapper
+      {...(to ? { to } : {})}
+      className={`ob-brand site-brand ${light ? 'is-light' : ''} ${compact ? 'is-compact' : ''} ${to ? '' : 'is-static'} ${className}`.replace(/\s+/g, ' ').trim()}
       aria-label="HolaVietnamese"
     >
       <img
@@ -29,7 +34,7 @@ export function Brand({ light = false, compact = false, className = '' }) {
         alt="Hola Vietnamese"
         className="ob-brand-icon site-brand__icon"
       />
-    </Link>
+    </Wrapper>
   );
 }
 
@@ -68,7 +73,7 @@ export function OnboardingLayout({ children, title, eyebrow, mascotMessage, wide
   return (
     <div className="ob-shell">
       <header className="ob-topbar">
-        <Brand />
+        <Brand to={null} />
         {!hideProgress && (
           <div className="ob-progress-block" aria-label={bilingualLabel(`Bước ${stepIndex + 1} / ${steps.length}`, `Onboarding step ${stepIndex + 1} of ${steps.length}`)}>
             <div className="ob-progress-track">
@@ -201,7 +206,7 @@ export function LessonHeader({ current, total, onExit, sound, onSound }) {
         <button className="hola-close-btn" type="button" onClick={onExit} aria-label={bilingualLabel("Thoát bài học", "Exit lesson")}>
           <X size={20} />
         </button>
-        <Brand compact className="ob-lesson-brand" />
+        <Brand compact className="ob-lesson-brand" to={null} />
       </div>
       <div className="ob-lesson-progress">
         <motion.span

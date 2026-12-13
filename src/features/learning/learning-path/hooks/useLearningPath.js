@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { extractLearningPathLevel, notifyUserLevelChanged } from '@/shared/utils/userLevel';
 
-const isCanceledRequest = reason => (
+export const isCanceledRequest = reason => (
   reason?.code === 'ERR_CANCELED'
   || reason?.name === 'CanceledError'
   || reason?.name === 'AbortError'

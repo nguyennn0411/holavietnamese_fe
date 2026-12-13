@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import { Brand } from '@/shared/components/layout/Brand';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/config/support';
-import { BookOpen, Mail, MessageCircle, Heart } from 'lucide-react';
+import { Mail, MessageCircle, Heart } from 'lucide-react';
 
 export function AppFooter() {
   useTextLanguage();
@@ -35,9 +35,6 @@ export function AppFooter() {
           </div>
 
           <div className="site-footer__social" aria-label="HolaVietnamese channels">
-            <Link to="/blog" aria-label="Stories and Blog" title={bilingualLabel("Học viên chia sẻ & Blog", "Learner Stories & Blog")}>
-              <BookOpen size={16} />
-            </Link>
             <Link to="/ai-scenarios" aria-label="Conversation Scenarios" title={bilingualLabel("Luyện hội thoại & Cộng đồng", "Conversation Practice & Community")}>
               <MessageCircle size={16} />
             </Link>
@@ -53,7 +50,6 @@ export function AppFooter() {
           <Link to="/courses"><BilingualText vi="Khóa học toàn diện" en="All Courses" /></Link>
           <Link to="/explore"><BilingualText vi="Hành trình di sản" en="Destinations" /></Link>
           <Link to="/culture"><BilingualText vi="Văn hóa Việt Nam" en="Vietnamese Culture" /></Link>
-          <Link to="/blog"><BilingualText vi="Blog & Góc nhìn" en="Stories & Blog" /></Link>
         </nav>
 
         {/* Navigation Column 2: Kỹ năng & Công cụ */}
