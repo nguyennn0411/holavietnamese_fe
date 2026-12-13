@@ -1,4 +1,13 @@
-import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { BilingualText, bilingualLabel, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import {
+  getActivityTypePair,
+  getLocalizedPair,
+} from '@/features/learning/lesson/utils/lessonLocalization';
+import {
+  fetchLessonContentCached,
+  getCachedLessonContent,
+  updateCachedLessonProgress,
+} from '@/features/learning/lesson/utils/lessonCache';
 import { useCallback, useState, useMemo, useRef, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
@@ -18,9 +27,10 @@ import { mediaSource } from '@/shared/components/common/mediaSource';
 import { distinctIllustrations } from '@/features/learning/lesson/utils/illustrations';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import alphabetData from '@/features/alphabet/alphabet.json';
-import { MessageCircle, BookOpen, FileText, CheckSquare, Award, Layers, LayoutGrid, Languages, Bookmark, CheckCircle2, ArrowLeft, ArrowRight, RotateCcw, Headphones, Check, Pause, Play, Lightbulb, AlertCircle, ZoomIn, X } from 'lucide-react';
+import { MessageCircle, BookOpen, FileText, CheckSquare, Award, Layers, LayoutGrid, Languages, Bookmark, CheckCircle2, ChevronDown, ArrowLeft, ArrowRight, RotateCcw, Headphones, Check, Pause, Play, Lightbulb, AlertCircle, ZoomIn, X } from 'lucide-react';
 import { getStoredAudioSpeed, isAutoTranslateEnabled, isPronunciationHintsEnabled } from '@/features/account/services/userSettingsService';
 import '../styles/lesson-illustrations.css';
+import '../styles/lesson-workspace.css';
 
 const alphabetAudioBySymbol = new Map(
   alphabetData.letters.map(({ symbol, id }) => [symbol, `/media/alphabet/${id}.wav`])
@@ -104,6 +114,9 @@ export function LessonActivities({
   previewLesson,
   previewAll = false,
   trialMode = false,
+  hideActivityTabs = false,
+  lessonTitleOverride = null,
+  onActivityStateChange,
   onCompleteActivity,
   onOpenQuiz,
   quizLinkBuilder,
@@ -113,25 +126,83 @@ export function LessonActivities({
   onNextLesson,
   onLessonLoaded,
 }) {
-  const resource = useAsyncResource(
-    useCallback(
-      (signal) =>
-        previewLesson
-          ? Promise.resolve(previewLesson)
-          : contentService.lesson(lessonId, signal),
-      [lessonId, previewLesson]
-    )
-  );
+  const cachedInitial = !previewLesson ? getCachedLessonContent(courseId, lessonId) : null;
+  const [loadedState, setLoadedState] = useState(() => ({
+    lessonId,
+    data: cachedInitial,
+    loading: !previewLesson && !cachedInitial,
+    error: null,
+  }));
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const requestSeqRef = useRef(0);
+
+  // Sync cached lesson immediately on lessonId change, then fetch/revalidate in background
+  // with sequence guarding so rapid lesson switching never shows stale lesson content.
+  useEffect(() => {
+    if (previewLesson) return;
+
+    const seq = ++requestSeqRef.current;
+    const cached = getCachedLessonContent(courseId, lessonId);
+    setLoadedState({
+      lessonId,
+      data: cached,
+      loading: !cached,
+      error: null,
+    });
+
+    if (!cached && onActivityStateChange) {
+      onActivityStateChange({
+        lessonId,
+        activities: [],
+        activeIndex: 0,
+        activeActivityId: null,
+        progress: null,
+        loading: true,
+        selectActivity: null,
+      });
+    }
+
+    let cancelled = false;
+    fetchLessonContentCached(courseId, lessonId).then(
+      (data) => {
+        if (cancelled || requestSeqRef.current !== seq) return;
+        setLoadedState({
+          lessonId,
+          data,
+          loading: false,
+          error: null,
+        });
+      },
+      (error) => {
+        if (cancelled || requestSeqRef.current !== seq) return;
+        setLoadedState((prev) => ({
+          lessonId,
+          data: String(prev.lessonId) === String(lessonId) ? prev.data : null,
+          loading: false,
+          error,
+        }));
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, lessonId, previewLesson, reloadNonce]);
+
+  const activeData =
+    !previewLesson && String(loadedState.lessonId) === String(lessonId)
+      ? loadedState.data
+      : null;
 
   useEffect(() => {
     if (previewLesson && String(previewLesson.id) === String(lessonId)) {
       onLessonLoaded?.(previewLesson);
       return;
     }
-    if (resource.data && String(resource.data.id) === String(lessonId)) {
-      onLessonLoaded?.(resource.data);
+    if (activeData && String(activeData.id) === String(lessonId)) {
+      onLessonLoaded?.(activeData);
     }
-  }, [previewLesson, resource.data, lessonId, onLessonLoaded]);
+  }, [previewLesson, activeData, lessonId, onLessonLoaded]);
 
   if (previewLesson) {
     return previewLesson.activities?.length ? (
@@ -143,6 +214,9 @@ export function LessonActivities({
           lesson={previewLesson}
           preview={!trialMode}
           trialMode={trialMode}
+          hideActivityTabs={hideActivityTabs}
+          lessonTitleOverride={lessonTitleOverride}
+          onActivityStateChange={onActivityStateChange}
           onProgress={onProgress}
           onCompleteActivity={onCompleteActivity}
           onOpenQuiz={onOpenQuiz}
@@ -158,33 +232,79 @@ export function LessonActivities({
     );
   }
 
-  return (
-    <ResourceState resource={resource}>
-      {(lesson) =>
-        lesson.activities?.length ? (
-          previewAll ? (
-            <LessonAllActivitiesPreview key={lesson.id} lesson={lesson} />
-          ) : (
-            <ActivityWorkspace
-              key={lesson.id}
-              lesson={lesson}
-              preview={false}
-              trialMode={trialMode}
-              onProgress={onProgress}
-              onCompleteActivity={onCompleteActivity}
-              onOpenQuiz={onOpenQuiz}
-              quizLinkBuilder={quizLinkBuilder}
-              renderQuizActivity={renderQuizActivity}
-              courseId={courseId}
-              nextLessonId={nextLessonId || lesson.nextLessonId}
-              onNextLesson={onNextLesson}
-            />
-          )
-        ) : (
-          fallback
-        )
-      }
-    </ResourceState>
+  // Contained main-area skeleton during uncached lesson switch (keeps header & sidebar mounted)
+  if (!activeData && loadedState.loading) {
+    return (
+      <div
+        className="activity-workspace space-y-4"
+        role="status"
+        aria-label={bilingualLabel('Đang tải nội dung bài học', 'Loading lesson content')}
+      >
+        <div className="bg-[#FFFDF9] rounded-2xl border border-[#E8E5DF] px-4 py-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="lesson-inline-skeleton-bar h-3.5 w-48" />
+            <div className="lesson-inline-skeleton-bar h-3.5 w-28" />
+          </div>
+          <div className="lesson-inline-skeleton-bar h-2 w-full rounded-full" />
+        </div>
+        <div className="bg-white rounded-2xl border border-[#E8E5DF] px-6 py-7 space-y-5">
+          <div className="space-y-2.5 pb-4 border-b border-[#E8E5DF]/70">
+            <div className="lesson-inline-skeleton-bar h-5 w-28" />
+            <div className="lesson-inline-skeleton-bar h-7 w-2/3" />
+            <div className="lesson-inline-skeleton-bar h-4 w-5/6" />
+          </div>
+          <div className="space-y-3">
+            <div className="lesson-inline-skeleton-bar h-4 w-full" />
+            <div className="lesson-inline-skeleton-bar h-4 w-11/12" />
+            <div className="lesson-inline-skeleton-bar h-24 w-full rounded-xl" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!activeData && loadedState.error) {
+    return (
+      <ResourceState
+        resource={{
+          data: null,
+          loading: false,
+          error: loadedState.error,
+          reload: () => setReloadNonce((v) => v + 1),
+        }}
+      >
+        {() => null}
+      </ResourceState>
+    );
+  }
+
+  const lesson = activeData;
+  if (!lesson) return null;
+
+  return lesson.activities?.length ? (
+    previewAll ? (
+      <LessonAllActivitiesPreview key={lesson.id} lesson={lesson} />
+    ) : (
+      <ActivityWorkspace
+        key={lesson.id}
+        lesson={lesson}
+        preview={false}
+        trialMode={trialMode}
+        hideActivityTabs={hideActivityTabs}
+        lessonTitleOverride={lessonTitleOverride}
+        onActivityStateChange={onActivityStateChange}
+        onProgress={onProgress}
+        onCompleteActivity={onCompleteActivity}
+        onOpenQuiz={onOpenQuiz}
+        quizLinkBuilder={quizLinkBuilder}
+        renderQuizActivity={renderQuizActivity}
+        courseId={courseId}
+        nextLessonId={nextLessonId || lesson.nextLessonId}
+        onNextLesson={onNextLesson}
+      />
+    )
+  ) : (
+    fallback
   );
 }
 
@@ -209,23 +329,33 @@ function LessonAllActivitiesPreview({ lesson }) {
 function PreviewActivityCard({ activity, index, lesson }) {
   const [answer, setAnswer] = useState({});
   const hasImage = activityHasImage(activity);
+  const typePair = getActivityTypePair(activity.activityType);
+  const titlePair = getLocalizedPair(activity, 'title', {
+    vi: `Hoạt động ${index + 1}`,
+    en: `Activity ${index + 1}`,
+  });
+  const instructionPair = getLocalizedPair(activity, 'instruction');
+
   return (
-    <article className={`activity-card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-6 activity-${activity.activityType.toLowerCase()} ${hasImage ? 'activity-has-image' : 'activity-no-image'}`}>
-      <div className="border-b border-[#E8E5DF]/40 pb-5 space-y-2">
+    <article className={`activity-card bg-white rounded-2xl border border-[#E5E7EB] p-6 sm:p-8 space-y-6 activity-${activity.activityType.toLowerCase()} ${hasImage ? 'activity-has-image' : 'activity-no-image'}`}>
+      <div className="border-b border-[#E5E7EB] pb-4 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-3 py-1 rounded-full bg-[#FFF2D6] text-[#EA580C] font-black text-xs uppercase tracking-wider border border-[#FFCD00]/50">
-            <BilingualText vi={`Hoạt động ${index + 1} · ${activity.activityType.replaceAll('_', ' ')}`} en={`Activity ${index + 1} · ${activity.activityType.replaceAll('_', ' ')}`} />
+          <span className="px-2.5 py-0.5 rounded-md bg-[#FFF7ED] text-[#C2410C] font-semibold text-xs border border-[#FED7AA]">
+            <BilingualText
+              vi={`Hoạt động ${index + 1} · ${typePair.vi}`}
+              en={`Activity ${index + 1} · ${typePair.en}`}
+            />
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[11px] font-bold">
+          <span className="px-2.5 py-0.5 rounded-md bg-[#F1F5F9] text-[#475569] text-[11px] font-semibold">
             <BilingualText>{activity.status}</BilingualText>
           </span>
         </div>
-        <h2 className="text-xl sm:text-2xl font-black text-[#253044] tracking-tight">
-          <BilingualText vi={activity.titleVi || activity.title} en={activity.title} />
+        <h2 className="text-xl sm:text-2xl font-bold text-[#1E293B] tracking-tight m-0">
+          <BilingualText vi={titlePair.vi} en={titlePair.en} />
         </h2>
-        {(activity.instructionVi || activity.instruction) && (
-          <p className="lead text-sm sm:text-base text-[#64748B] leading-relaxed">
-            <BilingualText vi={activity.instructionVi || activity.instruction} en={activity.instruction} />
+        {(instructionPair.vi || instructionPair.en) && (
+          <p className="lead text-sm sm:text-base text-[#64748B] leading-relaxed m-0">
+            <BilingualText vi={instructionPair.vi} en={instructionPair.en} />
           </p>
         )}
       </div>
@@ -246,6 +376,9 @@ function ActivityWorkspace({
   lesson,
   preview,
   trialMode = false,
+  hideActivityTabs = false,
+  lessonTitleOverride = null,
+  onActivityStateChange,
   onProgress,
   onCompleteActivity,
   onOpenQuiz,
@@ -257,8 +390,9 @@ function ActivityWorkspace({
 }) {
   const [params, setParams] = useSearchParams();
   useTextLanguage();
+  const bLabel = useBilingualLabel();
   const workspaceRef = useRef(null);
-  const activities = lessonActivities(lesson);
+  const activities = useMemo(() => lessonActivities(lesson), [lesson]);
   const requested = activities.findIndex(
     (activity) => String(activity.id) === params.get('activity')
   );
@@ -275,11 +409,15 @@ function ActivityWorkspace({
 
   const [index, setIndex] = useState(defaultIndex);
   const lastRequestedRef = useRef(requested);
+  const autoAdvanceTimerRef = useRef(null);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [feedbackKey, setFeedbackKey] = useState('');
   const [progress, setProgress] = useState(lesson.progress);
   const [answer, setAnswer] = useState({});
+
+  useEffect(() => () => window.clearTimeout(autoAdvanceTimerRef.current), []);
 
   useEffect(() => {
     if (requested !== lastRequestedRef.current) {
@@ -291,10 +429,10 @@ function ActivityWorkspace({
   }, [requested]);
 
   useEffect(() => {
-    if (trialMode && lesson.progress) {
+    if (lesson.progress) {
       setProgress(lesson.progress);
     }
-  }, [trialMode, lesson.progress]);
+  }, [lesson.progress]);
 
   const activity = activities[index] || activities[0];
   const exercise = practiceTypes.includes(activity?.activityType);
@@ -308,18 +446,49 @@ function ActivityWorkspace({
     return () => document.body.classList.remove('ai-quiz-active');
   }, [activity?.id, activity?.activityType]);
 
-  const change = (next) => {
+  const change = useCallback((next) => {
+    if (next < 0 || next >= activities.length) return;
+    window.clearTimeout(autoAdvanceTimerRef.current);
     setIndex(next);
     setAnswer({});
     setError('');
-    setFeedback('');
+    setFeedbackKey('');
     if (!preview && activities[next]) {
-      setParams({ activity: String(activities[next].id) }, { replace: true });
+      setParams((prev) => {
+        const nextParams = new URLSearchParams(prev);
+        nextParams.set('activity', String(activities[next].id));
+        return nextParams;
+      }, { replace: true });
     }
     if (workspaceRef.current) {
-      workspaceRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const rect = workspaceRef.current.getBoundingClientRect();
+      if (rect.top < 64) {
+        const prefersReduced =
+          typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        workspaceRef.current.scrollIntoView({
+          behavior: prefersReduced ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
     }
-  };
+  }, [activities, preview, setParams]);
+
+  // Expose authoritative activity state & selection callback to parent/sidebar
+  useEffect(() => {
+    if (!onActivityStateChange) return;
+    onActivityStateChange({
+      lessonId: lesson.id,
+      activities,
+      activeIndex: index,
+      activeActivityId: activity?.id ?? null,
+      progress,
+      loading: false,
+      selectActivity: change,
+    });
+  }, [onActivityStateChange, lesson.id, activities, index, activity?.id, progress, change]);
+
+  const isLastActivity = index + 1 === activities.length;
 
   async function complete() {
     if (trialMode && activity?.activityType === 'QUIZ' && onOpenQuiz) {
@@ -328,7 +497,7 @@ function ActivityWorkspace({
     }
     setBusy(true);
     setError('');
-    setFeedback('');
+    setFeedbackKey('');
     try {
       const result = onCompleteActivity
         ? await onCompleteActivity(activity, exercise ? answer : undefined)
@@ -337,25 +506,25 @@ function ActivityWorkspace({
             exercise ? answer : undefined
           );
       setProgress(result);
+      if (!preview && !trialMode) {
+        updateCachedLessonProgress(courseId, lesson.id, result);
+      }
       onProgress?.(result);
 
       if (!result.activityCompleted) {
-        setFeedback('Chưa chính xác. Hãy kiểm tra lại câu trả lời và thử lại nhé!');
+        setFeedbackKey('incorrect');
         return;
       }
 
-      setFeedback(
-        isLastActivity
-          ? 'Hoàn thành xuất sắc! Bạn đã hoàn thành toàn bộ hoạt động của bài học.'
-          : 'Hoàn thành xuất sắc! Đã ghi nhận tiến độ hoạt động.'
-      );
+      setFeedbackKey(isLastActivity ? 'completed_lesson' : 'completed_activity');
 
+      window.clearTimeout(autoAdvanceTimerRef.current);
       if (index + 1 < activities.length) {
-        setTimeout(() => {
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
           change(index + 1);
         }, 400);
       } else if (onNextLesson && (nextLessonId || lesson.nextLessonId)) {
-        setTimeout(() => {
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
           onNextLesson();
         }, 650);
       }
@@ -370,148 +539,229 @@ function ActivityWorkspace({
     (item) => String(item.activityId) === String(activity?.id) && item.status === 'COMPLETED'
   );
 
-  const isLastActivity = index + 1 === activities.length;
+  const completedActivitiesCount = useMemo(() => {
+    if (typeof progress?.completedActivities === 'number') {
+      return progress.completedActivities;
+    }
+    if (!Array.isArray(progress?.activities)) return 0;
+    const activityIdSet = new Set(activities.map((a) => String(a.id)));
+    return progress.activities.filter(
+      (item) => item.status === 'COMPLETED' && activityIdSet.has(String(item.activityId))
+    ).length;
+  }, [progress, activities]);
+
+  const totalActivitiesCount = progress?.totalActivities ?? activities.length;
+  const lessonProgressPercent =
+    typeof progress?.progressPercent === 'number'
+      ? progress.progressPercent
+      : totalActivitiesCount > 0
+      ? Math.round((completedActivitiesCount / totalActivitiesCount) * 100)
+      : 0;
+
+  const lessonTitlePair = lessonTitleOverride || getLocalizedPair(lesson, 'title', {
+    vi: `Bài ${lesson.lessonOrder || ''}`.trim(),
+    en: `Lesson ${lesson.lessonOrder || ''}`.trim(),
+  });
+  const activityTitlePair = getLocalizedPair(activity, 'title', {
+    vi: `Hoạt động ${index + 1}`,
+    en: `Activity ${index + 1}`,
+  });
+  const activityInstructionPair = getLocalizedPair(activity, 'instruction');
+  const activityTypePair = getActivityTypePair(activity?.activityType);
+  const lessonDescriptionPair = getLocalizedPair(lesson, 'description');
+  const lessonObjectivePair = getLocalizedPair(lesson, 'objective');
+  const isUnfinishedQuiz = activity?.activityType === 'QUIZ' && !completed && !preview;
 
   return (
-    <div ref={workspaceRef} className="activity-workspace space-y-6">
+    <div ref={workspaceRef} className="activity-workspace space-y-4">
       {preview && (
         <Notice>
-          <BilingualText>
-            {"Chế độ xem trước: Các thao tác ở đây không ghi nhận điểm hoặc tiến độ học viên."}
-          </BilingualText>
+          <BilingualText
+            vi="Chế độ xem trước: Các thao tác ở đây không ghi nhận điểm hoặc tiến độ học viên."
+            en="Preview mode: Actions here do not record learner scores or progress."
+          />
         </Notice>
       )}
 
-      {/* Thông tin giới thiệu & Mục tiêu bài học (nếu có) */}
-      {(lesson.objectiveVi || lesson.objectiveEn || lesson.descriptionVi || lesson.description || lesson.introduction?.textVi || lesson.content) && (
-        <details className="lesson-overview-banner group rounded-2xl border border-[#E8E5DF] bg-gradient-to-r from-[#FFFDF9] to-[#FFF7E8] p-4 text-xs shadow-2xs open:shadow-xs transition-all">
-          <summary className="flex items-center justify-between cursor-pointer list-none font-bold text-[#253044] select-none">
-            <span className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-[#FFF2D6] text-[#EA580C] flex items-center justify-center">
-                <BookOpen size={13} />
-              </span>
-              <span>
-                <BilingualText>{"Mục tiêu & Giới thiệu bài học"}</BilingualText>
-              </span>
+      {/* Warm Breadcrumb + Progress Summary */}
+      <div className="bg-[#FFFDF9] rounded-2xl border border-[#E8E5DF] px-4 py-3.5 shadow-2xs space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <nav
+            aria-label={bLabel('Vị trí học tập hiện tại', 'Current learning breadcrumb')}
+            className="flex items-center flex-wrap gap-1.5 text-[#64748B] min-w-0"
+          >
+            <span className="font-semibold text-[#253044] break-words">
+              <BilingualText vi={lessonTitlePair.vi} en={lessonTitlePair.en} />
             </span>
-            <span className="text-[11px] font-semibold text-[#EA580C] group-open:rotate-180 transition-transform">
-              ▼
+            <span aria-hidden="true" className="text-[#CBD5E1]">/</span>
+            <span className="font-semibold text-[#EA580C] shrink-0">
+              <BilingualText
+                vi={`Hoạt động ${index + 1} / ${activities.length}`}
+                en={`Activity ${index + 1} of ${activities.length}`}
+              />
             </span>
-          </summary>
+          </nav>
 
-          <div className="pt-3.5 mt-2 border-t border-[#E8E5DF]/40 space-y-2 text-stone-700 leading-relaxed">
-            {(lesson.objectiveVi || lesson.objectiveEn) && (
-              <div className="flex items-start gap-2">
-                <span className="font-bold text-[#EA580C] shrink-0"><BilingualText>{"Mục tiêu:"}</BilingualText></span>
-                <span className="font-medium text-[#253044]">
-                  <BilingualText vi={lesson.objectiveVi} en={lesson.objectiveEn} />
-                </span>
-              </div>
-            )}
-
-            {(lesson.descriptionVi || lesson.description) && (
-              <p className="m-0 text-[#64748B]">
-                <BilingualText vi={lesson.descriptionVi || lesson.description} en={lesson.description} />
-              </p>
-            )}
-
-            {lesson.introduction && (
-              <div className="p-3 rounded-xl bg-white/80 border border-[#E8E5DF]/40 text-stone-800 space-y-1">
-                <BilingualText vi={lesson.introduction.textVi} en={lesson.introduction.textEn} />
-              </div>
-            )}
-
-            {lesson.content && (
-              <p className="m-0 text-stone-700 whitespace-pre-line bg-white/60 p-3 rounded-xl border border-[#E8E5DF]/30">
-                {lesson.content}
-              </p>
-            )}
+          <div className="flex items-center gap-2 text-xs text-[#475569] shrink-0">
+            <span>
+              <BilingualText
+                vi={`${completedActivitiesCount}/${totalActivitiesCount} hoạt động đã hoàn thành`}
+                en={`${completedActivitiesCount} of ${totalActivitiesCount} activities completed`}
+              />
+            </span>
+            <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-[#FFF2D6] text-[#EA580C] font-bold text-[11px] tabular-nums">
+              {lessonProgressPercent}%
+            </span>
           </div>
-        </details>
-      )}
-
-      {/* Thanh tiến độ hoạt động trong bài */}
-      <div className="bg-white rounded-2xl border border-[#E8E5DF] p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between text-xs font-bold text-[#64748B]">
-          <span className="flex items-center gap-1.5 text-[#253044]">
-            <span><BilingualText vi={`Hoạt động ${index + 1} / ${activities.length}`} en={`Activity ${index + 1} / ${activities.length}`} /></span>
-          </span>
-          <span className="text-[#FF7A00] font-extrabold">{progress?.progressPercent ?? 0}%</span>
         </div>
 
-        <div className="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-[#EFECE6] overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#FF7A00] transition-all duration-300"
-            style={{ width: `${progress?.progressPercent ?? 0}%` }}
+            className="lesson-progress-fill h-full rounded-full bg-gradient-to-r from-[#FF7A00] to-[#FFA000]"
+            style={{ width: `${lessonProgressPercent}%` }}
           />
         </div>
 
-        {/* Thanh chuyển bước hoạt động (Segmented steps) */}
-        <nav
-          className="flex flex-wrap items-center gap-2 pt-1"
-          aria-label={bilingualLabel("Các hoạt động trong bài học", "Lesson activities")}
-        >
-          {activities.map((item, i) => {
-            const Icon = getActivityTypeIcon(item.activityType);
-            const isCurrent = i === index;
-            const isDone = progress?.activities?.some(
-              (p) => String(p.activityId) === String(item.id) && p.status === 'COMPLETED'
-            );
+        {/* Horizontal activity tabs — preserved ONLY for Trial & Management Preview */}
+        {!hideActivityTabs && (
+          <nav
+            className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E8E5DF]/70"
+            aria-label={bLabel('Các hoạt động trong bài học', 'Lesson activities')}
+          >
+            {activities.map((item, i) => {
+              const Icon = getActivityTypeIcon(item.activityType);
+              const isCurrent = i === index;
+              const isDone = progress?.activities?.some(
+                (p) => String(p.activityId) === String(item.id) && p.status === 'COMPLETED'
+              );
+              const itemTitlePair = getLocalizedPair(item, 'title', {
+                vi: `Hoạt động ${i + 1}`,
+                en: `Activity ${i + 1}`,
+              });
 
-            return (
-              <button
-                type="button"
-                key={item.id}
-                onClick={() => change(i)}
-                aria-current={isCurrent ? 'step' : undefined}
-                className={`lesson-activity-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-all cursor-pointer border ${
-                  isCurrent
-                    ? '!bg-[#FF7A00] !text-white !border-[#FF7A00] shadow-sm'
-                    : isDone
-                    ? 'secondary !bg-emerald-50 !text-emerald-800 hover:!bg-emerald-100 !border-emerald-200'
-                    : 'secondary !bg-[#FFF7E8] hover:!bg-[#FFF2D6] !text-[#334155] !border-[#E8E5DF]'
-                }`}
-              >
-                {isDone ? (
-                  <CheckCircle2 size={14} className={isCurrent ? 'text-white shrink-0' : 'text-emerald-700 shrink-0'} />
-                ) : (
-                  <Icon size={14} className="shrink-0" />
-                )}
-                <span>{i + 1}. <BilingualText vi={item.titleVi || item.title} en={item.title} /></span>
-              </button>
-            );
-          })}
-        </nav>
+              return (
+                <button
+                  type="button"
+                  key={item.id}
+                  onClick={() => change(i)}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className={`lesson-activity-tab inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer border ${
+                    isCurrent
+                      ? '!bg-[#FF7A00] !text-white !border-[#FF7A00] shadow-xs'
+                      : isDone
+                      ? 'secondary !bg-emerald-50 !text-emerald-800 hover:!bg-emerald-100 !border-emerald-200'
+                      : 'secondary !bg-[#FFF7E8] hover:!bg-[#FFF2D6] !text-[#253044] !border-[#E8E5DF]'
+                  }`}
+                >
+                  {isDone ? (
+                    <CheckCircle2 size={14} className={isCurrent ? 'text-white shrink-0' : 'text-emerald-700 shrink-0'} />
+                  ) : (
+                    <Icon size={14} className="shrink-0" />
+                  )}
+                  <span>{i + 1}. <BilingualText vi={itemTitlePair.vi} en={itemTitlePair.en} /></span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </div>
 
-      {/* Khung nội dung chính của hoạt động */}
-      <article key={activity.id} className={`activity-card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-6 activity-${activity.activityType.toLowerCase()} ${hasImage ? 'activity-has-image' : 'activity-no-image'} transition-all duration-300 ease-out animate-fade-in`}>
-        {/* Header hoạt động */}
-        <div className="border-b border-[#E8E5DF]/40 pb-5 space-y-2">
+      {/* Warm Collapsible Lesson Objectives & Overview (smooth grid-row accordion) */}
+      {(lessonObjectivePair.vi || lessonObjectivePair.en || lessonDescriptionPair.vi || lessonDescriptionPair.en || lesson.introduction?.textVi || lesson.introduction?.textEn || lesson.content) && (
+        <div className="lesson-overview-banner rounded-2xl border border-[#E8E5DF] bg-gradient-to-r from-[#FFFDF9] to-[#FFF7E8] px-4 py-3 text-xs shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setOverviewOpen((prev) => !prev)}
+            aria-expanded={overviewOpen}
+            aria-controls={`lesson-overview-panel-${lesson.id}`}
+            className="secondary lesson-overview-toggle flex items-center justify-between cursor-pointer font-semibold select-none"
+          >
+            <span className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-lg bg-[#FFF2D6] text-[#EA580C] flex items-center justify-center shrink-0">
+                <BookOpen size={13} aria-hidden="true" />
+              </span>
+              <BilingualText vi="Mục tiêu & Giới thiệu bài học" en="Lesson objectives & overview" />
+            </span>
+            <ChevronDown
+              size={15}
+              className={`lesson-chevron text-[#EA580C] shrink-0 ${overviewOpen ? 'is-rotated' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+
+          <div
+            id={`lesson-overview-panel-${lesson.id}`}
+            className={`lesson-accordion ${overviewOpen ? 'is-expanded' : ''}`}
+            aria-hidden={!overviewOpen}
+          >
+            <div className="lesson-accordion-inner">
+              <div className="pt-3 mt-2.5 border-t border-[#E8E5DF]/70 space-y-2 text-[#475569] leading-relaxed">
+                {(lessonObjectivePair.vi || lessonObjectivePair.en) && (
+                  <div className="flex items-start gap-2">
+                    <span className="font-semibold text-[#EA580C] shrink-0">
+                      <BilingualText vi="Mục tiêu:" en="Objective:" />
+                    </span>
+                    <span className="text-[#253044]">
+                      <BilingualText vi={lessonObjectivePair.vi} en={lessonObjectivePair.en} />
+                    </span>
+                  </div>
+                )}
+
+                {(lessonDescriptionPair.vi || lessonDescriptionPair.en) && (
+                  <p className="m-0 text-[#64748B]">
+                    <BilingualText vi={lessonDescriptionPair.vi} en={lessonDescriptionPair.en} />
+                  </p>
+                )}
+
+                {lesson.introduction && (lesson.introduction.textVi || lesson.introduction.textEn) && (
+                  <div className="p-3 rounded-xl bg-white/85 border border-[#E8E5DF]/70 text-[#253044]">
+                    <BilingualText vi={lesson.introduction.textVi} en={lesson.introduction.textEn} />
+                  </div>
+                )}
+
+                {lesson.content && (
+                  <p className="m-0 text-[#253044] whitespace-pre-line bg-white/75 p-3 rounded-xl border border-[#E8E5DF]/60">
+                    {lesson.content}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Learning Content Area */}
+      <article
+        key={activity.id}
+        className={`activity-card lesson-activity-stage bg-white rounded-2xl border border-[#E8E5DF] px-5 py-6 sm:px-8 sm:py-7 shadow-xs space-y-6 activity-${activity.activityType.toLowerCase()} ${hasImage ? 'activity-has-image' : 'activity-no-image'}`}
+      >
+        {/* Activity Header */}
+        <header className="border-b border-[#E8E5DF]/80 pb-4 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-[#FFF2D6] text-[#EA580C] font-black text-xs uppercase tracking-wider border border-[#FFCD00]/50">
-              <BilingualText vi={`Hoạt động ${index + 1} · ${activity.activityType.replaceAll('_', ' ')}`} en={`Activity ${index + 1} · ${activity.activityType.replaceAll('_', ' ')}`} />
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#FFF2D6] text-[#EA580C] font-semibold text-xs border border-[#FED7AA]">
+              <BilingualText vi={activityTypePair.vi} en={activityTypePair.en} />
             </span>
             {completed && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-                <CheckCircle2 size={12} />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                <CheckCircle2 size={12} aria-hidden="true" />
                 <BilingualText vi="Đã hoàn thành" en="Completed" />
               </span>
             )}
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-black text-[#253044] tracking-tight">
-            <BilingualText vi={activity.titleVi || activity.title} en={activity.title} />
+          <h2 className="text-xl sm:text-2xl font-bold text-[#253044] tracking-tight leading-snug m-0">
+            <BilingualText vi={activityTitlePair.vi} en={activityTitlePair.en} />
           </h2>
 
-          {(activity.instructionVi || activity.instruction) && (
-            <p className="lead text-sm sm:text-base text-[#64748B] leading-relaxed">
-              <BilingualText vi={activity.instructionVi || activity.instruction} en={activity.instruction} />
+          {(activityInstructionPair.vi || activityInstructionPair.en) && (
+            <p className="lead text-sm sm:text-[15px] text-[#64748B] leading-relaxed m-0">
+              <BilingualText vi={activityInstructionPair.vi} en={activityInstructionPair.en} />
             </p>
           )}
-        </div>
+        </header>
 
-        {/* Thân hoạt động */}
+        {/* Activity Body */}
         <ActivityBody
           key={activity.id}
           activity={activity}
@@ -526,10 +776,25 @@ function ActivityWorkspace({
           renderQuizActivity={renderQuizActivity}
         />
 
-        {/* Thông báo phản hồi */}
-        {feedback && (
-          <Notice kind={feedback.includes('Hoàn thành') || feedback.startsWith('Đã') ? 'success' : 'info'}>
-            <BilingualText>{feedback}</BilingualText>
+        {/* Reactive Bilingual Feedback & Errors */}
+        {feedbackKey && (
+          <Notice kind={feedbackKey === 'incorrect' ? 'info' : 'success'}>
+            {feedbackKey === 'incorrect' ? (
+              <BilingualText
+                vi="Chưa chính xác. Hãy kiểm tra lại câu trả lời và thử lại nhé!"
+                en="Not quite right. Please review your answer and try again."
+              />
+            ) : feedbackKey === 'completed_lesson' ? (
+              <BilingualText
+                vi="Hoàn thành xuất sắc! Bạn đã hoàn thành toàn bộ hoạt động của bài học."
+                en="Great job! You have completed all activities in this lesson."
+              />
+            ) : (
+              <BilingualText
+                vi="Hoàn thành xuất sắc! Đã ghi nhận tiến độ hoạt động."
+                en="Great job! Your activity progress has been saved."
+              />
+            )}
           </Notice>
         )}
         {error && (
@@ -539,25 +804,27 @@ function ActivityWorkspace({
         )}
       </article>
 
-      {/* Điều hướng hoạt động ở đáy thẻ */}
-      <div className="lesson-navigation flex items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-[#E8E5DF] shadow-xs">
+      {/* Consistent Warm Bottom Action Bar */}
+      <div className="lesson-navigation flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-[#FFFDF9] border border-[#E8E5DF] shadow-2xs">
         <button
           type="button"
-          className="button secondary inline-flex items-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-[#253044] bg-[#FFF7E8] hover:bg-[#FFF2D6] border border-[#E8E5DF] disabled:opacity-40 transition-all cursor-pointer"
+          className="button secondary lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-4 rounded-xl text-xs sm:text-sm font-semibold !text-[#253044] !bg-white hover:!bg-[#FFF7E8] !border !border-[#E8E5DF] hover:!border-[#FED7AA] disabled:opacity-45 cursor-pointer"
           disabled={index === 0 || busy}
           onClick={() => change(index - 1)}
         >
-          <ArrowLeft size={14} />
-          <BilingualText>{"Trước"}</BilingualText>
+          <ArrowLeft size={14} aria-hidden="true" />
+          <BilingualText vi="Trước" en="Previous" />
         </button>
 
-        <span className="text-xs text-[#64748B] font-medium hidden sm:inline-block">
+        <span className="text-xs text-[#64748B] font-medium hidden md:inline-block">
           <BilingualText
             vi={
               preview
                 ? 'Chế độ xem trước bài học'
                 : trialMode
                 ? 'Tiến độ học thử được lưu tạm trên trình duyệt này'
+                : isUnfinishedQuiz
+                ? 'Hoàn thành bài kiểm tra ở trên để mở khóa bước tiếp theo'
                 : 'Tiến độ được tự động lưu khi hoàn thành'
             }
             en={
@@ -565,6 +832,8 @@ function ActivityWorkspace({
                 ? 'Lesson preview mode'
                 : trialMode
                 ? 'Trial progress is saved locally in this browser'
+                : isUnfinishedQuiz
+                ? 'Complete the quiz above to unlock the next step'
                 : 'Progress is saved automatically upon completion'
             }
           />
@@ -573,22 +842,22 @@ function ActivityWorkspace({
         {preview ? (
           <button
             type="button"
-            className="button inline-flex items-center gap-2 py-2.5 px-5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7A00] hover:bg-[#EA580C] transition-all cursor-pointer"
+            className="button lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#FF7A00] hover:bg-[#EA580C] shadow-xs cursor-pointer"
             disabled={index + 1 >= activities.length}
             onClick={() => change(index + 1)}
           >
-            <BilingualText>{"Tiếp tục"}</BilingualText>
-            <ArrowRight size={14} />
+            <BilingualText vi="Tiếp tục" en="Next" />
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
         ) : external ? (
           <button
             type="button"
-            className="button secondary inline-flex items-center gap-2 py-2.5 px-5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#24382B] hover:bg-[#1a291f] transition-all cursor-pointer"
+            className="button lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#FF7A00] hover:bg-[#EA580C] disabled:opacity-45 shadow-xs cursor-pointer"
             disabled={index + 1 >= activities.length}
             onClick={() => change(index + 1)}
           >
-            <BilingualText>{"Hoạt động tiếp theo"}</BilingualText>
-            <ArrowRight size={14} />
+            <BilingualText vi="Hoạt động tiếp theo" en="Next activity" />
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
         ) : completed ? (
           isLastActivity ? (
@@ -596,67 +865,80 @@ function ActivityWorkspace({
               <button
                 type="button"
                 onClick={onNextLesson}
-                className="button inline-flex items-center gap-2 py-2.5 px-6 rounded-xl text-xs sm:text-sm font-black text-white bg-[#24382B] hover:bg-[#1a291f] shadow-md hover:shadow-lg transition-all cursor-pointer"
+                className="button lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#FF7A00] hover:bg-[#EA580C] shadow-xs cursor-pointer"
               >
-                <BilingualText>{"Bài tiếp theo"}</BilingualText>
-                <ArrowRight size={14} />
+                <BilingualText vi="Bài tiếp theo" en="Next lesson" />
+                <ArrowRight size={14} aria-hidden="true" />
               </button>
             ) : (
               <button
                 type="button"
                 disabled
-                className="button inline-flex items-center gap-2 py-2.5 px-6 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 opacity-90 shadow-xs cursor-default"
+                className="button lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 opacity-90 cursor-default"
               >
-                <Check size={14} strokeWidth={3} />
-                <BilingualText>{"Đã hoàn thành bài học"}</BilingualText>
+                <Check size={14} strokeWidth={3} aria-hidden="true" />
+                <BilingualText vi="Đã hoàn thành bài học" en="Lesson completed" />
               </button>
             )
           ) : (
             <button
               type="button"
               onClick={() => change(index + 1)}
-              className="button inline-flex items-center gap-2 py-2.5 px-6 rounded-xl text-xs sm:text-sm font-black text-white bg-[#FF7A00] hover:bg-[#EA580C] shadow-md hover:shadow-lg transition-all cursor-pointer"
+              className="button lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#FF7A00] hover:bg-[#EA580C] shadow-xs cursor-pointer"
             >
-              <BilingualText>{"Hoạt động tiếp theo"}</BilingualText>
-              <ArrowRight size={14} />
+              <BilingualText vi="Hoạt động tiếp theo" en="Next activity" />
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
+          )
+        ) : isUnfinishedQuiz ? (
+          trialMode && onOpenQuiz ? (
+            <button
+              type="button"
+              onClick={complete}
+              className="button lesson-action-btn inline-flex items-center gap-2 !h-10 !min-h-0 px-5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#FF7A00] hover:bg-[#EA580C] shadow-xs cursor-pointer"
+            >
+              <Award size={14} aria-hidden="true" />
+              <BilingualText vi="Bắt đầu bài kiểm tra" en="Start quiz" />
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          ) : (
+            <span className="text-xs font-medium text-[#64748B] md:hidden">
+              <BilingualText
+                vi="Hoàn thành bài kiểm tra ở trên để tiếp tục"
+                en="Complete the quiz above to continue"
+              />
+            </span>
           )
         ) : (
           <button
             type="button"
             disabled={busy || (exercise && !answerPresent(answer))}
             onClick={complete}
-            className={`button inline-flex items-center gap-2 py-2.5 px-6 rounded-xl text-xs sm:text-sm font-black text-white shadow-md transition-all cursor-pointer ${
+            className={`button lesson-action-btn inline-flex items-center justify-center gap-2 !h-10 !min-h-0 min-w-[152px] px-5 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-xs cursor-pointer ${
               busy || (exercise && !answerPresent(answer))
                 ? 'opacity-50 cursor-not-allowed bg-stone-400'
-                : 'bg-[#FF7A00] hover:bg-[#EA580C] hover:shadow-lg'
+                : 'bg-[#FF7A00] hover:bg-[#EA580C]'
             }`}
           >
             {busy ? (
               <>
-                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <BilingualText>{"Đang lưu…"}</BilingualText>
-              </>
-            ) : trialMode && activity?.activityType === 'QUIZ' ? (
-              <>
-                <Award size={14} />
-                <BilingualText vi="Bắt đầu quiz ngay" en="Start quiz now" />
-                <ArrowRight size={14} />
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                <BilingualText vi="Đang lưu…" en="Saving…" />
               </>
             ) : exercise ? (
               <>
-                <CheckSquare size={14} />
-                <BilingualText>{"Kiểm tra đáp án"}</BilingualText>
+                <CheckSquare size={14} aria-hidden="true" />
+                <BilingualText vi="Kiểm tra đáp án" en="Check answer" />
               </>
             ) : isLastActivity ? (
               <>
-                <Check size={14} />
-                <BilingualText>{"Hoàn thành hoạt động"}</BilingualText>
+                <Check size={14} aria-hidden="true" />
+                <BilingualText vi="Hoàn thành hoạt động" en="Complete activity" />
               </>
             ) : (
               <>
-                <BilingualText>{"Hoàn thành hoạt động"}</BilingualText>
-                <ArrowRight size={14} />
+                <BilingualText vi="Hoàn thành hoạt động" en="Complete activity" />
+                <ArrowRight size={14} aria-hidden="true" />
               </>
             )}
           </button>
@@ -764,23 +1046,35 @@ function ActivityContent({
       ? `/content/quizzes/${activity.quizId}/preview`
       : `/quizzes/${activity.quizId}`;
     return (
-      <div className="quiz-gate text-center py-10 px-4 space-y-4 bg-gradient-to-br from-[#FFF7E8] to-white rounded-2xl border border-[#E8E5DF]">
-        <h2 className="text-xl sm:text-2xl font-black text-[#253044]">
-          <BilingualText>{"Nhìn xem bạn đã nói được gì!"}</BilingualText>
-        </h2>
-        <p className="lead text-sm sm:text-base text-[#64748B] max-w-md mx-auto">
-          <BilingualText>{"Củng cố kiến thức bằng một bài kiểm tra ngắn để kiểm tra độ hiểu bài."}</BilingualText>
-        </p>
-        <div className="pt-2">
+      <div className="quiz-gate text-center py-8 px-5 space-y-4 bg-gradient-to-br from-[#FFFDF9] to-[#FFF7E8] rounded-2xl border border-[#E8E5DF]">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-[#FFF2D6] border border-[#FED7AA] text-[#EA580C] flex items-center justify-center">
+          <Award size={24} aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5">
+          <h3 className="text-lg sm:text-xl font-bold text-[#253044] m-0">
+            <BilingualText
+              vi="Kiểm tra kiến thức bài học"
+              en="Check your lesson understanding"
+            />
+          </h3>
+          <p className="lead text-sm text-[#64748B] max-w-md mx-auto m-0 leading-relaxed">
+            <BilingualText
+              vi="Hoàn thành bài kiểm tra ngắn để củng cố kiến thức và ghi nhận tiến độ bài học."
+              en="Complete this short quiz to reinforce what you learned and record your lesson progress."
+            />
+          </p>
+        </div>
+        <div className="pt-1">
           {activity.quizId ? (
             <Link
-              className="button inline-flex items-center gap-2 py-3 px-6 rounded-2xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-sm shadow-md"
+              className="button lesson-action-btn inline-flex items-center gap-2 py-2.5 px-6 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-semibold text-sm shadow-xs no-underline"
               to={quizTo}
             >
-              <BilingualText>{"Bắt đầu quiz ngay →"}</BilingualText>
+              <BilingualText vi="Bắt đầu bài kiểm tra" en="Start quiz" />
+              <ArrowRight size={15} aria-hidden="true" />
             </Link>
           ) : (
-            <EmptyState title={bilingualLabel("Quiz chưa được liên kết", "Quiz not linked")} />
+            <EmptyState title={bilingualLabel('Bài kiểm tra chưa được liên kết', 'Quiz not linked')} />
           )}
         </div>
       </div>

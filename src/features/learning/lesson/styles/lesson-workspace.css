@@ -1,0 +1,489 @@
+/* Scoped styles and motion system for the Enrolled Lesson Learning Workspace.
+ * Preserves HolaVietnamese warm visual identity while delivering soft inset
+ * sidebar navigation, smooth accordion/drawer/sidebar transitions, and
+ * flicker-free SPA lesson switching.
+ */
+
+.lesson-learning-screen,
+.lesson-roadmap-card,
+.activity-workspace {
+  --lesson-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lesson-motion-fast: 150ms;
+  --lesson-motion-normal: 220ms;
+  --lesson-motion-accordion: 300ms;
+  --lesson-motion-sidebar: 320ms;
+  --lesson-motion-progress: 500ms;
+}
+
+/* ==================== ACTIVITY CONTENT ENTRANCE ==================== */
+@keyframes lesson-content-enter {
+  from {
+    opacity: 0.45;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.activity-workspace .lesson-activity-stage {
+  animation: lesson-content-enter var(--lesson-motion-normal) var(--lesson-motion-ease) both;
+}
+
+/* ==================== COMPLETION CHECK MICRO-ENTRANCE ==================== */
+@keyframes lesson-check-in {
+  from {
+    opacity: 0.35;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.lesson-check-icon {
+  animation: lesson-check-in var(--lesson-motion-normal) var(--lesson-motion-ease) both;
+}
+
+/* ==================== SMOOTH PROGRESS BAR FILL ==================== */
+.lesson-progress-fill {
+  transition: width var(--lesson-motion-progress) var(--lesson-motion-ease);
+  will-change: width;
+}
+
+/* ==================== SMOOTH DESKTOP SIDEBAR COLLAPSE ==================== */
+.lesson-sidebar-shell {
+  width: 324px;
+  opacity: 1;
+  margin-right: 0;
+  overflow: visible;
+  transition:
+    width var(--lesson-motion-sidebar) var(--lesson-motion-ease),
+    opacity 220ms ease,
+    margin-right var(--lesson-motion-sidebar) var(--lesson-motion-ease);
+}
+
+.lesson-sidebar-shell.is-collapsed {
+  width: 0;
+  opacity: 0;
+  margin-right: -20px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    width var(--lesson-motion-sidebar) var(--lesson-motion-ease),
+    opacity 180ms ease,
+    margin-right var(--lesson-motion-sidebar) var(--lesson-motion-ease),
+    visibility 0s linear var(--lesson-motion-sidebar);
+}
+
+.lesson-sidebar-shell__inner {
+  width: 324px;
+}
+
+/* ==================== SIDEBAR SCROLLBAR ==================== */
+.lesson-roadmap-card .lesson-sidebar-scroll {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(203, 189, 170, 0.7) transparent;
+}
+
+.lesson-roadmap-card .lesson-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.lesson-roadmap-card .lesson-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lesson-roadmap-card .lesson-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(203, 189, 170, 0.65);
+  border-radius: 999px;
+}
+
+.lesson-roadmap-card .lesson-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(180, 162, 138, 0.85);
+}
+
+/* ==================== SMOOTH GRID-ROW ACCORDIONS ==================== */
+.lesson-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--lesson-motion-accordion) var(--lesson-motion-ease),
+    opacity 200ms ease,
+    visibility 0s linear var(--lesson-motion-accordion);
+}
+
+.lesson-accordion.is-expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--lesson-motion-accordion) var(--lesson-motion-ease),
+    opacity 220ms ease,
+    visibility 0s linear 0s;
+}
+
+.lesson-accordion-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lesson-chevron {
+  transition: transform 280ms var(--lesson-motion-ease);
+}
+
+.lesson-chevron.is-rotated {
+  transform: rotate(180deg);
+}
+
+/* ==================== SMOOTH MOBILE / TABLET DRAWER ==================== */
+.lesson-drawer-root {
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 280ms;
+}
+
+.lesson-drawer-root.is-open {
+  pointer-events: auto;
+  visibility: visible;
+  transition: visibility 0s linear 0s;
+}
+
+.lesson-drawer-backdrop {
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.lesson-drawer-root.is-open .lesson-drawer-backdrop {
+  opacity: 1;
+}
+
+.lesson-drawer-panel {
+  transform: translateX(-100%);
+  transition: transform 280ms var(--lesson-motion-ease);
+  will-change: transform;
+}
+
+.lesson-drawer-root.is-open .lesson-drawer-panel {
+  transform: translateX(0);
+}
+
+/* ==================== SOFT LESSON HEADERS & INSET ACTIVITY ROWS ==================== */
+.lesson-roadmap-card .lesson-sidebar-lesson-btn,
+.lesson-roadmap-card .lesson-sidebar-activity-row {
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  white-space: normal !important;
+  transform: none !important;
+}
+
+.lesson-roadmap-card .lesson-sidebar-lesson-btn {
+  display: grid !important;
+  grid-template-columns: 26px minmax(0, 1fr) 18px;
+  align-items: start !important;
+  column-gap: 10px;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  border: 1px solid #FFE0B5 !important;
+  background: #FFF7E8 !important;
+  color: #253044 !important;
+  box-shadow: none !important;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.lesson-roadmap-card .lesson-sidebar-lesson-btn:hover {
+  background: #FFF0D8 !important;
+  border-color: #FDBA74 !important;
+  color: #253044 !important;
+}
+
+/* Activity list container with soft inset padding & subtle vertical progress connector */
+.lesson-roadmap-card .lesson-sidebar-activity-list {
+  margin: 6px 0 2px;
+  padding: 2px 0 4px 4px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-item {
+  position: relative;
+  margin: 0;
+  padding: 0;
+}
+
+/* Subtle vertical connector between consecutive activity status icons */
+.lesson-roadmap-card .lesson-sidebar-activity-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 28px;
+  bottom: -10px;
+  width: 1.5px;
+  background: #E8E5DF;
+  pointer-events: none;
+  z-index: 0;
+  transition: background-color 220ms ease;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-item.is-completed:not(:last-child)::after {
+  background: #A7F3D0;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 20px 24px minmax(0, 1fr);
+  align-items: start !important;
+  column-gap: 8px;
+  padding: 8px 10px 8px 11px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #253044 !important;
+  box-shadow: none !important;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+/* Left rounded accent indicator for active row (no layout shift) */
+.lesson-roadmap-card .lesson-sidebar-activity-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 999px;
+  background: #FF7A00;
+  opacity: 0;
+  transition: opacity 180ms var(--lesson-motion-ease);
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row:hover {
+  background: #FFF8EB !important;
+  color: #253044 !important;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-completed:hover {
+  background: #FFF8EB !important;
+  color: #253044 !important;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-current,
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-current:hover {
+  background: #FFF0D8 !important;
+  border-color: #FFE0B5 !important;
+  color: #C2410C !important;
+  box-shadow: 0 1px 2px rgba(234, 88, 12, 0.06) !important;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-current::before {
+  opacity: 1;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row:hover .lesson-sidebar-activity-icon {
+  background: #FFF8EB;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-current .lesson-sidebar-activity-icon,
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-current:hover .lesson-sidebar-activity-icon {
+  background: #FFF0D8;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-num {
+  display: block;
+  width: 24px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #94A3B8;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  transition: color 160ms ease;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-current .lesson-sidebar-activity-num {
+  color: #EA580C;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-body {
+  display: block;
+  min-width: 0;
+  text-align: left;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-title {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #253044;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  transition: color 160ms ease;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-row.is-current .lesson-sidebar-activity-title {
+  color: #C2410C;
+  font-weight: 600;
+}
+
+.lesson-roadmap-card .lesson-sidebar-activity-meta {
+  display: block;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #64748B;
+  margin-top: 2px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Ensure BilingualText spans inside sidebar rows flow inline and stay left-aligned */
+.lesson-roadmap-card .bilingual-text,
+.lesson-roadmap-card .bilingual-text__current {
+  display: inline;
+  text-align: left;
+  white-space: normal;
+}
+
+.lesson-roadmap-card .lesson-sidebar-lesson-title {
+  display: block;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* ==================== INLINE SKELETON SHIMMER ==================== */
+@keyframes lesson-skeleton-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.lesson-inline-skeleton-bar {
+  border-radius: 6px;
+  background: #F1ECE3;
+  animation: lesson-skeleton-pulse 1.3s ease-in-out infinite;
+}
+
+/* ==================== LESSON OVERVIEW DISCLOSURE BUTTON ==================== */
+.lesson-overview-toggle {
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  color: #253044 !important;
+  text-align: left !important;
+  justify-content: space-between !important;
+}
+
+.lesson-overview-toggle:hover {
+  background: transparent !important;
+  color: #253044 !important;
+}
+
+/* ==================== ACTION BUTTON MICRO-INTERACTIONS ==================== */
+.lesson-navigation .lesson-action-btn,
+.quiz-gate .lesson-action-btn {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 180ms var(--lesson-motion-ease),
+    transform 120ms var(--lesson-motion-ease);
+}
+
+@media (hover: hover) {
+  .lesson-navigation .lesson-action-btn:hover:not(:disabled),
+  .quiz-gate .lesson-action-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(37, 48, 68, 0.08);
+  }
+}
+
+.lesson-navigation .lesson-action-btn:active:not(:disabled),
+.quiz-gate .lesson-action-btn:active:not(:disabled) {
+  transform: scale(0.98) !important;
+}
+
+.lesson-navigation .lesson-action-btn:disabled {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ==================== REDUCED MOTION ACCESSIBILITY ==================== */
+@media (prefers-reduced-motion: reduce) {
+  .activity-workspace .lesson-activity-stage,
+  .lesson-check-icon,
+  .lesson-inline-skeleton-bar {
+    animation: none !important;
+  }
+
+  .lesson-progress-fill,
+  .lesson-sidebar-shell,
+  .lesson-sidebar-shell.is-collapsed,
+  .lesson-accordion,
+  .lesson-accordion.is-expanded,
+  .lesson-chevron,
+  .lesson-drawer-root,
+  .lesson-drawer-backdrop,
+  .lesson-drawer-panel,
+  .lesson-roadmap-card .lesson-sidebar-lesson-btn,
+  .lesson-roadmap-card .lesson-sidebar-activity-row,
+  .lesson-roadmap-card .lesson-sidebar-activity-row::before,
+  .lesson-navigation .lesson-action-btn,
+  .quiz-gate .lesson-action-btn {
+    transition: none !important;
+  }
+
+  .lesson-navigation .lesson-action-btn:hover:not(:disabled),
+  .lesson-navigation .lesson-action-btn:active:not(:disabled),
+  .quiz-gate .lesson-action-btn:hover:not(:disabled),
+  .quiz-gate .lesson-action-btn:active:not(:disabled) {
+    transform: none !important;
+  }
+}
