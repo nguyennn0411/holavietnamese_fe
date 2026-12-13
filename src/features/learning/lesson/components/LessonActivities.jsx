@@ -913,8 +913,8 @@ function ActivityContent({
 
           {content.embedUrl && (
             <p className="text-sm">
-              <a className="text-link" href={content.embedUrl} target="_blank" rel="noopener noreferrer">
-                <BilingualText vi="Mở nội dung tương tác từ nguồn (cần kiểm tra)" en="Open source interactive content (review required)" />
+              <a className="text-link" href={content.videoUrl || content.embedUrl} target="_blank" rel="noopener noreferrer">
+                <BilingualText vi="Mở video trên YouTube" en="Watch on YouTube" />
               </a>
             </p>
           )}
