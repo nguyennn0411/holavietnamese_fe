@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { Search, X, MapPin, Target, RotateCcw, Play, MessageSquare } from 'lucide-react';
-import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
+import { motion } from 'motion/react';
+import { MapPin, Target, Play, MessageSquare } from 'lucide-react';
+import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
+import SearchFilterToolbar from '@/shared/components/common/SearchFilterToolbar';
 import { aiRoleplayService } from '@/features/ai/api/aiRoleplayService';
 import { useTranslation } from 'react-i18next';
 
@@ -70,78 +71,50 @@ export function ScenarioListPage() {
           </div>
         </section>
 
-        {/* Modern Filter Toolbar Card */}
-        <section className="bg-white/95 backdrop-blur-md rounded-3xl border border-[#E8E5DF]/80 p-5 sm:p-6 shadow-xs space-y-4">
-          {/* Search Bar */}
-          <div className="relative w-full">
-            <Search
-              size={17}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]"
+        {/* Standardized Search & Filter Toolbar */}
+        <SearchFilterToolbar
+          heading={
+            <BilingualText
+              vi="Bạn muốn luyện tập tình huống nào?"
+              en="Which situation would you like to practice?"
             />
-            <input
-              type="text"
-              aria-label={bLabel("Tìm kiếm kịch bản", "Search scenarios")}
-              placeholder={bLabel("Tìm kịch bản theo tên, địa danh hoặc bối cảnh (Ví dụ: phở, chợ, taxi)...", "Search scenarios by name, destination, or context (e.g., pho, market, taxi)...")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-10 py-3 bg-[#FFFCF7] border border-[#E8E5DF]/80 focus:border-[#FF7A00] focus:bg-white rounded-2xl text-xs sm:text-sm text-[#253044] placeholder-[#64748B]/60 transition-all outline-none"
-            />
-            {search && (
-              <button className="absolute right-3.5 top-1/2 -translate-y-1/2 hola-close-btn hola-close-btn--sm"
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label={bLabel("Xóa tìm kiếm", "Clear search")}
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-
-          {/* Level & Topic Filter Pills */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1 border-t border-[#E8E5DF]/40">
-            {/* Level Selector */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold text-[#64748B] shrink-0"><BilingualText vi="Trình độ:" en="Level:" /></span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {levels.map((lvl) => {
-                  const isSelected = selectedLevel === lvl.id;
-                  return (
-                    <button
-                      key={lvl.id}
-                      type="button"
-                      onClick={() => setSelectedLevel(lvl.id)}
-                      className={`scenario-filter-btn secondary ${isSelected ? 'is-active' : ''}`}
-                      aria-selected={isSelected}
-                    >
-                      {isVi ? (lvl.labelVi || lvl.label) : (lvl.labelEn || lvl.label)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Topic Selector */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold text-[#64748B] shrink-0"><BilingualText vi="Chủ đề:" en="Topic:" /></span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {topics.map((t) => {
-                  const isSelected = selectedTopic === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setSelectedTopic(t.id)}
-                      className={`scenario-filter-btn secondary ${isSelected ? 'is-active' : ''}`}
-                      aria-selected={isSelected}
-                    >
-                      {isVi ? (t.labelVi || t.label) : (t.labelEn || t.label)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
+          }
+          placeholder={bLabel(
+            'Tìm theo tên, địa danh hoặc bối cảnh...',
+            'Search by name, destination, or context...'
+          )}
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchAriaLabel={bLabel('Tìm kiếm kịch bản', 'Search scenarios')}
+          clearAriaLabel={bLabel('Xóa tìm kiếm', 'Clear search')}
+          fields={[
+            {
+              id: 'level',
+              label: <BilingualText vi="Trình độ" en="Level" />,
+              ariaLabel: bLabel('Lọc theo trình độ', 'Filter by level'),
+              value: selectedLevel,
+              onChange: setSelectedLevel,
+              options: levels.map((lvl) => ({
+                value: lvl.id,
+                label: isVi ? lvl.labelVi || lvl.label : lvl.labelEn || lvl.label,
+              })),
+            },
+            {
+              id: 'topic',
+              label: <BilingualText vi="Chủ đề" en="Topic" />,
+              ariaLabel: bLabel('Lọc theo chủ đề', 'Filter by topic'),
+              value: selectedTopic,
+              onChange: setSelectedTopic,
+              options: topics.map((t) => ({
+                value: t.id,
+                label: isVi ? t.labelVi || t.label : t.labelEn || t.label,
+              })),
+            },
+          ]}
+          showReset={Boolean(isFiltered)}
+          resetLabel={<BilingualText vi="Đặt lại bộ lọc" en="Reset filters" />}
+          onReset={handleResetFilters}
+        />
 
         {/* Results Header */}
         <div className="flex items-center justify-between text-sm px-1">
@@ -153,17 +126,6 @@ export function ScenarioListPage() {
               {scenarios.length} <BilingualText vi="tình huống" en="scenarios" />
             </span>
           </div>
-
-          {isFiltered && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="secondary text-xs font-bold text-[#FF7A00] hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
-            >
-              <RotateCcw size={12} />
-              <span><BilingualText vi="Đặt lại bộ lọc" en="Reset filters" /></span>
-            </button>
-          )}
         </div>
 
         {/* Scenarios Grid */}
