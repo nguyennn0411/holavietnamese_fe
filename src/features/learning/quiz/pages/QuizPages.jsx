@@ -12,7 +12,7 @@ import { ProgressBar } from '@/shared/components/common/ProgressBar';
 import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
 import { answerLabel, answerPresent } from '@/features/learning/shared/utils/answerUtils';
 import { Modal } from '@/shared/components/common/Modal';
-import { Award, Clock, RotateCcw, BookOpen, CheckCircle2, ArrowRight, ArrowLeft, Check, AlertCircle, Play } from 'lucide-react';
+import { Award, Clock, RotateCcw, BookOpen, CheckCircle2, ArrowRight, ArrowLeft, Check, AlertCircle, Play, Infinity } from 'lucide-react';
 import {
   ACTIVE_TEST_HEARTBEAT_MS,
   clearActiveTest,
@@ -164,10 +164,10 @@ export function QuizPage() {
 
                 <div className="p-4 rounded-2xl bg-white border border-[#E8E5DF]/80 shadow-2xs text-center space-y-1">
                   <span className="text-[11px] font-bold text-[#64748B] block uppercase tracking-wider">
-                    <BilingualText vi="Lần làm bài" en="Max attempts" />
+                    <BilingualText vi="Lượt làm bài" en="Attempts" />
                   </span>
-                  <strong className="text-base sm:text-lg font-black text-[#253044]">
-                    {quiz.maxAttempts ? <BilingualText vi={`${quiz.maxAttempts} lần`} en={`${quiz.maxAttempts} attempts`} /> : <BilingualText vi="Vô hạn" en="Unlimited" />}
+                  <strong className="text-base sm:text-lg font-black text-[#253044] inline-flex items-center justify-center gap-1.5">
+                    <Infinity size={17} aria-hidden="true" /> <BilingualText vi="Không giới hạn" en="Unlimited" />
                   </strong>
                 </div>
               </div>
@@ -923,7 +923,7 @@ function Result({ result, courseId, lessonId }) {
 
           <button
             type="button"
-            disabled={busy || !result.canRetry}
+            disabled={busy || result.canRetry === false}
             onClick={retry}
             className="secondary inline-flex items-center gap-2 py-3 px-5 rounded-2xl bg-[#FFFCF7] hover:bg-[#FFF0DC] text-[#253044] border border-[#E8E5DF] font-bold text-xs sm:text-sm disabled:opacity-40 transition-all cursor-pointer"
           >
