@@ -40,8 +40,7 @@ function loadVoices(synth) {
 }
 
 // Recorded clips (scripts/speech) cover lesson, dictionary and home-page text, so those sound the
-// same on every device. Anything else, such as AI replies, is read by the server with the same voice,
-// or by the device's Vietnamese voice when the server cannot.
+// same on every device. Anything else, such as AI replies, uses the device's Vietnamese voice.
 const CLIP_BASE = '/assets/speech/v1/';
 let clipIds = new Set();
 let activeClip = null;
@@ -85,7 +84,6 @@ export function stopVietnameseSpeech() {
   const clip = activeClip;
   activeClip = null;
   if (clip) {
-    clip.controller?.abort();
     clip.audio.pause();
     clip.utterance.onend?.();
   }
@@ -113,62 +111,6 @@ async function playClip(url, utterance, request) {
   }
 }
 
-const SERVER_TEXT_LIMIT = 1500;
-const SERVER_TIMEOUT_MS = 20000;
-const SERVER_RETRY_MS = 60000;
-// Phones only allow sound that starts inside a tap, so the player starts on silence while the server reads.
-const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-let serverRetryAt = 0;
-
-/** Returns true when the server voice plays, or when a newer request replaced this one. */
-async function playServerSpeech(utterance, request) {
-  const token = typeof localStorage === 'undefined' ? null : localStorage.getItem('token');
-  const text = toSpokenVietnamese(utterance.text);
-  if (!token || !text || text.length > SERVER_TEXT_LIMIT || Date.now() < serverRetryAt) return false;
-  const audio = new Audio(SILENCE);
-  const controller = new AbortController();
-  const clip = { audio, utterance, controller };
-  activeClip = clip;
-  audio.play().catch(() => {});
-  const timer = setTimeout(() => controller.abort(), SERVER_TIMEOUT_MS);
-  let url;
-  try {
-    const base = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:8080';
-    const response = await fetch(`${base.replace(/\/+$/, '')}/api/ai/speech`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ text }),
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      // Not installed or down: go straight to the device voice for a while.
-      if (response.status === 503 || response.status === 404) serverRetryAt = Date.now() + SERVER_RETRY_MS;
-      throw new Error(`speech ${response.status}`);
-    }
-    const blob = await response.blob();
-    if (activeClip !== clip) return true;
-    url = URL.createObjectURL(blob);
-    const finish = () => {
-      URL.revokeObjectURL(url);
-      if (activeClip !== clip) return;
-      activeClip = null;
-      utterance.onend?.();
-    };
-    audio.src = url;
-    audio.playbackRate = utterance.rate || 1;
-    audio.onended = finish;
-    await audio.play();
-    if (activeClip === clip) utterance.onstart?.();
-    return true;
-  } catch {
-    if (url) URL.revokeObjectURL(url);
-    if (activeClip === clip) activeClip = null;
-    return request !== latestRequest;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 export function vietnameseVoiceMissingMessage() {
   return document.documentElement.lang === 'vi'
     ? 'Thiết bị chưa có giọng đọc tiếng Việt. Hãy cài giọng tiếng Việt trong phần cài đặt giọng nói, hoặc mở trang bằng Microsoft Edge.'
@@ -176,7 +118,7 @@ export function vietnameseVoiceMissingMessage() {
 }
 
 /**
- * Speak an utterance with its recorded clip, the server voice, or else a Vietnamese device voice only. Without one, browsers fall back to the default
+ * Speak an utterance with its recorded clip, or else a Vietnamese voice only. Without one, browsers fall back to the default
  * (usually English) voice, which teaches learners a wrong pronunciation, so we tell them instead.
  */
 export async function speakWithVietnameseVoice(utterance, { onUnavailable } = {}) {
@@ -185,7 +127,6 @@ export async function speakWithVietnameseVoice(utterance, { onUnavailable } = {}
   const request = latestRequest;
   const clipUrl = speechClipUrl(utterance.text);
   if (clipUrl && await playClip(clipUrl, utterance, request)) return true;
-  if (await playServerSpeech(utterance, request)) return true;
   const voices = await loadVoices(synth);
   if (request !== latestRequest) {
     utterance.onend?.();
