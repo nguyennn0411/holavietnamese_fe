@@ -771,35 +771,6 @@ button,
   box-shadow: none
 }
 
-button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not(.speak-button):not([class*="vocab-action-"]):not(.reorder-btn):hover,
-.button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not(.speak-button):not([class*="vocab-action-"]):not(.reorder-btn):hover {
-  background: var(--color-red-hover)
-}
-
-button.secondary,
-.button.secondary {
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border-color: var(--color-border)
-}
-
-button.secondary:not([class*="vocab-action-"]):not(.reorder-btn):hover,
-.button.secondary:not([class*="vocab-action-"]):not(.reorder-btn):hover {
-  background: var(--color-sand)
-}
-
-button,
-.button {
-  min-height: 42px;
-  padding: 10px 20px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-red);
-  background: var(--color-red);
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: none
-}
-
 button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not(.speak-button):not([class*="vocab-action-"]):hover,
 .button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not(.speak-button):not([class*="vocab-action-"]):hover {
   background: var(--color-red-hover)
