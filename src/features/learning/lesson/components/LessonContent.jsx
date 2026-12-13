@@ -1,71 +1,77 @@
-﻿import { BilingualText } from '@/shared/components/common/BilingualText';
+import { BilingualText } from '@/shared/components/common/BilingualText';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
+import { formatDurationPair, getLocalizedPair } from '@/features/learning/lesson/utils/lessonLocalization';
 import { BookOpen, Clock, Target } from 'lucide-react';
 
 export function LessonContent({ lesson }) {
-  const duration = lesson.estimatedDuration || lesson.estimatedMinutes || 15;
+  const durationPair = formatDurationPair(lesson.estimatedDuration || lesson.estimatedMinutes || 15);
+  const titlePair = getLocalizedPair(lesson, 'title');
+  const descriptionPair = getLocalizedPair(lesson, 'description');
+  const objectivePair = getLocalizedPair(lesson, 'objective');
 
   return (
-    <article className="lesson-content bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-10 shadow-sm space-y-6">
+    <article className="lesson-content lc-content-stack bg-white rounded-2xl border border-[#E8E5DF] p-5 sm:p-8 shadow-xs space-y-5">
       {/* Header Info */}
-      <div className="space-y-3.5 border-b border-[#E8E5DF]/40 pb-6">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF2D6] text-[#EA580C] font-black text-xs border border-[#FFCD00]/50 shadow-2xs">
-            <BookOpen size={13} />
-            <BilingualText>{"Bài học "}</BilingualText>
-            {lesson.lessonOrder || 1}
+      <header className="space-y-3 border-b border-[#E8E5DF]/80 pb-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#FFF2D6] text-[#EA580C] font-semibold text-xs border border-[#FFE0B5]">
+            <BookOpen size={13} aria-hidden="true" />
+            <BilingualText
+              vi={`Bài học ${lesson.lessonOrder || 1}`}
+              en={`Lesson ${lesson.lessonOrder || 1}`}
+            />
           </span>
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 text-stone-700 font-bold text-xs border border-stone-200">
-            <Clock size={13} className="text-[#FF7A00]" />
-            <span>{duration}</span>
-            <BilingualText>{"phút"}</BilingualText>
-          </span>
+          {durationPair && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#F5F2EC] text-[#475569] font-medium text-xs border border-[#E8E5DF]">
+              <Clock size={13} className="text-[#FF7A00]" aria-hidden="true" />
+              <BilingualText vi={durationPair.vi} en={durationPair.en} />
+            </span>
+          )}
 
           {lesson.cefrLevel && (
-            <span className="px-2.5 py-1 rounded-full bg-[#FF7A00] text-white font-extrabold text-xs shadow-2xs">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[#FF7A00] text-white font-semibold text-xs">
               {lesson.cefrLevel}
             </span>
           )}
         </div>
 
-        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#253044] tracking-tight leading-tight">
-          <BilingualText vi={lesson.titleVi || lesson.title} en={lesson.title} />
+        <h1 className="text-xl sm:text-2xl font-bold text-[#253044] tracking-tight leading-snug m-0">
+          <BilingualText vi={titlePair.vi} en={titlePair.en} />
         </h1>
 
-        {(lesson.descriptionVi || lesson.description) && (
-          <p className="lead text-sm sm:text-base text-[#64748B] leading-relaxed m-0">
-            <BilingualText vi={lesson.descriptionVi || lesson.description} en={lesson.description} />
+        {(descriptionPair.vi || descriptionPair.en) && (
+          <p className="lead text-sm sm:text-[15px] text-[#64748B] leading-relaxed m-0">
+            <BilingualText vi={descriptionPair.vi} en={descriptionPair.en} />
           </p>
         )}
 
-        {/* Learning Objectives Callout if present */}
-        {(lesson.objectiveVi || lesson.objectiveEn) && (
-          <div className="p-3.5 rounded-2xl bg-[#FFF7E8] border border-[#E8E5DF]/70 flex items-start gap-2.5 text-xs sm:text-sm text-[#253044]">
-            <Target size={16} className="text-[#FF7A00] shrink-0 mt-0.5" />
-            <div>
-              <strong className="text-[#EA580C] block text-xs uppercase tracking-wider mb-0.5">
-                <BilingualText>{"Mục tiêu bài học:"}</BilingualText>
+        {(objectivePair.vi || objectivePair.en) && (
+          <div className="p-3.5 rounded-xl bg-[#FFF7E8] border border-[#FFE0B5] flex items-start gap-2.5 text-sm text-[#253044]">
+            <Target size={16} className="text-[#FF7A00] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <strong className="text-[#EA580C] block text-xs font-semibold">
+                <BilingualText vi="Mục tiêu bài học" en="Lesson objective" />
               </strong>
-              <span className="font-semibold text-stone-800">
-                <BilingualText vi={lesson.objectiveVi} en={lesson.objectiveEn} />
+              <span className="leading-relaxed">
+                <BilingualText vi={objectivePair.vi} en={objectivePair.en} />
               </span>
             </div>
           </div>
         )}
-      </div>
+      </header>
 
       {/* Media Player Embed */}
       {(lesson.videoUrl || lesson.audioUrl) && (
-        <div className="rounded-2xl overflow-hidden border border-[#E8E5DF]/60 shadow-xs bg-[#FFFDF9] p-3">
-          <MediaPlayer videoUrl={lesson.videoUrl} audioUrl={lesson.audioUrl} />
-        </div>
+        <MediaPlayer videoUrl={lesson.videoUrl} audioUrl={lesson.audioUrl} />
       )}
 
       {/* Text Content */}
       {lesson.content && (
-        <div className="lesson-text preserve-lines text-sm sm:text-base text-[#253044] leading-relaxed bg-[#FFFDF9] rounded-2xl p-6 border border-[#E8E5DF]/50 font-sans vn-diacritic-safe">
-          {lesson.content}
+        <div className="lc-reading-panel">
+          <div className="lc-reading-text vn-diacritic-safe">
+            {lesson.content}
+          </div>
         </div>
       )}
     </article>

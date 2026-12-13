@@ -9,9 +9,9 @@
   gap: 22px;
 }
 
-@container lesson-illustration (min-width: 680px) {
+@container lesson-illustration (min-width: 780px) {
   .illustrated-activity-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   }
 }
 
@@ -26,8 +26,8 @@
 }
 
 .illustrated-activity-content .editorial-phrase {
-  font-size: clamp(1.05rem, 2.6cqi, 1.45rem);
-  line-height: 1.55;
+  font-size: clamp(1.05rem, 2.2cqi, 1.35rem);
+  line-height: 1.6;
 }
 
 .illustrated-activity-images {

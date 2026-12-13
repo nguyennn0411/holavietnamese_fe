@@ -10,6 +10,7 @@ import { Bookmark, BookmarkCheck } from 'lucide-react';
 
 export function SaveVocabularyButton({
   entry,
+  lessonId = null,
   compact = false,
   showLabel = false,
   initialSavedEntry = null,
@@ -25,20 +26,24 @@ export function SaveVocabularyButton({
   const location = useLocation();
   const navigate = useNavigate();
   const submitting = useRef(false);
+  const entryIdentity = entry?.masterVocabularyId ?? entry?.id ?? `${entry?.wordVi || entry?.word || ''}|${entry?.meaningEn || entry?.meaning || ''}`;
+  const activeIdentityRef = useRef(entryIdentity);
+  activeIdentityRef.current = entryIdentity;
   const [pending, setPending] = useState(false);
   const [savedEntry, setSavedEntry] = useState(initialSavedEntry);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const isLabeledCompact = compact && showLabel;
+  const displayWord = entry?.word || entry?.wordVi || '';
 
   useEffect(() => {
     if (!checking) setSavedEntry(initialSavedEntry);
-  }, [initialSavedEntry, checking, entry.id]);
+  }, [initialSavedEntry, checking, entryIdentity]);
 
   useEffect(() => {
     setMessage('');
     setError('');
-  }, [entry.id]);
+  }, [entryIdentity]);
 
   async function save(event) {
     event?.preventDefault();
@@ -48,6 +53,7 @@ export function SaveVocabularyButton({
       navigate(ROUTES.LOGIN, { state: { from: location.pathname + location.search } });
       return;
     }
+    const requestIdentity = entryIdentity;
     submitting.current = true;
     setPending(true);
     setError('');
@@ -61,25 +67,29 @@ export function SaveVocabularyButton({
           // Dong bo trang thai neu muc tu da bi xoa truoc do.
           if (deleteError?.status !== 404) throw deleteError;
         }
-        setSavedEntry(null);
+        if (activeIdentityRef.current === requestIdentity) {
+          setSavedEntry(null);
+        }
         const text = label(`Đã xóa “${removed.word}” khỏi sổ tay.`, `Removed “${removed.word}” from your notebook.`);
         if (compact) toast.success(text);
-        else setMessage(text);
+        else if (activeIdentityRef.current === requestIdentity) setMessage(text);
         onDeleted?.(removed);
       } else {
         let saved;
         try {
-          saved = await vocabularyService.saveWord(entry);
+          saved = await vocabularyService.saveWord(entry, lessonId);
         } catch (saveError) {
           // Neu bi trung theo masterVocabularyId, nap lai ban ghi da luu de tranh lech trang thai.
           const masterId = entry?.masterVocabularyId ?? entry?.id;
           if (saveError?.status === 409 && masterId != null) {
             const existing = await vocabularyService.findByMaster(masterId).catch(() => null);
             if (existing) {
-              setSavedEntry(existing);
+              if (activeIdentityRef.current === requestIdentity) {
+                setSavedEntry(existing);
+              }
               const info = label(`“${existing.word}” đã có trong sổ tay.`, `“${existing.word}” is already in your notebook.`);
               if (compact) toast.info(info);
-              else setMessage(info);
+              else if (activeIdentityRef.current === requestIdentity) setMessage(info);
               onSaved?.(existing);
               return;
             }
@@ -89,16 +99,18 @@ export function SaveVocabularyButton({
         if (!saved?.id) {
           throw new Error(label('Máy chủ chưa xác nhận từ vựng đã được lưu. Vui lòng thử lại.', 'Server did not confirm saving. Please try again.'));
         }
-        setSavedEntry(saved);
+        if (activeIdentityRef.current === requestIdentity) {
+          setSavedEntry(saved);
+        }
         const text = label(`Đã lưu “${saved.word}” vào sổ tay.`, `Saved “${saved.word}” to your notebook.`);
         if (compact) toast.success(text);
-        else setMessage(text);
+        else if (activeIdentityRef.current === requestIdentity) setMessage(text);
         onSaved?.(saved);
       }
     } catch (failure) {
       const failureMessage = failure?.message || label('Không thể cập nhật sổ tay.', 'Unable to update notebook.');
       if (compact) toast.error(failureMessage);
-      else setError(failureMessage);
+      else if (activeIdentityRef.current === requestIdentity) setError(failureMessage);
       onError?.(failure);
     } finally {
       submitting.current = false;
@@ -122,8 +134,8 @@ export function SaveVocabularyButton({
     ? (pending
       ? (savedEntry ? label('Đang xóa…', 'Removing…') : label('Đang lưu…', 'Saving…'))
       : savedEntry
-        ? label(`Đã lưu “${entry.word}” – Nhấn để bỏ lưu`, `Saved “${entry.word}” – Click to remove`)
-        : label(`Lưu từ “${entry.word}”`, `Save word “${entry.word}”`))
+        ? label(`Đã lưu “${displayWord}” – Nhấn để bỏ lưu`, `Saved “${displayWord}” – Click to remove`)
+        : label(`Lưu từ “${displayWord}”`, `Save word “${displayWord}”`))
     : undefined;
 
   const wrapperClass = compact
