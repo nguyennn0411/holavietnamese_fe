@@ -68,6 +68,7 @@ export function LessonSidebar({
   activeActivityId = null,
   activityProgress = null,
   onSelectActivity = null,
+  lockedActivityIds = null,
 }) {
   const lang = useTextLanguage();
   const bLabel = useBilingualLabel();
@@ -373,7 +374,8 @@ export function LessonSidebar({
                           {currentLessonActivities.map((act, actIdx) => {
                             const isSelected = String(act.id) === String(activeActivityId);
                             const isActDone = completedActivityIds.has(String(act.id));
-                            const Icon = getSidebarActivityIcon(act.activityType);
+                            const isActLocked = !isSelected && Boolean(lockedActivityIds?.has(String(act.id)));
+                            const Icon = isActLocked ? Lock : getSidebarActivityIcon(act.activityType);
                             const actTitlePair = getLocalizedPair(act, 'title', {
                               vi: `Hoạt động ${actIdx + 1}`,
                               en: `Activity ${actIdx + 1}`,
@@ -391,11 +393,15 @@ export function LessonSidebar({
                                   ref={isSelected ? activeActivityRef : null}
                                   tabIndex={currentExpanded ? 0 : -1}
                                   aria-current={isSelected ? 'step' : undefined}
+                                  disabled={isActLocked}
+                                  title={isActLocked
+                                    ? bLabel('Hoàn thành các hoạt động trước để mở khóa', 'Complete previous activities to unlock')
+                                    : undefined}
                                   onClick={() => {
                                     onSelectActivity?.(actIdx);
                                     if (isDrawer) onClose?.();
                                   }}
-                                  className={`secondary lesson-sidebar-activity-row cursor-pointer ${
+                                  className={`secondary lesson-sidebar-activity-row ${isActLocked ? 'is-locked cursor-not-allowed' : 'cursor-pointer'} ${
                                     isSelected ? 'is-current' : isActDone ? 'is-completed' : ''
                                   }`}
                                 >
@@ -410,7 +416,8 @@ export function LessonSidebar({
                                       <Icon
                                         size={14}
                                         className={isSelected ? 'text-[#EA580C]' : 'text-[#94A3B8]'}
-                                        aria-hidden="true"
+                                        aria-label={isActLocked ? bLabel('Đã khóa', 'Locked') : undefined}
+                                        aria-hidden={isActLocked ? undefined : 'true'}
                                       />
                                     )}
                                   </span>
