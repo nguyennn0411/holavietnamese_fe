@@ -81,3 +81,58 @@ test('plays the recorded clip without any device voice, and stopping ends it onc
     globalThis.Audio = previous;
   }
 }));
+
+function withServer(respond, run) {
+  const names = ['Audio', 'fetch', 'localStorage'];
+  const saved = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
+  const calls = { requests: [], players: [] };
+  const set = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  set('localStorage', { getItem: (key) => (key === 'token' ? 'jwt' : null) });
+  set('Audio', class { constructor(src) { this.src = src; calls.players.push(this); } async play() { this.played = this.src; } pause() { this.paused = true; } });
+  set('fetch', (url, options) => { calls.requests.push({ url, ...options }); return respond(options); });
+  return run(calls).finally(() => names.forEach((name, i) => {
+    if (saved[i]) Object.defineProperty(globalThis, name, saved[i]);
+    else delete globalThis[name];
+  }));
+}
+
+test('text without a clip is read by the server voice', () => withVoices([vietnamese], (spoken) => withServer(
+  async () => new Response(new Uint8Array([1, 2, 3])),
+  async ({ requests, players }) => {
+    let ended = 0;
+    assert.equal(await speakWithVietnameseVoice({ text: '**Rùa** biển đẹp quá!', rate: 0.7, onend: () => { ended += 1; } }), true);
+    assert.match(requests[0].url, /\/api\/ai\/speech$/);
+    assert.equal(requests[0].headers.Authorization, 'Bearer jwt');
+    assert.deepEqual(JSON.parse(requests[0].body), { text: 'Rùa biển đẹp quá!' });
+    assert.match(players[0].played, /^blob:/);
+    assert.equal(players[0].playbackRate, 0.7);
+    assert.equal(spoken.length, 0);
+    players[0].onended();
+    assert.equal(ended, 1);
+  },
+)));
+
+test('stopping while the server is still reading plays nothing', () => withVoices([vietnamese], (spoken) => withServer(
+  ({ signal }) => new Promise((resolve, reject) => { signal.addEventListener('abort', () => reject(new Error('aborted'))); }),
+  async ({ players }) => {
+    let ended = 0;
+    const speaking = speakWithVietnameseVoice({ text: 'Chưa thu âm', onend: () => { ended += 1; } });
+    await Promise.resolve();
+    stopVietnameseSpeech();
+    assert.equal(await speaking, true);
+    assert.doesNotMatch(players[0].played, /^blob:/);
+    assert.equal(spoken.length, 0);
+    assert.equal(ended, 1);
+  },
+)));
+
+// Last: after a 503 the server is skipped for a while.
+test('falls back to the device voice when the server voice is down, and stops asking for a while', () => withVoices([vietnamese], (spoken) => withServer(
+  async () => new Response(null, { status: 503 }),
+  async ({ requests }) => {
+    assert.equal(await speakWithVietnameseVoice({ text: 'Câu thứ nhất' }), true);
+    assert.equal(await speakWithVietnameseVoice({ text: 'Câu thứ hai' }), true);
+    assert.equal(requests.length, 1);
+    assert.equal(spoken.length, 2);
+  },
+)));
