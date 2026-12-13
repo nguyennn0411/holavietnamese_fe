@@ -329,14 +329,14 @@ export function NextLevelProgressionCard({
 
       {/* Next-Level Recommendation Block */}
       {state === 'READY_TO_ADVANCE' && nextLevel && (
-        <div className="learning-path-next-panel is-ready" role="status">
+        <div id="learning-path-next-path" className="learning-path-next-panel is-ready" role="status" tabIndex={-1}>
           <div className="learning-path-next-banner">
             <div className="learning-path-next-banner-copy">
               <span className="learning-path-unlocked-pill">
                 <Trophy size={13} />
                 <BilingualText
-                  vi={`Chúc mừng lên cấp ${nextLevel}!`}
-                  en={`Promoted to ${nextLevel}!`}
+                  vi={`Đã mở lộ trình ${nextLevel}!`}
+                  en={`${nextLevel} path unlocked!`}
                 />
               </span>
               <h3>
@@ -419,13 +419,6 @@ export function NextLevelProgressionCard({
               />
               <ArrowRight size={15} />
             </button>
-            <Link
-              className="learning-path-secondary-link"
-              to="/onboarding/reason"
-              state={{ restartOnboarding: true }}
-            >
-              <BilingualText vi="Đổi mục tiêu qua Onboarding" en="Update goals via Onboarding" />
-            </Link>
           </div>
         </div>
       )}
@@ -573,9 +566,6 @@ export function NextLevelProgressionCard({
               <BilingualText vi={`Mở Course Catalog (${nextLevel})`} en={`Open Course Catalog (${nextLevel})`} />
               <ArrowRight size={15} />
             </Link>
-            <Link className="learning-path-secondary-link" to="/onboarding/reason" state={{ restartOnboarding: true }}>
-              <BilingualText vi="Làm lại onboarding" en="Redo onboarding" />
-            </Link>
           </div>
         </div>
       )}
@@ -596,8 +586,8 @@ export function NextLevelProgressionCard({
               </h3>
               <p>
                 <BilingualText
-                  vi="Bạn có thể tiếp tục rèn phản xạ giao tiếp cùng AI Tutor, khám phá văn hóa Việt Nam hoặc chọn mục tiêu mới."
-                  en="Keep sharpening your fluency with AI Tutor, explore Vietnamese culture, or set a new goal."
+                  vi="Bạn có thể tiếp tục luyện giao tiếp cùng AI Tutor hoặc khám phá văn hóa Việt Nam."
+                  en="You can keep practicing with AI Tutor or explore Vietnamese culture."
                 />
               </p>
             </div>
@@ -609,9 +599,6 @@ export function NextLevelProgressionCard({
             <Link className="learning-path-advance-btn" to="/courses">
               <BilingualText vi="Khám phá thêm khóa học" en="Explore more courses" />
               <ArrowRight size={15} />
-            </Link>
-            <Link className="learning-path-secondary-link" to="/onboarding/reason" state={{ restartOnboarding: true }}>
-              <BilingualText vi="Chọn mục tiêu mới" en="Choose new goals" />
             </Link>
           </div>
         </div>

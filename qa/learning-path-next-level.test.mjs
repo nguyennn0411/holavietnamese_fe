@@ -44,3 +44,19 @@ test('NextLevelProgressionCard renders CEFR progression, active path quiz checkl
   assert.match(page, /learning-path-roadmap-tabs/);
   assert.match(assessment, /canAdvanceWithoutAssessment/);
 });
+
+test('the level-up assessment uses the shared quiz controls and shows results on the Learning Path', async () => {
+  const [card, assessment, attempt, result] = await Promise.all([
+    read('../src/features/learning/learning-path/components/NextLevelProgressionCard.jsx'),
+    read('../src/features/learning/learning-path/components/PathFinalAssessment.jsx'),
+    read('../src/features/learning/learning-path/components/PathAssessmentAttempt.jsx'),
+    read('../src/features/learning/learning-path/components/PathAssessmentResult.jsx'),
+  ]);
+  assert.doesNotMatch(card + assessment + result, /\/onboarding\/|restartOnboarding/);
+  assert.match(attempt, /<QuizProgressPanel/);
+  assert.match(attempt, /<QuestionInput/);
+  assert.match(assessment, /setShowResult\(\['COMPLETED', 'NEEDS_REVIEW'\]/);
+  assert.match(result, /'Để sau'/);
+  assert.match(result, /onClick=\{onShowNextPath\}/);
+  assert.doesNotMatch(result, /learningPathService\.advance/);
+});
