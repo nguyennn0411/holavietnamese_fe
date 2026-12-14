@@ -3,10 +3,10 @@
  * → bài kiểm tra xếp lớp → hoàn thành.
  */
 import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { BookOpen, Check, ChevronRight, Medal, Play, ShieldCheck, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Medal, Play, ShieldCheck, Volume2, X } from 'lucide-react';
 import {
   benefits, dailyGoals, firstLessonQuestions, learningReasons, levelOptions,
   getPlacementQuestions, refreshPlacementPrompts, evaluatePlacementTest,
@@ -352,30 +352,476 @@ export function LearningPathPage() {
   );
 }
 
+function hydratePlacementAnswers(rawAnswers = [], questions = []) {
+  const map = {};
+  if (!Array.isArray(rawAnswers)) return map;
+  rawAnswers.forEach((item, idx) => {
+    if (!item || !item.response) return;
+    const matchedQuestion =
+      questions.find((q) => q.id === item.questionId) ||
+      (item.questionId == null ? questions[idx] : null);
+    if (!matchedQuestion) return;
+    map[matchedQuestion.id] = {
+      questionId: matchedQuestion.id,
+      response: item.response,
+      correct: typeof item.correct === 'boolean' ? item.correct : isAnswerCorrect(item.response, matchedQuestion),
+    };
+  });
+  return map;
+}
+
+function serializePlacementAnswers(answersById, questions = []) {
+  return questions
+    .map((q) => answersById[q.id])
+    .filter((entry) => Boolean(entry && entry.response));
+}
+
+function PlacementTestRunner() {
+  const { data, update } = useOnboarding();
+  const navigate = useNavigate();
+  const textLang = useTextLanguage();
+  const activeLevel = data.selectedLevel || data.currentLevel || 'A1';
+
+  // Preserve saved question set when resuming an unfinished placement test
+  const [questions] = useState(() => {
+    if (
+      !data.placementTestCompleted &&
+      Array.isArray(data.placementQuestions) &&
+      data.placementQuestions.length > 0
+    ) {
+      return refreshPlacementPrompts(data.placementQuestions);
+    }
+    return getPlacementQuestions(activeLevel);
+  });
+
+  useEffect(() => {
+    const needsSave =
+      data.placementTestCompleted ||
+      !Array.isArray(data.placementQuestions) ||
+      data.placementQuestions.length === 0;
+    if (needsSave && questions.length > 0) {
+      update({
+        placementQuestions: questions,
+        placementTestCompleted: false,
+        placementQuestionIndex: 0,
+        placementAnswers: [],
+      });
+    }
+  }, []);
+
+  const initialIndex = data.placementTestCompleted
+    ? 0
+    : Math.max(0, Math.min(data.placementQuestionIndex || 0, Math.max(questions.length - 1, 0)));
+
+  const [index, setIndex] = useState(initialIndex);
+  const [answersById, setAnswersById] = useState(() =>
+    data.placementTestCompleted ? {} : hydratePlacementAnswers(data.placementAnswers, questions)
+  );
+  const [tokens, setTokens] = useState([]);
+  const [sound, setSound] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const answersByIdRef = useRef(answersById);
+  const indexRef = useRef(index);
+  const autoAdvanceTimerRef = useRef(null);
+  const isAutoAdvancingRef = useRef(false);
+  const submitLockRef = useRef(false);
+
+  useEffect(() => {
+    answersByIdRef.current = answersById;
+  }, [answersById]);
+
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
+
+  const clearAutoAdvance = useCallback(() => {
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+    isAutoAdvancingRef.current = false;
+  }, []);
+
+  useEffect(() => () => {
+    clearAutoAdvance();
+  }, [clearAutoAdvance]);
+
+  const question = questions[index] || questions[0];
+  const selected = question ? (answersById[question.id]?.response || '') : '';
+
+  // Restore arrange tokens when revisiting an arrange-type question (never auto-advance on restore)
+  useEffect(() => {
+    if (!question || question.type !== 'arrange') {
+      setTokens([]);
+      return;
+    }
+    const saved = answersByIdRef.current[question.id]?.response || '';
+    if (!saved) {
+      setTokens([]);
+      return;
+    }
+    const restored = [];
+    let remaining = saved.trim();
+    const pool = [...(question.tokens || [])];
+    while (remaining.length > 0 && pool.length > 0) {
+      const matchIdx = pool.findIndex((t) => remaining === t || remaining.startsWith(`${t} `));
+      if (matchIdx === -1) break;
+      const [token] = pool.splice(matchIdx, 1);
+      restored.push(token);
+      remaining = remaining.slice(token.length).trim();
+    }
+    setTokens(restored);
+  }, [question]);
+
+  const answeredCount = useMemo(
+    () => questions.filter((q) => Boolean(answersById[q.id]?.response)).length,
+    [questions, answersById]
+  );
+  const allAnswered = questions.length > 0 && answeredCount === questions.length;
+
+  const persistProgress = useCallback((nextMap, nextIndex) => {
+    update({
+      placementQuestionIndex: nextIndex,
+      placementAnswers: serializePlacementAnswers(nextMap, questions),
+    });
+  }, [questions, update]);
+
+  const handleNavigateQuestion = useCallback((targetIndex) => {
+    if (submitLockRef.current) return;
+    clearAutoAdvance();
+    const clamped = Math.max(0, Math.min(targetIndex, questions.length - 1));
+    if (clamped === indexRef.current) return;
+    indexRef.current = clamped;
+    setIndex(clamped);
+    persistProgress(answersByIdRef.current, clamped);
+  }, [clearAutoAdvance, persistProgress, questions.length]);
+
+  const handlePreviousQuestion = useCallback(() => {
+    if (indexRef.current <= 0) return;
+    handleNavigateQuestion(indexRef.current - 1);
+  }, [handleNavigateQuestion]);
+
+  const handleNextQuestion = useCallback(() => {
+    if (indexRef.current >= questions.length - 1) return;
+    handleNavigateQuestion(indexRef.current + 1);
+  }, [handleNavigateQuestion, questions.length]);
+
+  const handleSelectAnswer = useCallback((option, targetQuestion, targetIndex) => {
+    if (submitLockRef.current || isAutoAdvancingRef.current || !targetQuestion) return;
+    clearAutoAdvance();
+
+    const correct = isAnswerCorrect(option, targetQuestion);
+    const nextMap = {
+      ...answersByIdRef.current,
+      [targetQuestion.id]: {
+        questionId: targetQuestion.id,
+        response: option,
+        correct,
+      },
+    };
+    answersByIdRef.current = nextMap;
+    setAnswersById(nextMap);
+    persistProgress(nextMap, targetIndex);
+
+    // Auto-advance after 180ms; never auto-submit on the last question
+    if (targetIndex < questions.length - 1) {
+      isAutoAdvancingRef.current = true;
+      autoAdvanceTimerRef.current = window.setTimeout(() => {
+        autoAdvanceTimerRef.current = null;
+        isAutoAdvancingRef.current = false;
+        const nextIndex = Math.min(targetIndex + 1, questions.length - 1);
+        indexRef.current = nextIndex;
+        setIndex(nextIndex);
+        persistProgress(answersByIdRef.current, nextIndex);
+      }, 180);
+    }
+  }, [clearAutoAdvance, persistProgress, questions.length]);
+
+  const handleArrangeTokensChange = useCallback((nextTokens) => {
+    if (submitLockRef.current || !question) return;
+    setTokens(nextTokens);
+    const response = nextTokens.join(' ').trim();
+    const nextMap = { ...answersByIdRef.current };
+    if (response) {
+      nextMap[question.id] = {
+        questionId: question.id,
+        response,
+        correct: isAnswerCorrect(response, question),
+      };
+    } else {
+      delete nextMap[question.id];
+    }
+    answersByIdRef.current = nextMap;
+    setAnswersById(nextMap);
+    persistProgress(nextMap, indexRef.current);
+  }, [persistProgress, question]);
+
+  const handleSubmit = useCallback(() => {
+    if (submitLockRef.current || !allAnswered) return;
+    clearAutoAdvance();
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+
+    const finalAnswers = serializePlacementAnswers(answersByIdRef.current, questions);
+    const evaluation = evaluatePlacementTest(activeLevel, finalAnswers, questions);
+    const completion = {
+      selectedLevel: evaluation.selectedLevel,
+      assessedLevel: evaluation.assessedLevel,
+      placementScore: evaluation.placementScore,
+      tierScores: evaluation.tierScores,
+      placementTestCompleted: true,
+      placementQuestionIndex: 0,
+      placementQuestions: null,
+      placementResult: {
+        selectedLevel: evaluation.selectedLevel,
+        assessedLevel: evaluation.assessedLevel,
+        placementScore: evaluation.placementScore,
+        correct: evaluation.placementScore,
+        total: evaluation.totalQuestions,
+        accuracy: evaluation.accuracy,
+        tierScores: evaluation.tierScores,
+        targetLevel: evaluation.assessedLevel,
+        level: evaluation.assessedLevel,
+        explanationVi: evaluation.explanationVi,
+        explanationEn: evaluation.explanationEn,
+        completedAt: new Date().toISOString(),
+        xp: 30,
+      },
+      placementAnswers: finalAnswers,
+    };
+
+    const recommendation = buildOnboardingRecommendation({
+      ...data,
+      ...completion,
+      targetLevel: evaluation.assessedLevel,
+      guestExperienceCompleted: true,
+    });
+
+    update({ ...completion, recommendation, guestExperienceCompleted: true });
+    navigate('/onboarding/completed', { state: { mode: 'placement' } });
+  }, [activeLevel, allAnswered, clearAutoAdvance, data, navigate, questions, update]);
+
+  const exit = useCallback(() => {
+    clearAutoAdvance();
+    if (window.confirm(bilingualLabel(
+      'Rời khỏi bài kiểm tra? Các câu trả lời của bạn đã được lưu.',
+      'Leave this test? Your answered questions are saved.'
+    ))) {
+      navigate('/onboarding/learning-path');
+    }
+  }, [clearAutoAdvance, navigate]);
+
+  if (!question) return null;
+
+  return (
+    <div className="ob-exercise-shell ob-pt-shell">
+      <LessonHeader
+        current={answeredCount}
+        total={questions.length}
+        onExit={exit}
+        sound={sound}
+        onSound={() => setSound((prev) => !prev)}
+      />
+      <main className="ob-exercise ob-pt-scroll-body">
+        <div className="ob-pt-inner">
+        <div className="ob-exercise-title">
+          <span>
+            <BilingualText
+              vi={`KIỂM TRA TRÌNH ĐỘ · MỤC TIÊU ${activeLevel}`}
+              en={`PLACEMENT TEST · TARGET ${activeLevel}`}
+            />
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {question?.level && (
+              <span className={`ob-tier-pill level-${question.level.toLowerCase()}`}>
+                <BilingualText vi={`Tầng ${question.level}`} en={`Tier ${question.level}`} />
+              </span>
+            )}
+            <strong>
+              <BilingualText
+                vi={`Câu hỏi ${index + 1} / ${questions.length}`}
+                en={`Question ${index + 1} of ${questions.length}`}
+              />
+            </strong>
+          </div>
+        </div>
+
+        <div className="ob-coach">
+          <Mascot
+            compact
+            message={
+              question.type === 'listen' ? (
+                <BilingualText vi="Chạm vào loa và lắng nghe kỹ nhé!" en="Tap the speaker and listen closely!" />
+              ) : index === 0 ? (
+                <BilingualText vi="Bình tĩnh làm nhé — mình ở ngay đây!" en="Take your time — I’m right here!" />
+              ) : (
+                <BilingualText vi="Làm tốt lắm. Tiếp tục nào!" en="Nice momentum. Keep going!" />
+              )
+            }
+          />
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.section
+            key={question.id}
+            className="ob-question"
+            initial={{ opacity: 0, x: 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -18 }}
+            transition={{ duration: 0.22 }}
+          >
+            {question.type === 'listen' && (
+              <button type="button" className="ob-listen" onClick={() => speak(question.speak)}>
+                <Volume2 size={18} />
+                <BilingualText vi="NGHE ÂM THANH" en="PLAY AUDIO" />
+              </button>
+            )}
+            <h1>{question.promptVi ? <BilingualText vi={question.promptVi} en={question.prompt} /> : question.prompt}</h1>
+            {question.type === 'arrange' ? (
+              <>
+                <div className="ob-sentence">
+                  {tokens.length ? (
+                    tokens.map((token, tIdx) => (
+                      <button
+                        key={`${token}-${tIdx}`}
+                        type="button"
+                        onClick={() => handleArrangeTokensChange(tokens.filter((_, i) => i !== tIdx))}
+                      >
+                        {token}
+                      </button>
+                    ))
+                  ) : (
+                    <span><BilingualText vi="Chạm vào các từ bên dưới để ghép câu" en="Tap the words below to build the sentence" /></span>
+                  )}
+                </div>
+                <div className="ob-token-bank">
+                  {(question.tokens || []).map((token) => (
+                    <button
+                      type="button"
+                      key={token}
+                      disabled={tokens.includes(token)}
+                      onClick={() => handleArrangeTokensChange([...tokens, token])}
+                    >
+                      {token}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="ob-answer-grid">
+                {(question.options || []).map((option) => {
+                  const localizedOption = getLocalizedOption(option, textLang, question);
+                  const isSelected = selected === option;
+
+                  return (
+                    <button
+                      type="button"
+                      key={option}
+                      disabled={isSubmitting}
+                      onClick={() => handleSelectAnswer(option, question, index)}
+                      className={`answer-card ${isSelected ? 'is-selected selected' : ''}`}
+                      aria-selected={isSelected}
+                      data-state={isSelected ? 'checked' : 'unchecked'}
+                      style={{ backgroundColor: '#ffffff' }}
+                    >
+                      <span>{localizedOption}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </motion.section>
+        </AnimatePresence>
+
+        {/* Simple centered question number row directly below the question card */}
+        <div
+          className="ob-pt-number-row"
+          role="navigation"
+          aria-label={bilingualLabel('Chuyển nhanh câu hỏi', 'Jump to question')}
+        >
+          {questions.map((q, qIdx) => {
+            const isCurrent = qIdx === index;
+            const isAnswered = Boolean(answersById[q.id]?.response);
+            return (
+              <button
+                key={q.id}
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleNavigateQuestion(qIdx)}
+                className={`ob-pt-num-btn${isAnswered ? ' is-answered' : ''}${isCurrent ? ' is-current' : ''}`}
+                aria-current={isCurrent ? 'step' : undefined}
+                aria-label={bilingualLabel(
+                  `Câu ${qIdx + 1}${isAnswered ? ' (đã trả lời)' : ''}`,
+                  `Question ${qIdx + 1}${isAnswered ? ' (answered)' : ''}`
+                )}
+              >
+                <span>{qIdx + 1}</span>
+                {isAnswered && <Check size={11} strokeWidth={3} aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+        </div>
+      </main>
+
+      <footer className="ob-feedback ob-pt-footer">
+        <div className="ob-pt-footer-inner">
+          <button
+            type="button"
+            className="ob-pt-nav-btn ob-pt-nav-btn--prev"
+            disabled={index === 0 || isSubmitting}
+            onClick={handlePreviousQuestion}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span><BilingualText vi="CÂU TRƯỚC" en="PREVIOUS" /></span>
+          </button>
+
+          <div className="ob-pt-footer-center">
+            {allAnswered && (
+              <PrimaryButton disabled={isSubmitting} onClick={handleSubmit}>
+                <BilingualText vi="NỘP BÀI" en="SUBMIT" />
+              </PrimaryButton>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="ob-pt-nav-btn ob-pt-nav-btn--next"
+            disabled={index === questions.length - 1 || isSubmitting}
+            onClick={handleNextQuestion}
+            data-action="NEXT QUESTION"
+          >
+            <span><BilingualText vi="CÂU SAU" en="NEXT" /></span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
 // Bộ chạy câu hỏi (bài học thử / bài kiểm tra xếp lớp).
 function ExerciseRunner({ mode }) {
+  if (mode === 'placement') {
+    return <PlacementTestRunner />;
+  }
+
+  return <LessonExerciseRunner />;
+}
+
+function LessonExerciseRunner() {
+  const mode = 'lesson';
   const { data, update } = useOnboarding();
   const navigate = useNavigate();
   const activeLevel = data.selectedLevel || data.currentLevel || 'A1';
 
-  const questions = useMemo(() => {
-    if (mode === 'lesson') return firstLessonQuestions;
-    if (data.placementQuestions && Array.isArray(data.placementQuestions) && data.placementQuestions.length === 15) {
-      return refreshPlacementPrompts(data.placementQuestions);
-    }
-    const fresh = getPlacementQuestions(activeLevel);
-    update({ placementQuestions: fresh });
-    return fresh;
-  }, [mode, activeLevel, data.placementQuestions, update]);
+  const questions = useMemo(() => firstLessonQuestions, []);
 
-  const storedIndex = mode === 'lesson'
-    ? (data.firstLessonCompleted ? 0 : (data.lessonQuestionIndex || 0))
-    : (data.placementTestCompleted ? 0 : (data.placementQuestionIndex || 0));
+  const storedIndex = data.firstLessonCompleted ? 0 : (data.lessonQuestionIndex || 0);
   const [index, setIndex] = useState(Math.min(storedIndex, questions.length - 1));
   const [answers, setAnswers] = useState(
-    mode === 'lesson'
-      ? (data.firstLessonCompleted ? [] : (data.lessonAnswers || []))
-      : (data.placementTestCompleted ? [] : (data.placementAnswers || []))
+    data.firstLessonCompleted ? [] : (data.lessonAnswers || [])
   );
   const textLang = useTextLanguage();
   const [selected, setSelected] = useState('');
@@ -670,7 +1116,7 @@ export function CompletionPage() {
   // Preload next page bundle and pre-sync onboarding results to backend in background
   useEffect(() => {
     // 1. Preload LearningPathPage chunk in background so navigation is instant
-    import('@/features/learning/learning-path/pages/LearningPathPage').catch(() => {});
+    import('@/features/learning/learning-path/pages/LearningPathPage').catch(() => { });
 
     // 2. Pre-sync progress to database while user is reviewing their results
     if (isAuthenticated && !data.onboardingCompleted && !syncTaskRef.current) {
@@ -683,7 +1129,7 @@ export function CompletionPage() {
             });
           }
           notifyUserLevelChanged(recommendation.targetLevel);
-          if (fetchProfile) fetchProfile().catch(() => {});
+          if (fetchProfile) fetchProfile().catch(() => { });
         })
         .catch((err) => {
           console.warn('[Onboarding] Background sync error:', err);
