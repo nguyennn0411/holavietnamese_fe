@@ -1,3 +1,6 @@
+/**
+ * Mô hình từ vựng vùng miền: vùng, trạng thái, chuyển đổi form ↔ API.
+ */
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 export const REGIONAL_REGIONS = [

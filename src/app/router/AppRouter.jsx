@@ -1,3 +1,8 @@
+/**
+ * Bộ định tuyến chính: khai báo mọi đường dẫn (URL) của app và trang tương ứng.
+ * Các trang được tải lười (lazy) để giảm dung lượng tải ban đầu; các nhóm route được bọc bởi
+ * layout (MainLayout cho học viên, BackOfficeLayout cho admin/content) và guard (RequireAuth…).
+ */
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { lazy, Suspense } from 'react';
 import { generatePath, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';

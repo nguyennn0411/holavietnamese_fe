@@ -1,3 +1,6 @@
+/**
+ * Ô tìm kiếm dùng chung cho các trang quản trị (có nút xóa nhanh).
+ */
 import { Search, X } from 'lucide-react';
 import { useBilingualLabel } from '@/shared/components/common/BilingualText';
 

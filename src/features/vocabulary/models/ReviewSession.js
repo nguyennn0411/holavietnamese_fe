@@ -1,3 +1,6 @@
+/**
+ * Hàm hỗ trợ phiên ôn tập: lấy danh sách từ, lọc các từ khó.
+ */
 export function reviewSessionEntries(session) {
   const seen = new Set();
   return [...(session.reviewedEntries ?? []), ...(session.entries ?? [])].filter(entry => {

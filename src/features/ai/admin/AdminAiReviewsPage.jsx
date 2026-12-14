@@ -1,3 +1,6 @@
+/**
+ * Trang quản trị: xem và xử lý các phản hồi/báo cáo về câu trả lời AI.
+ */
 import { BilingualText, vietnameseLabel, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';

@@ -1,3 +1,6 @@
+/**
+ * Các trang bài kiểm tra: bắt đầu, làm bài (lưu nháp, hết giờ), nộp bài và xem kết quả.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { QuizProgressPanel } from '@/features/learning/quiz/components/QuizProgressPanel';
 import { ContentImage } from '@/shared/components/common/ContentImage';
@@ -23,6 +26,7 @@ import {
 // Attempts currently on screen; lets the unmount check ignore React StrictMode's remount.
 const liveAttemptIds = new Set();
 
+// Đường dẫn trang kết quả.
 function quizResultUrl(attemptId, courseId, lessonId) {
   return courseId && lessonId
     ? `/courses/${courseId}/lessons/${lessonId}/quiz-attempts/${attemptId}/result`
@@ -329,6 +333,7 @@ export function QuizAttemptPage() {
   );
 }
 
+// Màn làm bài.
 function Attempt({ attempt, courseId, lessonId }) {
   const navigate = useNavigate();
   const questions = attempt.questions || [];
@@ -722,6 +727,7 @@ export function QuizResultPage() {
   );
 }
 
+// Màn kết quả.
 function Result({ result, courseId, lessonId }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);

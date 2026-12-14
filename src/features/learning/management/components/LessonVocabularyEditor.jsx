@@ -1,3 +1,6 @@
+/**
+ * Gắn từ vựng và nội dung liên quan cho bài học.
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, BookOpenText, LibraryBig, MapPinned, Plus, Save, Search, Trash2 } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
@@ -134,6 +137,7 @@ export function LessonVocabularyEditor({ lessonId, editable }) {
   </section>;
 }
 
+// Bộ chọn mục liên quan.
 function RelatedSelector({ icon: Icon, titleVi, titleEn, query, setQuery, items, selectedIds, setSelectedIds, editable, idOf, labelOf, metaOf }) {
   const selectedSet = useMemo(() => new Set(selectedIds.map(String)), [selectedIds]);
   const normalized = query.trim().toLocaleLowerCase('vi');

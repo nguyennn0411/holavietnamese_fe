@@ -1,9 +1,14 @@
+/**
+ * Kết nối luồng SSE để nhận thông báo theo thời gian thực; tự kết nối lại khi mất kết nối
+ * hoặc token hết hạn.
+ */
 import { useEffect, useRef } from 'react';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 const INITIAL_RETRY_MS = 1000;
 const MAX_RETRY_MS = 30000;
 
+// Đọc thời điểm hết hạn của token JWT.
 function tokenExpiresAt(token) {
   try {
     const raw = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -15,6 +20,7 @@ function tokenExpiresAt(token) {
   }
 }
 
+// Hook mở luồng và gọi callback khi có sự kiện.
 export function useNotificationStream({ token, onNotification, onRead, onReadAll, onDelete }) {
   const callbacksRef = useRef({ onNotification, onRead, onReadAll, onDelete });
   useEffect(() => {

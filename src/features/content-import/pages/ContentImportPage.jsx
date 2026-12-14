@@ -1,3 +1,6 @@
+/**
+ * Trang nhập nội dung từ file Excel.
+ */
 import { useCallback, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Breadcrumb, EmptyState, PageHeader, Notice } from '@/shared/components/common/Ui';
@@ -28,6 +31,7 @@ export function ContentImportPage() {
   </section>;
 }
 
+// Khu tải file lên và xem trước.
 function ImportUpload({ types, managementRoutes }) {
   const label = useBilingualLabel();
   const [module, setModule] = useState(types[0].id), [file, setFile] = useState(null), [job, setJob] = useState(null), [draftRows, setDraftRows] = useState([]), [dirty, setDirty] = useState(false), [error, setError] = useState(null), [pending, setPending] = useState(false), [downloading, setDownloading] = useState(false);

@@ -1,3 +1,6 @@
+/**
+ * Banner trượt trên trang chủ học viên.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -15,6 +18,7 @@ import { BANNER_PLACEMENTS } from '@/config/siteContentDefaults';
 const AUTOPLAY_DELAY = 5600;
 const TRANSITION_MS = 600;
 
+// Nút hành động của banner.
 function BannerAction({ banner, continueTo, label }) {
   if (!label || banner?.actionType === 'NONE') return null;
   if (banner?.actionType === 'EXTERNAL_URL') {
@@ -27,6 +31,7 @@ function BannerAction({ banner, continueTo, label }) {
   return target ? <Link to={target}>{label}<ArrowRight size={17} /></Link> : null;
 }
 
+// Banner trượt.
 export function LearnerHeroCarousel({ continueTo }) {
   const { t, i18n } = useTranslation('learner');
   const { getBanners } = useSiteContent();

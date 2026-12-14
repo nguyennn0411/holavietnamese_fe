@@ -1,3 +1,6 @@
+/**
+ * Sidebar bài học: danh sách chương/bài/hoạt động, trạng thái khóa/hoàn thành.
+ */
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Link } from 'react-router-dom';
@@ -39,6 +42,7 @@ const SIDEBAR_PRACTICE_TYPES = new Set([
   'PRACTICE',
 ]);
 
+// Icon theo loại hoạt động.
 function getSidebarActivityIcon(type) {
   const key = String(type || '').toUpperCase();
   if (key === 'VIDEO') return Video;
@@ -53,6 +57,7 @@ function getSidebarActivityIcon(type) {
   return BookOpen;
 }
 
+// Sidebar.
 export function LessonSidebar({
   lessons = [],
   courseId,

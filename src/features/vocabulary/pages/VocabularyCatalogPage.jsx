@@ -1,3 +1,6 @@
+/**
+ * Trang kho từ vựng (từ điển): tìm kiếm, lọc theo chủ đề/cấp độ/từ loại, lưu vào sổ tay.
+ */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generatePath, Link, useSearchParams } from 'react-router-dom';
@@ -27,6 +30,7 @@ import '@/features/vocabulary/components/dictionary.css';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+// Danh sách chủ đề.
 const TOPICS = [
   ['FOOD', 'Ẩm thực', 'Food'], ['TRAVEL', 'Du lịch', 'Travel'],
   ['DAILY_LIFE', 'Đời sống', 'Daily life'], ['WORK', 'Công việc', 'Work'],
@@ -39,6 +43,7 @@ const topicLabel = (value, isVi) => {
   return topic ? (isVi ? topic[1] : topic[2]) : value;
 };
 
+// Trang kho từ vựng.
 export function VocabularyCatalogPage() {
   // 1. Quản lý ngôn ngữ và từ khóa tìm kiếm
   const { i18n } = useTranslation();

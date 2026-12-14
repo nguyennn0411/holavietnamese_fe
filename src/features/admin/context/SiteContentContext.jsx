@@ -1,3 +1,7 @@
+/**
+ * Tải cấu hình site (menu, banner, cờ bật/tắt tính năng) từ BE và cung cấp cho toàn app;
+ * dùng giá trị mặc định khi BE lỗi.
+ */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { BUNDLED_BANNER_IMAGES, DEFAULT_BANNERS, DEFAULT_MENU_ITEMS, RETIRED_MENU_CODES } from '@/config/siteContentDefaults';
 import { siteContentService } from '@/features/admin/api/siteContentService';
@@ -22,6 +26,7 @@ DEFAULT_BANNERS.forEach((item) => {
   }
 });
 
+// Chuẩn hóa danh sách cờ tính năng.
 function normalizeFeatures(value) {
   const source = Array.isArray(value) ? value : (Array.isArray(value?.content) ? value.content : value);
   if (Array.isArray(source)) {
@@ -37,6 +42,7 @@ function normalizeFeatures(value) {
   ]));
 }
 
+// Chuẩn hóa mục menu (bỏ các mục đã gỡ như Blog/Nghe).
 function normalizeMenuItems(value, fallback = DEFAULT_MENU_ITEMS) {
   if (!Array.isArray(value)) return [...fallback];
   return value.filter((item) => !retiredMenuCodes.has(normalizedKey(item?.code))).map((item) => {
@@ -45,6 +51,7 @@ function normalizeMenuItems(value, fallback = DEFAULT_MENU_ITEMS) {
   }).sort(byDisplayOrder);
 }
 
+// Chuẩn hóa banner.
 function normalizeBanners(value, fallback = DEFAULT_BANNERS) {
   if (!Array.isArray(value)) return [...fallback];
   return value.map((item) => {
@@ -61,6 +68,7 @@ function normalizeBanners(value, fallback = DEFAULT_BANNERS) {
   }).sort(byDisplayOrder);
 }
 
+// Kiểm tra một (hoặc nhiều) tính năng có đang bật không.
 function featureEnabled(features, keyOrKeys, fallback = true) {
   const keys = (Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]).map(normalizedKey).filter(Boolean);
   for (const key of keys) {
@@ -69,6 +77,7 @@ function featureEnabled(features, keyOrKeys, fallback = true) {
   return fallback;
 }
 
+// Kiểm tra banner/menu có nằm trong khoảng thời gian hiển thị không.
 function scheduledNow(item, now = Date.now()) {
   const startsAt = item?.startsAt ? Date.parse(item.startsAt) : Number.NaN;
   const endsAt = item?.endsAt ? Date.parse(item.endsAt) : Number.NaN;
@@ -77,6 +86,7 @@ function scheduledNow(item, now = Date.now()) {
   return true;
 }
 
+// Lấy trường theo ngôn ngữ (vd titleVi / titleEn).
 export function localizedSiteField(item, field, language = 'en') {
   if (!item) return '';
   const vietnamese = String(language || '').toLowerCase().startsWith('vi');
@@ -85,6 +95,7 @@ export function localizedSiteField(item, field, language = 'en') {
   return preferred ?? alternate ?? item[field] ?? '';
 }
 
+// Chỉ chấp nhận đường dẫn nội bộ an toàn.
 export function safeInternalPath(value) {
   if (typeof value !== 'string') return null;
   const path = value.trim();
@@ -96,6 +107,7 @@ export function safeInternalPath(value) {
   return path;
 }
 
+// Chỉ chấp nhận URL ngoài dạng http(s).
 export function safeExternalUrl(value) {
   if (typeof value !== 'string') return null;
   try {
@@ -119,6 +131,7 @@ export const isLegacyOrAiImage = (url) => {
     || lower.includes('ai-generated');
 };
 
+// Chọn ảnh banner phù hợp (bỏ ảnh cũ/AI không còn dùng).
 export function resolveBannerImage(banner) {
   const code = normalizedKey(banner?.code);
   const slotKey = `${banner?.placement}:${banner?.displayOrder}`;
@@ -159,6 +172,7 @@ const fallbackState = Object.freeze({
   source: 'fallback',
 });
 
+// Provider cấu hình site.
 export function SiteContentProvider({ children }) {
   const [content, setContent] = useState(fallbackState);
   const [loading, setLoading] = useState(true);
@@ -237,6 +251,7 @@ export function SiteContentProvider({ children }) {
   return <SiteContentContext.Provider value={value}>{children}</SiteContentContext.Provider>;
 }
 
+// Hook đọc cấu hình site.
 export function useSiteContent() {
   const context = useContext(SiteContentContext);
   if (!context) throw new Error('useSiteContent must be used within a SiteContentProvider');

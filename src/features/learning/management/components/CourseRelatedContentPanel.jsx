@@ -1,3 +1,6 @@
+/**
+ * Panel gắn nội dung liên quan cho khóa học.
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, BookOpen, CheckCircle2, Compass, FileText, Info, Plus, Save, Search, X } from 'lucide-react';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
@@ -13,6 +16,7 @@ const CONTENT_TABS = [
   { id: 'culture', vi: 'Bài văn hóa liên quan', en: 'Related Culture Articles', icon: FileText },
 ];
 
+// Chuẩn hóa kết quả tìm kiếm.
 function normalizeSearchItem(kind, item) {
   if (kind === 'vocabulary') {
     return {

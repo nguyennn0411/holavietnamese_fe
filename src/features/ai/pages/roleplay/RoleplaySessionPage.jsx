@@ -1,3 +1,6 @@
+/**
+ * Trang hội thoại nhập vai với AI: chat, gợi ý, dịch, theo dõi mục tiêu.
+ */
 import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useTranslation } from 'react-i18next';

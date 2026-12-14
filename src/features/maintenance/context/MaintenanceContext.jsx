@@ -1,3 +1,6 @@
+/**
+ * Theo dõi trạng thái bảo trì và cung cấp cho toàn app.
+ */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { getMaintenanceStatus } from '../api/maintenanceService';
 

@@ -3,6 +3,7 @@
 import axiosClient from '../../../shared/api/axiosClient.js';
 import { detectInputLanguage, getCurrentUserStorageKey } from './aiTutorService.js';
 
+// Cấp độ, chủ đề và kịch bản hội thoại mặc định.
 export const SCENARIO_LEVELS = [
   { id: 'all', label: 'Tất cả trình độ', labelVi: 'Tất cả trình độ', labelEn: 'All Levels' },
   { id: 'A1', label: 'A1 - Sơ cấp 1', labelVi: 'A1 - Sơ cấp 1', labelEn: 'A1 - Beginner 1' },
@@ -449,6 +450,7 @@ const normalizeAiPayload = (payload) => {
   }
 };
 
+// Tạo ngữ cảnh gửi cho AI (vai diễn, mục tiêu, trình độ).
 const buildRoleplayContext = (scenario, session, lang = 'vi') => {
   const completed = new Set(session.completedTasks || []);
   const remainingObjectives = (scenario.objectives || [])
@@ -924,6 +926,7 @@ const phraseHit = (phrase, texts) => {
 /** True when the message hits every group of the objective's rule. */
 const ruleMatched = (groups, texts) => groups.every(group => group.some(phrase => phraseHit(phrase, texts)));
 
+// Kiểm tra người học đã hoàn thành một mục tiêu hội thoại chưa.
 const objectiveMatched = (scenarioId, objective, normalizedText, originalText = normalizedText) => {
   const groups = OBJECTIVE_RULES[scenarioId]?.[objective.id];
   if (groups) {
@@ -984,6 +987,7 @@ const completedObjectivesForSession = (scenario, session) => {
   return computeCompletedObjectivesFromMessages(scenario, session?.messages || [], session?.aiCompletedTasks);
 };
 
+// Tính các mục tiêu đã hoàn thành từ lịch sử tin nhắn.
 const computeCompletedObjectivesFromMessages = (scenario, messages = [], extraCompleted = []) => {
   let completed = [...(extraCompleted || [])];
   (messages || []).forEach(msg => {
@@ -996,6 +1000,7 @@ const computeCompletedObjectivesFromMessages = (scenario, messages = [], extraCo
 
 const scenarioDetailCache = new Map();
 
+// Gộp kịch bản từ BE với dữ liệu mặc định.
 const mergeScenarioItem = (item) => {
   const cached = item?.id ? (scenarioDetailCache.get(String(item.id)) || {}) : {};
   const existing = SCENARIOS.find(s => s.id === item.id) || {};
@@ -1054,6 +1059,7 @@ function scenarioLevelRank(level) {
   return rank === -1 ? SCENARIO_LEVEL_ORDER.length : rank;
 }
 
+// Dịch vụ hội thoại nhập vai với AI.
 export const aiRoleplayService = {
   getLevels() {
     return SCENARIO_LEVELS;
@@ -1063,6 +1069,7 @@ export const aiRoleplayService = {
     return SCENARIO_TOPICS;
   },
 
+  // Danh sách kịch bản theo bộ lọc, sắp xếp A1 → C2.
   listScenarios({ search = '', level = 'all', topic = 'all' } = {}) {
     let result = [...dynamicScenarios];
 
@@ -1174,6 +1181,7 @@ export const aiRoleplayService = {
     return dynamicScenarios;
   },
 
+  // Đọc / lưu phiên hội thoại trên máy.
   getRoleplaySession(scenarioId) {
     const resolvedId = this.resolveScenarioId(scenarioId);
     const scenario = this.getScenario(resolvedId);
@@ -1252,6 +1260,7 @@ export const aiRoleplayService = {
     }
   },
 
+  // Bắt đầu phiên hội thoại mới.
   async initRoleplaySession(scenarioId) {
     const session = this.getRoleplaySession(scenarioId);
     if (!session.backendSessionId && localStorage.getItem('token')) {
@@ -1307,6 +1316,7 @@ export const aiRoleplayService = {
     ];
   },
 
+  // Gửi tin nhắn của người học và nhận phản hồi AI.
   async sendRoleplayMessage(scenarioId, userText) {
     const session = this.getRoleplaySession(scenarioId);
     const scenario = this.getScenario(scenarioId);
@@ -1461,6 +1471,7 @@ export const aiRoleplayService = {
     return { userMsg, aiMsg, session };
   },
 
+  // Kết thúc hội thoại và chấm kết quả.
   async finishRoleplayAndGetResult(scenarioId) {
     await this.reportCompletion(scenarioId);
     const result = this.withOfficialScore(scenarioId, this.buildRoleplayResult(scenarioId));
@@ -1642,6 +1653,7 @@ export const aiRoleplayService = {
     };
   },
 
+  // Dịch một tin nhắn.
   async translateMessage(scenarioId, msgId, text) {
     const cleanText = String(text || '').trim();
     if (!cleanText) return null;
@@ -1658,6 +1670,7 @@ export const aiRoleplayService = {
     return { translation, session: updatedSession };
   },
 
+  // Đồng bộ trạng thái hoàn thành lên BE.
   async syncCompletion(scenarioId) {
     return this.reportCompletion(scenarioId);
   },

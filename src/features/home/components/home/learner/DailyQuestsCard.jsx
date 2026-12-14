@@ -1,3 +1,6 @@
+/**
+ * Thẻ nhiệm vụ hằng ngày.
+ */
 import React from 'react';
 import { Gift, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

@@ -1,3 +1,6 @@
+/**
+ * Dải số liệu nổi bật (số người học, bài học…).
+ */
 import React from 'react';
 import { BookOpen, Clock3, Globe2, Mic2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

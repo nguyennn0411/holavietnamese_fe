@@ -1,3 +1,6 @@
+/**
+ * Danh sách từ vựng liên quan tới một bài văn hóa.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axiosClient from '@/shared/api/axiosClient';

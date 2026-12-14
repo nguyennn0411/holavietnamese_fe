@@ -1,13 +1,17 @@
+// Các bậc trình độ theo khung CEFR.
 export const CEFR_LEVELS = Object.freeze(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
 
+// Tên sự kiện trình duyệt phát ra khi trình độ của học viên thay đổi.
 export const USER_LEVEL_CHANGED_EVENT = 'hola:learning-level-changed';
 
+// Chuẩn hóa chuỗi trình độ (vd: "a2" → "A2"); trả null nếu không hợp lệ.
 export function normalizeCefrLevel(value) {
   if (typeof value !== 'string') return null;
   const normalized = value.trim().toUpperCase();
   return CEFR_LEVELS.includes(normalized) ? normalized : null;
 }
 
+// Lấy trình độ từ dữ liệu lộ trình học.
 export function extractLearningPathLevel(pathData) {
   if (!pathData || typeof pathData !== 'object') return null;
   const fromPreferences = normalizeCefrLevel(pathData.preferences?.level);
@@ -16,6 +20,7 @@ export function extractLearningPathLevel(pathData) {
   return normalizeCefrLevel(pathData.progression?.currentLevel);
 }
 
+// Chọn trình độ hiển thị trên header (ưu tiên số liệu mới tải, sau đó tới hồ sơ).
 export function resolveHeaderLevel({ stats, user } = {}) {
   if (stats?.levelLoaded) {
     return normalizeCefrLevel(stats.level) || '—';
@@ -80,6 +85,7 @@ export function nextAutoVocabularyLevel({
   return { shouldUpdate: false, nextLevel: queryLevel || '' };
 }
 
+// Phát sự kiện báo trình độ đã đổi.
 export function notifyUserLevelChanged(level) {
   if (typeof window === 'undefined') return;
   const normalized = normalizeCefrLevel(level);

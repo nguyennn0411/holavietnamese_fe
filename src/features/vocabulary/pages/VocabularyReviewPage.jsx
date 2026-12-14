@@ -1,3 +1,6 @@
+/**
+ * Trang ôn tập từ vựng bằng thẻ lật, chấm mức nhớ (lặp lại ngắt quãng).
+ */
 import { useTranslation } from 'react-i18next';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { useCallback, useRef, useState } from 'react';
@@ -15,6 +18,7 @@ import { FlipCard, FireworksBackground, CountingNumber, RippleButton } from '@/s
 import '@/features/vocabulary/components/vocabulary.css';
 import { CircleCheck, RotateCcw, Gauge, Check, CheckCheck } from 'lucide-react';
 
+// Trang ôn tập.
 export function VocabularyReviewPage() {
   const { user } = useAuth();
   const [practiceEntries, setPracticeEntries] = useState(null);
@@ -108,6 +112,7 @@ export function VocabularyReviewPage() {
   );
 }
 
+// Bộ thẻ ôn tập.
 function ReviewDeck({ session, onComplete, practiceOnly = false }) {
   const { i18n } = useTranslation();
   const locale = (i18n.resolvedLanguage || i18n.language).startsWith('vi') ? 'vi-VN' : 'en-US';
@@ -359,6 +364,7 @@ function ReviewDeck({ session, onComplete, practiceOnly = false }) {
   );
 }
 
+// Hiển thị thời gian đến lượt ôn tiếp theo.
 function formatRelativeDue(value, locale) {
   const milliseconds = value.getTime() - Date.now();
   if (milliseconds <= 0) return locale === 'vi-VN' ? 'ngay bây giờ' : 'now';

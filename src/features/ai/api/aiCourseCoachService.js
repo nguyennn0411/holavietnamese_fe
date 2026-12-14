@@ -1,3 +1,6 @@
+/**
+ * Gọi API trợ lý AI trong bài học (giải thích, ví dụ, luyện tập theo nội dung bài).
+ */
 import axiosClient from '@/shared/api/axiosClient.js';
 
 import { getCurrentUserStorageKey } from './aiTutorService.js';
@@ -6,6 +9,7 @@ import { getCoachDay } from '../../../utils/coachDay.js';
 const pendingSessions = new Map();
 const unwrap = response => response?.result ?? response?.data ?? response;
 
+// Các chế độ trợ lý.
 export const COACH_MODES = [
   {
     id: 'ask',
@@ -57,6 +61,7 @@ export const COACH_MODES = [
   },
 ];
 
+// Gợi ý câu hỏi nhanh cho từng chế độ.
 export const QUICK_PROMPTS = {
   ask: {
     vi: 'Bài này dạy về chủ đề gì và có những điểm chính nào?',
@@ -84,6 +89,7 @@ export const QUICK_PROMPTS = {
   },
 };
 
+// Cắt bớt nội dung bài gửi lên AI.
 function truncateContent(content, maxChars = 2000) {
   if (!content) return '';
   const plain = content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -91,6 +97,7 @@ function truncateContent(content, maxChars = 2000) {
 }
 
 const aiCourseCoachService = {
+  // Lấy hoặc tạo phiên trò chuyện cho bài học.
   async getOrCreateSession({ courseId, lessonId, lessonTitle }) {
     const day = getCoachDay();
     const id = `coach-${courseId}-${lessonId}-${day}-u${encodeURIComponent(getCurrentUserStorageKey())}`;
@@ -113,6 +120,7 @@ const aiCourseCoachService = {
     finally { pendingSessions.delete(id); }
   },
 
+  // Gửi câu hỏi và nhận trả lời.
   async sendMessage({ sessionId, text, coachMode = 'ask', language = 'vi', courseId, lessonId, lessonTitle, lessonContent }) {
     const dailySession = await this.getOrCreateSession({ courseId, lessonId, lessonTitle });
     sessionId = dailySession.id;

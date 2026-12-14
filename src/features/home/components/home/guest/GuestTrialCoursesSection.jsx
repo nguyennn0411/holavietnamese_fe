@@ -1,3 +1,6 @@
+/**
+ * Khu khóa học thử cho khách (hiện tiến độ đã học thử).
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -7,6 +10,7 @@ import { TRIAL_COURSE_SUMMARIES } from '@/features/learning/trial/data/trialCour
 import { readTrialProgress } from '@/features/learning/trial/data/trialProgressStorage';
 import { TrialCourseCard } from '@/features/learning/trial/components/TrialCourseCard';
 
+// Tính tiến độ học thử của một khóa.
 function computeSummaryProgress(course, progressState) {
   const prefix = `${course.code}-`;
   const completedActivities = Object.keys(progressState?.completedActivities || {}).filter((id) =>
@@ -36,6 +40,7 @@ function computeSummaryProgress(course, progressState) {
   };
 }
 
+// Khu khóa học thử.
 export function GuestTrialCoursesSection() {
   const [progressState, setProgressState] = useState(() => readTrialProgress());
 

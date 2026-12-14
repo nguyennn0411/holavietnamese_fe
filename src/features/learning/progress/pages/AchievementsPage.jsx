@@ -1,3 +1,6 @@
+/**
+ * Trang thành tích: huy hiệu đã đạt/chưa đạt theo danh mục và hạng.
+ */
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -21,6 +24,7 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { badgeDescription, badgeName } from '@/features/learning/progress/utils/badgeText';
 import { CountingNumber, SpotlightCard, StarsBackground } from '@/shared/components/common/animate';
 
+// Thông tin danh mục và các hạng huy chương.
 const CATEGORY_META = {
   LESSON: { label: 'Bài học', labelEn: 'Lessons', icon: BookOpen, color: '#EA580C', bg: '#FFF0DC' },
   STREAK: { label: 'Chuỗi học', labelEn: 'Streaks', icon: Flame, color: '#F97316', bg: '#FFEDD5' },
@@ -40,6 +44,7 @@ const MEDAL_TIERS = [
   { level: 8, titleVi: 'Huyền Thoại Kim Cương', titleEn: 'Diamond Legend', tier: 'Kim Cương', tierEn: 'Diamond', minXp: 4000, color: '#7C3AED', bg: '#EDE9FE' },
 ];
 
+// Định dạng ngày đạt.
 function formatUnlockedDate(dateStr, lang = 'vi') {
   if (!dateStr) return '';
   try {
@@ -57,6 +62,7 @@ function formatUnlockedDate(dateStr, lang = 'vi') {
   }
 }
 
+// Trang thành tích.
 export function AchievementsPage() {
   const lang = useTextLanguage();
   const [searchParams, setSearchParams] = useSearchParams();

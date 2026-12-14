@@ -1,3 +1,7 @@
+/**
+ * Hiển thị trạng thái của dữ liệu đang tải: khung chờ (skeleton), lỗi (kèm thử lại),
+ * hoặc nội dung khi đã có dữ liệu.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Link, useLocation } from 'react-router-dom';
 import { AlertCircle, RefreshCw } from 'lucide-react';

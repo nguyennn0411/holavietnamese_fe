@@ -1,3 +1,6 @@
+/**
+ * Hỗ trợ thêm ảnh minh họa cho hoạt động (kiểm tra loại file, chèn ảnh).
+ */
 const illustrationTypes = new Set([
   'TEXT', 'VOCABULARY', 'FLASHCARD', 'GRAMMAR', 'DIALOGUE', 'AUDIO', 'VIDEO', 'SOUND_PATTERN',
   'PRACTICE', 'MULTIPLE_CHOICE', 'FILL_BLANK', 'MATCHING', 'REORDER_SENTENCE',

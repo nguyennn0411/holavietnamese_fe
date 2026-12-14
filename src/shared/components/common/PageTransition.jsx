@@ -1,3 +1,6 @@
+/**
+ * Hiệu ứng chuyển trang (mờ dần); `still` tắt hiệu ứng cho trang làm bài kiểm tra để không bị nháy.
+ */
 import { motion, useReducedMotion } from 'motion/react';
 
 /**

@@ -1,3 +1,6 @@
+/**
+ * Hộp hiển thị thông báo nổi (toast) của thư viện sonner, cấu hình giao diện chung.
+ */
 import { Toaster } from 'sonner';
 
 export default function AppToaster() {

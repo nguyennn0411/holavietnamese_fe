@@ -1,3 +1,6 @@
+/**
+ * Hướng dẫn tham quan app lần đầu (tour): lần lượt chỉ vào các mục sidebar/header kèm giải thích.
+ */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
@@ -31,6 +34,7 @@ export function requestAppTour() {
   }
 }
 
+// Selector của một mục trong sidebar học viên.
 const sidebarItem = (code) => `.learner-sidebar [data-tour="${code}"]`;
 
 // Steps whose element is not on the page (menu item hidden by an admin, AI button hidden
@@ -145,6 +149,7 @@ const SPOTLIGHT_PADDING = 6;
 /** The card edge the arrow sits on, for each side the card can be placed on. */
 const ARROW_EDGE = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' };
 
+// Tìm phần tử trên trang cho một bước tour.
 function findTarget(step) {
   if (!step?.target) return null;
   const el = document.querySelector(step.target);
@@ -154,6 +159,7 @@ function findTarget(step) {
   return el;
 }
 
+// Đọc cờ "cần hiện tour" đã lưu.
 function readPending() {
   try {
     return localStorage.getItem(APP_TOUR_PENDING_KEY) === 'true';

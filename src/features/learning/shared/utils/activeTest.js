@@ -1,3 +1,6 @@
+/**
+ * Theo dõi bài kiểm tra đang làm (để chặn mở nhiều tab và nhận biết trang kiểm tra).
+ */
 import { contentService } from '@/features/learning/api/contentService';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 
@@ -14,6 +17,7 @@ const STORAGE_KEY = 'hola:active-quiz-attempt';
 export const ACTIVE_TEST_HEARTBEAT_MS = 4000;
 export const ACTIVE_TEST_STALE_MS = 15000;
 
+// Đọc / đánh dấu / xóa bài kiểm tra đang làm.
 export function readActiveTest() {
   try {
     const record = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -42,6 +46,7 @@ export function clearActiveTest(kind, id) {
   }
 }
 
+// Bản ghi còn mới không.
 export function isActiveTestFresh(record, now = Date.now()) {
   return Boolean(record?.ts) && now - Number(record.ts) < ACTIVE_TEST_STALE_MS;
 }
@@ -72,6 +77,7 @@ const TEST_ROUTE_PATTERNS = [
   /^\/onboarding\/placement-test/,
 ];
 
+// Đường dẫn có phải trang làm bài kiểm tra không.
 export function isTestRoute(pathname = '') {
   return TEST_ROUTE_PATTERNS.some(pattern => pattern.test(pathname));
 }

@@ -1,3 +1,4 @@
+// Tên các quyền nội dung mà BE cấp.
 export const CONTENT_PERMISSIONS = Object.freeze({
   VOCABULARY_READ: 'VOCABULARY_READ',
   VOCABULARY_WRITE: 'VOCABULARY_WRITE',
@@ -15,6 +16,7 @@ const values = (items) => (Array.isArray(items) ? items : items ? [items] : [])
   .map((item) => typeof item === 'string' ? item : (item.name || item.authority))
   .filter(Boolean);
 
+// Lấy danh sách quyền và vai trò của người dùng.
 export const userPermissions = (user) => values(user?.permissions);
 export const userRole = (user) => {
   const role = typeof user?.role === 'string' ? user.role : (user?.role?.name || user?.role?.authority || '');
@@ -27,6 +29,7 @@ export const isAdministrator = (user) => hasRole(user, 'ADMIN');
 
 const hasAny = (user, permissions) => permissions.some((permission) => hasPermission(user, permission));
 
+// Quyền với Từ vựng: xem, sửa, nhập file, duyệt/xuất bản.
 export const canReadVocabulary = (user) => isContentCreator(user) || isAdministrator(user) || hasAny(user, [
   CONTENT_PERMISSIONS.VOCABULARY_READ,
   CONTENT_PERMISSIONS.VOCABULARY_WRITE,
@@ -43,6 +46,7 @@ export const canReviewVocabulary = (user) => isAdministrator(user) || hasAny(use
 ]);
 export const canPublishVocabulary = canReviewVocabulary;
 
+// Quyền với Khám phá Việt Nam: xem, sửa, gắn liên kết, duyệt/xuất bản.
 export const canReadExplore = (user) => isContentCreator(user) || isAdministrator(user) || hasAny(user, [
   CONTENT_PERMISSIONS.EXPLORE_READ,
   CONTENT_PERMISSIONS.EXPLORE_WRITE,
@@ -60,6 +64,7 @@ export const canReviewExplore = (user) => isAdministrator(user) || hasAny(user, 
 ]);
 export const canPublishExplore = canReviewExplore;
 
+// Quyền với Văn hóa Việt Nam.
 export const canReadCulture = (user) => isContentCreator(user) || isAdministrator(user);
 export const canWriteCulture = (user) => isContentCreator(user) || isAdministrator(user);
 export const canReviewCulture = (user) => isAdministrator(user);

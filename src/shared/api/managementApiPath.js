@@ -1,3 +1,6 @@
+/**
+ * Chọn tiền tố API quản lý theo vai trò: Content Creator dùng /api/content, Admin dùng /api/admin.
+ */
 const normalizedRole = () => {
   if (typeof localStorage === 'undefined') return 'ADMIN';
   const directRole = localStorage.getItem('role');

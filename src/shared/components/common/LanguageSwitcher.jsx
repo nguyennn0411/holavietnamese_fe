@@ -1,6 +1,10 @@
+/**
+ * Nút chuyển ngôn ngữ EN/VI (có cờ), lưu lựa chọn và đổi ngôn ngữ toàn app.
+ */
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+// Cờ Anh (SVG).
 export function UkFlag({ className = '' }) {
   const clipId = useId();
   const diagId = useId();
@@ -29,6 +33,7 @@ export function UkFlag({ className = '' }) {
   );
 }
 
+// Cờ Việt Nam (SVG).
 export function VnFlag({ className = '' }) {
   const clipId = useId();
   return (
@@ -53,6 +58,7 @@ export function VnFlag({ className = '' }) {
   );
 }
 
+// Nút chuyển ngôn ngữ.
 export function LanguageSwitcher({ compact = false, className = '' }) {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage?.startsWith('vi') ? 'vi' : 'en';

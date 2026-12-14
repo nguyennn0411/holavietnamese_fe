@@ -1,3 +1,6 @@
+/**
+ * Thanh tiến độ (0–100%) có nhãn tùy chọn.
+ */
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 
 export function ProgressBar({ value, label = null, className = '' }) {

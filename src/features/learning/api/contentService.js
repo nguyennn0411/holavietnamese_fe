@@ -1,3 +1,6 @@
+/**
+ * Gọi API nội dung bài học: liên kết nội dung, tải media (ảnh/audio/video) lên Cloudinary.
+ */
 import { httpClient } from '@/shared/api/httpClient';
 import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath, managementResourcePath } from '@/shared/api/managementApiPath';
@@ -7,6 +10,7 @@ const request = (path, method = 'GET', body, signal) => localStorage.getItem('to
   ? axiosClient.request({ url: `/api${path}`, method, data: body, signal })
   : httpClient(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }), ...(signal ? { signal } : {}) });
 
+// Tải file lên Cloudinary bằng chữ ký do BE cấp.
 async function uploadSignedMedia(file, endpoint, expectedType) {
   const signed = await axiosClient.post(endpoint);
   const signature = signed?.result ?? signed;
@@ -30,6 +34,7 @@ async function uploadSignedMedia(file, endpoint, expectedType) {
   return uploaded.secure_url;
 }
 
+// Dịch vụ nội dung.
 export const contentService = {
   async lessonLearningLinks(lessonId, signal) {
     const response = await axiosClient.get(managementApiPath(`/learning-content-links/lessons/${lessonId}`), { signal });

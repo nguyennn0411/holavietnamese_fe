@@ -1,3 +1,6 @@
+/**
+ * Theo dõi ngày hiện tại (đổi phiên luyện tập khi sang ngày mới).
+ */
 import { useEffect, useState } from 'react';
 import { getCoachDay } from '../../../utils/coachDay';
 

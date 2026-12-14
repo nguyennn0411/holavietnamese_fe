@@ -1,3 +1,6 @@
+/**
+ * Trang quản trị huy hiệu/thành tích: tạo, sửa, điều kiện đạt.
+ */
 import { useState, useEffect, useMemo } from 'react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Modal } from '@/shared/components/common/Modal';
@@ -12,6 +15,7 @@ import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
 const PAGE_SIZE = 10;
 
+// Danh mục và loại điều kiện của huy hiệu.
 const CATEGORIES = [
   { value: 'LESSON', label: 'Bài học', labelEn: 'Lessons', icon: BookOpen, color: '#2563EB' },
   { value: 'STREAK', label: 'Chuỗi học', labelEn: 'Streaks', icon: Flame, color: '#EA580C' },
@@ -29,6 +33,7 @@ const CONDITION_TYPES = [
   { value: 'AI_ROLEPLAY_COMPLETED', label: 'Số lượt hội thoại AI hoàn thành', labelEn: 'AI roleplays finished', unit: 'lượt' },
 ];
 
+// Huy hiệu rỗng (form tạo mới).
 const initialBadge = {
   code: '',
   name: '',
@@ -41,6 +46,7 @@ const initialBadge = {
   status: 'ACTIVE',
 };
 
+// Trang quản trị huy hiệu.
 export function AdminAchievementsPage() {
   useTextLanguage();
   const [achievements, setAchievements] = useState([]);

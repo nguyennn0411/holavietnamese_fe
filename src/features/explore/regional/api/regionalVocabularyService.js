@@ -1,3 +1,6 @@
+/**
+ * Gọi API từ vựng vùng miền (Bắc/Trung/Nam): phía học viên và phía quản trị.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath } from '@/shared/api/managementApiPath';
 

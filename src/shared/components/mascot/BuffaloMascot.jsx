@@ -1,3 +1,6 @@
+/**
+ * Linh vật trâu (Nghé) với nhiều tư thế và bong bóng lời thoại.
+ */
 import { useReducedMotion } from 'motion/react';
 import welcomeImg from '@/assets/mascot/nghe-welcome.webp';
 import teachingImg from '@/assets/mascot/nghe-teaching.webp';
@@ -9,6 +12,7 @@ import correctionImg from '@/assets/mascot/nghe-correction.webp';
 import idleImg from '@/assets/mascot/nghe-idle.webp';
 import '@/shared/components/mascot/mascot.css';
 
+// Ảnh linh vật theo từng tư thế.
 const mascotImages = {
   welcome: welcomeImg,
   teaching: teachingImg,

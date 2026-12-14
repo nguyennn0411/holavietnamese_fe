@@ -1,3 +1,6 @@
+/**
+ * Trang quản trị nội dung site: bật/tắt mục menu, banner và tính năng.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useSiteContent } from '@/features/admin/context/SiteContentContext';

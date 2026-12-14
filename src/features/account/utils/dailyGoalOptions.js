@@ -1,3 +1,6 @@
+/**
+ * Các lựa chọn mục tiêu học mỗi ngày (số phút).
+ */
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 /** Daily study goal choices, shared by Settings and Profile. Call at render time (labels follow the UI language). */

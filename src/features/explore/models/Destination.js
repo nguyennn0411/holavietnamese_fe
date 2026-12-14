@@ -1,3 +1,6 @@
+/**
+ * Mô hình dữ liệu điểm đến: trạng thái, vùng miền, chuyển đổi form ↔ API.
+ */
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 export const DESTINATION_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED'];
@@ -7,6 +10,7 @@ export const DESTINATION_REGIONS = [
   { value: 'SOUTH', vi: 'Miền Nam', en: 'South' },
 ];
 
+// Tạo bản nháp form từ dữ liệu điểm đến.
 export function destinationDraft(entry) {
   return {
     nameVi: entry?.nameVi ?? '',
@@ -22,6 +26,7 @@ export function destinationDraft(entry) {
   };
 }
 
+// Tạo dữ liệu gửi API từ form.
 export function destinationPayload(draft) {
   const text = (value, label, max, required = false) => {
     const trimmed = (value ?? '').trim();
@@ -53,4 +58,5 @@ export function destinationPayload(draft) {
   return payload;
 }
 
+// Định dạng ngày theo ngôn ngữ.
 export const destinationDate = value => value ? new Date(value).toLocaleString(bilingualLabel('vi', 'en') === 'en' ? 'en-US' : 'vi-VN') : '—';

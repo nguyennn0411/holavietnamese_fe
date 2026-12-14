@@ -1,3 +1,6 @@
+/**
+ * Danh sách thẻ so sánh từ vựng vùng miền (bỏ các mục không có khác biệt).
+ */
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
@@ -7,16 +10,19 @@ import { ROUTES } from '@/constants/routes';
 import { RegionalVocabularyComparisonCard } from '@/features/explore/regional/components/RegionalVocabularyComparisonCard';
 import '@/features/explore/regional/components/regional.css';
 
+// Chuẩn hóa từ để so sánh.
 function normalizeWord(value) {
   return String(value || '').trim().toLocaleLowerCase('vi');
 }
 
+// Ghi chú có phải câu chung chung không.
 function isGenericStandardNote(note) {
   const text = String(note || '').trim();
   if (!text) return true;
   return /^(Từ phổ thông|Lời chào phổ thông|Standard\s+(Vietnamese\s+)?(word|greeting))/i.test(text);
 }
 
+// Biến thể có thực sự khác từ chuẩn không.
 function hasComparisonValue(standardWord, standardPronunciation, variant) {
   const std = normalizeWord(standardWord);
   const local = normalizeWord(variant?.word);
@@ -187,6 +193,7 @@ export function groupRegionalVocabularyCards(regionalVariants = [], vocabulary =
   return cards;
 }
 
+// Danh sách thẻ.
 export function RegionalVocabularyComparisonCards({
   regionalVariants = [],
   vocabulary = [],

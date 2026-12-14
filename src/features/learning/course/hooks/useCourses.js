@@ -1,3 +1,6 @@
+/**
+ * Hook tải danh sách khóa học và chi tiết một khóa.
+ */
 import { useCallback } from 'react'
 import { courseService } from '@/features/learning/course/api/courseService'
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource'

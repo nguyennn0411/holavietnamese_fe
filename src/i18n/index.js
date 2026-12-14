@@ -1,3 +1,7 @@
+/**
+ * Khởi tạo i18next (song ngữ Việt/Anh): đọc ngôn ngữ đã lưu, nạp bản dịch và đồng bộ
+ * thuộc tính lang của thẻ <html>.
+ */
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
@@ -26,6 +30,7 @@ if (!i18n.isInitialized) {
     });
 }
 
+// Cập nhật <html lang> theo ngôn ngữ đang chọn (ảnh hưởng tới đọc màn hình và giọng đọc).
 const syncDocumentLanguage = (language) => {
   if (typeof document !== 'undefined') document.documentElement.lang = language?.startsWith('vi') ? 'vi' : 'en';
 };

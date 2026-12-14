@@ -1,3 +1,6 @@
+/**
+ * Thẻ cài đặt nhận email thông báo (nhắc học, báo cáo tuần, khuyến mãi…).
+ */
 import {
   Award,
   BarChart3,
@@ -14,6 +17,7 @@ import {
 } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 
+// Danh sách loại email có thể bật/tắt.
 const EMAIL_PREFERENCE_ITEMS = [
   {
     key: 'learningEmailEnabled',
@@ -74,6 +78,7 @@ const EMAIL_PREFERENCE_ITEMS = [
   },
 ];
 
+// Thẻ cài đặt.
 export function EmailNotificationPreferencesCard({
   form,
   userRole,

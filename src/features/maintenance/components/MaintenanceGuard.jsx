@@ -1,3 +1,6 @@
+/**
+ * Chặn app khi hệ thống đang bảo trì (admin vẫn vào được).
+ */
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useMaintenance } from '../context/MaintenanceContext';

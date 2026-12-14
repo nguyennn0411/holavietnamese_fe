@@ -1,3 +1,6 @@
+/**
+ * Khu bài kiểm tra cuối cấp: điều kiện mở khóa, bắt đầu, làm bài, xem kết quả, lên cấp.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';

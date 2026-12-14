@@ -1,3 +1,6 @@
+/**
+ * Lưới các thẻ giới thiệu tính năng trên trang chủ khách.
+ */
 import { TonePitchCard } from '@/features/home/components/home/guest/bento/TonePitchCard';
 import { AiTutorPreviewCard } from '@/features/home/components/home/guest/bento/AiTutorPreviewCard';
 import { FlashcardPreviewCard } from '@/features/home/components/home/guest/bento/FlashcardPreviewCard';

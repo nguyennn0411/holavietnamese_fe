@@ -1,3 +1,6 @@
+/**
+ * Hook tải dữ liệu bất đồng bộ: trả về { data, loading, error, reload } và tự hủy request cũ.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react'
 // The caller supplies a stable loader. Invalidate previous requests on navigation/retry.
 export function useAsyncResource(loader) {

@@ -1,3 +1,6 @@
+/**
+ * Điều hướng bài học: bài trước/sau, hoàn thành bài.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, Check, Lock } from 'lucide-react';

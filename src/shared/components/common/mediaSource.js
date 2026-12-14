@@ -1,9 +1,13 @@
+/**
+ * Chuẩn hóa nguồn media: ánh xạ audio sang Cloudinary, ảnh/video, link YouTube thành link nhúng.
+ */
 import cloudinaryAudioUrls from './cloudinaryAudioUrls.js';
 
 const configuredApiOrigin = (import.meta.env?.VITE_API_BASE_URL || '')
   .replace(/\/api\/?$/, '')
   .replace(/\/$/, '');
 
+// Đổi tên file audio sang URL Cloudinary đã tải lên (nếu có).
 export function cloudinaryAudioSource(source, urls = cloudinaryAudioUrls) {
   return urls[source] || source;
 }
@@ -29,6 +33,7 @@ export function mediaSource(value, type = 'image') {
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
+// Đọc thời điểm bắt đầu (t=…) trong link YouTube.
 function youtubeStartSeconds(value) {
   if (!value) return 0;
   if (/^\d+$/.test(value)) return Number(value);

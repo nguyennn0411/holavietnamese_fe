@@ -1,3 +1,7 @@
+/**
+ * Các màn khảo sát ban đầu: chào mừng → lý do → trình độ → lợi ích → mục tiêu → lộ trình
+ * → bài kiểm tra xếp lớp → hoàn thành.
+ */
 import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -18,6 +22,7 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { requestAppTour } from '@/shared/components/learner/AppTour';
 
+// Đọc câu tiếng Việt bằng giọng máy.
 const speak = (text) => {
   if (!('speechSynthesis' in window)) return false;
   stopVietnameseSpeech();
@@ -27,6 +32,7 @@ const speak = (text) => {
   return true;
 };
 
+// Âm báo đúng/sai.
 const playFeedbackTone = (correct) => {
   try {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -43,6 +49,7 @@ const playFeedbackTone = (correct) => {
   } catch { /* Audio feedback is an optional enhancement. */ }
 };
 
+// Màn chào mừng.
 export function WelcomePage() {
   const navigate = useNavigate();
   const { reset } = useOnboarding();
@@ -100,6 +107,7 @@ export function WelcomePage() {
   );
 }
 
+// Màn chọn lý do học.
 export function ReasonPage() {
   const { data, update, reset } = useOnboarding();
   const navigate = useNavigate();
@@ -159,6 +167,7 @@ export function ReasonPage() {
   );
 }
 
+// Màn chọn trình độ hiện tại.
 export function LevelPage() {
   const { data, update } = useOnboarding();
   const navigate = useNavigate();
@@ -198,6 +207,7 @@ export function LevelPage() {
   );
 }
 
+// Màn giới thiệu lợi ích.
 export function BenefitsPage() {
   const navigate = useNavigate();
   const { data } = useOnboarding();
@@ -240,6 +250,7 @@ export function BenefitsPage() {
   );
 }
 
+// Màn chọn mục tiêu học mỗi ngày.
 export function DailyGoalPage() {
   const { data, update } = useOnboarding();
   const navigate = useNavigate();
@@ -286,6 +297,7 @@ export function DailyGoalPage() {
   );
 }
 
+// Màn gợi ý lộ trình.
 export function LearningPathPage() {
   const { data, update } = useOnboarding();
   const navigate = useNavigate();
@@ -789,6 +801,7 @@ function PlacementTestRunner() {
   );
 }
 
+// Bộ chạy câu hỏi (bài học thử / bài kiểm tra xếp lớp).
 function ExerciseRunner({ mode }) {
   if (mode === 'placement') {
     return <PlacementTestRunner />;
@@ -1042,6 +1055,7 @@ function LessonExerciseRunner() {
   );
 }
 
+// Màn bài học thử đầu tiên.
 export function FirstLessonPage() {
   const { data } = useOnboarding();
   const [practiceStarted, setPracticeStarted] = useState(false);
@@ -1084,6 +1098,7 @@ export function FirstLessonPage() {
 }
 export const PlacementTestPage = () => <ExerciseRunner mode="placement" />;
 
+// Màn hoàn thành khảo sát.
 export function CompletionPage() {
   const { data } = useOnboarding();
   const location = useLocation();

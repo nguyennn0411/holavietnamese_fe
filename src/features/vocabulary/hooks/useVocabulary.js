@@ -1,3 +1,6 @@
+/**
+ * Các hook tải dữ liệu sổ tay: danh sách, phân trang, chi tiết, lựa chọn khóa/bài học.
+ */
 import { useCallback, useEffect, useState } from 'react'
 import { vocabularyService } from '@/features/vocabulary/api/vocabularyService'
 import { courseService } from '@/features/learning/course/api/courseService'

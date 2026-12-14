@@ -1,3 +1,6 @@
+/**
+ * Form tạo/sửa câu hỏi (trắc nghiệm, điền từ, dịch, sắp xếp…).
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';

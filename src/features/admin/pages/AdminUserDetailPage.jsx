@@ -1,3 +1,6 @@
+/**
+ * Trang chi tiết một người dùng (thông tin, vai trò, trạng thái, hoạt động).
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { formatRegistrationDate } from '@/shared/utils/dateFormat';
 import { useState, useEffect, useCallback } from 'react';

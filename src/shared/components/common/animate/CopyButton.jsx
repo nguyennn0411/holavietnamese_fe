@@ -1,3 +1,6 @@
+/**
+ * Nút sao chép vào clipboard, đổi icon thành dấu tích khi đã sao chép.
+ */
 import React, { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { cn } from '@/utils/cn';

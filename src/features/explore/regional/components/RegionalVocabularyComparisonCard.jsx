@@ -1,3 +1,6 @@
+/**
+ * Thẻ so sánh từ vựng giữa từ chuẩn và biến thể vùng miền.
+ */
 import { ArrowLeftRight, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BilingualText } from '@/shared/components/common/BilingualText';
@@ -10,10 +13,12 @@ const REGION_LABELS = {
   SOUTH: { vi: 'Miền Nam', en: 'Southern Vietnam' },
 };
 
+// Nhãn vùng miền theo ngôn ngữ.
 export function regionLabelFor(region) {
   return REGION_LABELS[region] || { vi: 'Địa phương', en: 'Local' };
 }
 
+// Thẻ so sánh.
 export function RegionalVocabularyComparisonCard({
   group,
   savedEntry = null,

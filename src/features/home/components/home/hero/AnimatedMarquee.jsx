@@ -1,3 +1,6 @@
+/**
+ * Dải chữ chạy ngang (trang trí).
+ */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 

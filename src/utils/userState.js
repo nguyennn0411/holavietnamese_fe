@@ -1,3 +1,4 @@
+// Khóa localStorage đánh dấu máy đã từng đăng nhập.
 export const HAS_ACCOUNT_KEY = 'hola:has_account';
 
 /**

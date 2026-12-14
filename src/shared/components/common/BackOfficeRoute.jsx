@@ -1,3 +1,7 @@
+/**
+ * Guard cho khu quản trị: chỉ cho ADMIN và CONTENT_CREATOR vào /admin và /content,
+ * đồng thời chuyển đúng khu theo vai trò.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';

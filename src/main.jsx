@@ -1,3 +1,6 @@
+/**
+ * Điểm khởi động của ứng dụng React: nạp CSS toàn cục, i18n rồi gắn <App /> vào thẻ #root.
+ */
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'

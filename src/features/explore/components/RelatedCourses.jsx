@@ -1,3 +1,6 @@
+/**
+ * Danh sách khóa học liên quan tới điểm đến.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Clock, Layers, RotateCcw } from 'lucide-react';
@@ -5,6 +8,7 @@ import axiosClient from '@/shared/api/axiosClient';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { CourseThumbnail } from '@/features/learning/course/components/CourseInfo';
 
+// Màu nhãn theo cấp độ.
 const LEVEL_BADGE_STYLES = {
   A1: 'bg-emerald-600/95 text-white border-emerald-400/50',
   A2: 'bg-teal-600/95 text-white border-teal-400/50',

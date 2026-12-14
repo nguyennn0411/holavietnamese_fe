@@ -1,3 +1,6 @@
+/**
+ * Dải thông báo lỗi ngắn hiển thị ở đầu layout.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { CircleAlert, X } from 'lucide-react';
 export function LayoutToast({ message, onClose }) {

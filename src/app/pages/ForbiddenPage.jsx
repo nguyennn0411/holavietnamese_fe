@@ -1,3 +1,6 @@
+/**
+ * Trang 403: hiển thị khi người dùng không có quyền truy cập trang đang mở.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { Link } from 'react-router-dom';

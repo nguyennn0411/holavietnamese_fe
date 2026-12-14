@@ -1,3 +1,6 @@
+/**
+ * Hiển thị HTML từ nội dung nhập vào một cách an toàn: lọc bỏ thẻ/thuộc tính nguy hiểm (chống XSS).
+ */
 import { useMemo } from 'react';
 
 const ALLOWED_TAGS = new Set([
@@ -8,6 +11,7 @@ const ALLOWED_TAGS = new Set([
 ]);
 const ALLOWED_ATTRIBUTES = new Set(['alt', 'colspan', 'dir', 'height', 'href', 'lang', 'rel', 'rowspan', 'scope', 'src', 'title', 'width']);
 
+// Chỉ cho phép đường dẫn http(s), mailto và đường dẫn nội bộ.
 function safeUrl(value) {
   try {
     const url = new URL(value, window.location.origin);
@@ -15,6 +19,7 @@ function safeUrl(value) {
   } catch { return false; }
 }
 
+// Làm sạch chuỗi HTML.
 export function sanitizeImportedHtml(html = '') {
   if (typeof DOMParser === 'undefined') return '';
   const document = new DOMParser().parseFromString(String(html), 'text/html');
@@ -34,6 +39,7 @@ export function sanitizeImportedHtml(html = '') {
   return document.body.innerHTML;
 }
 
+// Component hiển thị HTML đã làm sạch.
 export function SafeImportedHtml({ html, className = '' }) {
   const safe = useMemo(() => sanitizeImportedHtml(html), [html]);
   return <div className={`imported-rich-html ${className}`.trim()} dangerouslySetInnerHTML={{ __html: safe }} />;

@@ -1,3 +1,6 @@
+/**
+ * Trang đọc bài văn hóa: nội dung, ảnh, từ vựng (lưu vào sổ tay), bài liên quan.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { generatePath, Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -16,10 +19,12 @@ import { aiTutorService } from '@/features/ai/api/aiTutorService';
 import { ROUTES } from '@/constants/routes';
 
 const CULTURE_VOCAB_PAGE_SIZE = 6;
+// Chuẩn hóa chuỗi để so khớp (bỏ dấu, chữ thường).
 const keyOf = value => String(value || '').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '');
 const savedKey = value => `${keyOf(value?.word)}::${keyOf(value?.meaning)}`;
 const positiveMasterId = value => (value != null && /^\d+$/.test(String(value)) && Number(value) > 0 ? Number(value) : null);
 
+// Tạo bảng tra nhanh các từ đã lưu trong sổ tay.
 function buildSavedLookups(notebook = []) {
   const byKey = new Map();
   const byMasterId = new Map();
@@ -32,6 +37,7 @@ function buildSavedLookups(notebook = []) {
   return { byKey, byMasterId };
 }
 
+// Trang chi tiết bài viết.
 export function CultureDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -501,6 +507,7 @@ export function CultureDetailPage() {
   );
 }
 
+// Tiêu đề mục có icon.
 function Heading({ icon: Icon, vi, en, compact = false }) {
   return (
     <div className={`culture-section-heading${compact ? ' compact' : ''}`}>

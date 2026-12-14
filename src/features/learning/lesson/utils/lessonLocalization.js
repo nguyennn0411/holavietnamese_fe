@@ -36,6 +36,7 @@ function cleanText(value) {
     : '';
 }
 
+// Nhãn song ngữ của loại hoạt động.
 export function getActivityTypePair(type) {
   const key = String(type || '').toUpperCase().trim();
   if (ACTIVITY_TYPE_LABELS[key]) {
@@ -76,11 +77,13 @@ export function getLocalizedPair(item, baseKey = 'title', fallback = { vi: '', e
   return { vi, en };
 }
 
+// Lấy văn bản theo ngôn ngữ.
 export function getLocalizedText(item, lang = 'vi', baseKey = 'title', fallback = { vi: '', en: '' }) {
   const pair = getLocalizedPair(item, baseKey, fallback);
   return lang === 'vi' ? pair.vi : pair.en;
 }
 
+// Thời lượng song ngữ.
 export function formatDurationPair(minutes) {
   const value = Number(minutes);
   if (!Number.isFinite(value) || value <= 0) return null;

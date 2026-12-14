@@ -1,3 +1,7 @@
+/**
+ * Quy tắc: học viên có cần làm khảo sát ban đầu trước khi vào app không
+ * (chưa hoàn thành khảo sát và chưa có lộ trình).
+ */
 export function needsLearningPathOnboarding(user, path) {
   if (!user || !path || user.onboardingCompleted === true) return false;
   const role = String(user.role || '').replace(/^ROLE_/, '');

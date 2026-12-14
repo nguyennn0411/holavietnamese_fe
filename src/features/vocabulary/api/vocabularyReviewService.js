@@ -1,3 +1,6 @@
+/**
+ * Gọi API ôn tập từ vựng (lặp lại ngắt quãng): lấy phiên ôn, chấm mức nhớ.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 import { VocabularyEntry } from '@/features/vocabulary/models/VocabularyEntry';
 

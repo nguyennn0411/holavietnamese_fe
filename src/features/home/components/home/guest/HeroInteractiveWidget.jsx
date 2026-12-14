@@ -1,3 +1,6 @@
+/**
+ * Bài học mini tương tác trên banner (ghép câu theo tình huống).
+ */
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -5,6 +8,7 @@ import { Coffee, MapPin, MessageCircle, RotateCcw, ShoppingBag, Volume2 } from '
 import { BuffaloMascot } from '@/shared/components/mascot';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 
+// Icon và nội dung các tình huống.
 const SCENARIO_ICONS = {
   coffee: Coffee,
   prices: ShoppingBag,
@@ -67,6 +71,7 @@ const SCENARIOS = {
 
 export const MINI_LESSON_SCENARIO_COUNT = Object.keys(SCENARIOS).length;
 
+// Widget chính.
 export function HeroInteractiveWidget({ scenario, onScenarioChange }) {
   const { t } = useTranslation('home');
   const isCoffee = scenario === 'coffee';
@@ -115,6 +120,7 @@ export function HeroInteractiveWidget({ scenario, onScenarioChange }) {
   );
 }
 
+// Bài ghép câu.
 function GuestSentenceExercise({ scenario }) {
   const { t } = useTranslation('home');
   const [exerciseIndex, setExerciseIndex] = useState(0);

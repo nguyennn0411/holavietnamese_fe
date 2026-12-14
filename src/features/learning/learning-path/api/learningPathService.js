@@ -1,3 +1,6 @@
+/**
+ * Gọi API lộ trình học: xem lộ trình, gợi ý, áp dụng khóa học, bài kiểm tra cuối cấp, lên cấp.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 
 const resultOf = response => response?.result ?? response;

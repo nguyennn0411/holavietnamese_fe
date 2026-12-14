@@ -1,3 +1,6 @@
+/**
+ * Các hình văn hóa 3D trang trí banner.
+ */
 import { speakVietnamese } from '@/utils/speech';
 import React from 'react';
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';

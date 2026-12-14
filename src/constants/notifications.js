@@ -1,13 +1,16 @@
+// Các loại thông báo hệ thống hỗ trợ.
 export const NOTIFICATION_TYPES = [
   'SYSTEM', 'WELCOME', 'COURSE', 'LESSON', 'QUIZ',
   'ACHIEVEMENT', 'STREAK', 'CONTENT_REVIEW', 'SECURITY',
 ];
 
+// Các nhóm thông báo dùng để lọc trên trang Thông báo.
 export const NOTIFICATION_CATEGORIES = [
   { id: 'all', label: 'Tất cả', labelEn: 'All' },
   { id: 'unread', label: 'Chưa đọc', labelEn: 'Unread' },
 ];
 
+// Đọc ngày giờ từ BE (chuỗi ISO, mảng [năm, tháng…] hoặc số) thành Date.
 export function parseNotificationDate(value) {
   if (!value) return null;
   if (value instanceof Date) return value;
@@ -29,6 +32,7 @@ export function parseNotificationDate(value) {
   return new Date(value);
 }
 
+// Hiển thị thời gian tương đối: "vừa xong", "5 phút trước"…
 export function formatRelativeTime(value, locale = 'vi') {
   const isVi = !locale || String(locale).startsWith('vi');
   if (!value) return isVi ? 'Vừa xong' : 'Just now';
@@ -55,6 +59,7 @@ export function formatRelativeTime(value, locale = 'vi') {
   return formatter.format(-Math.max(1, Math.floor(elapsed / milliseconds)), unit);
 }
 
+// Chuẩn hóa một thông báo từ BE về cùng một dạng để giao diện dùng.
 export function normalizeNotification(item) {
   if (!item || item.id == null) return null;
   const rawType = String(item.type || 'SYSTEM').toUpperCase();
@@ -101,6 +106,7 @@ export function normalizeNotification(item) {
   };
 }
 
+// Lấy dữ liệu thông báo bên trong gói tin SSE.
 export function unwrapSseNotification(payload) {
   return normalizeNotification(payload?.result ?? payload?.notification ?? payload);
 }

@@ -1,8 +1,12 @@
+/**
+ * Bắt lỗi giao diện React: khi một trang bị lỗi thì hiện màn báo lỗi thân thiện thay vì trắng trang.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import React from 'react';
 import { AlertTriangle, Home, RefreshCw, Copy, Check, ChevronDown } from 'lucide-react';
 
 export class ErrorBoundary extends React.Component {
+  // Trạng thái lỗi ban đầu.
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null, errorInfo: null, copied: false, isOpen: false };
@@ -12,6 +16,7 @@ export class ErrorBoundary extends React.Component {
     return { hasError: true, error };
   }
 
+  // Ghi nhận lỗi (log) khi component con bị lỗi.
   componentDidCatch(error, errorInfo) {
     console.error('ErrorBoundary caught an error:', error, errorInfo);
     this.setState({ errorInfo });
@@ -47,6 +52,7 @@ export class ErrorBoundary extends React.Component {
     setTimeout(() => this.setState({ copied: false }), 2000);
   };
 
+  // Hiện màn báo lỗi (có nút tải lại) hoặc nội dung bình thường.
   render() {
     if (this.state.hasError) {
       const { error, errorInfo, copied } = this.state;

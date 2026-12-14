@@ -1,3 +1,4 @@
+// Trả về loại phiên AI dựa trên dữ liệu phiên.
 export function getAiSessionKind(session) {
   const types = [session.kind, session.sessionType, session.type, session.mode]
     .map(value => String(value || '').toLowerCase());
@@ -10,6 +11,7 @@ export function getAiSessionKind(session) {
   return 'tutor';
 }
 
+// Trả về chế độ của phiên AI (trò chuyện tự do hay theo kịch bản).
 export function getAiSessionMode(session) {
   if (getAiSessionKind(session) === 'coach') return 'coach';
   return String(session.mode || 'tutor').toLowerCase();

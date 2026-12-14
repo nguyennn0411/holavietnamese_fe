@@ -1,7 +1,9 @@
+// Bài đã hoàn thành chưa.
 export function isLessonCompleted(lesson) {
   return lesson?.isCompleted === true || lesson?.learningStatus === 'COMPLETED';
 }
 
+// Gắn trạng thái khóa tuần tự cho danh sách bài.
 export function applySequentialLessonLocks(lessons = []) {
   let allPreviousLessonsCompleted = true;
 

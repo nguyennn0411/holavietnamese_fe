@@ -1,3 +1,6 @@
+/**
+ * Bộ chọn nội dung gắn với điểm đến (từ vựng, văn hóa, kịch bản AI, khóa học) trong trang quản trị.
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
@@ -21,6 +24,7 @@ import { exploreCultures, openableExploreScenarios } from '@/features/explore/mo
 import { cultureService } from '@/features/culture/api/cultureService';
 import { contentService } from '@/features/learning/api/contentService';
 
+// Các tab con theo loại nội dung.
 const SUBTABS = [
   { id: 'vocabulary', vi: 'Từ vựng hữu ích', en: 'Useful vocabulary', icon: BookOpen },
   { id: 'culture', vi: 'Bài viết văn hóa', en: 'Culture articles', icon: FileText },
@@ -32,11 +36,13 @@ const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const itemIdOf = (kind, item) => String(kind === 'courses' ? (item?.courseId ?? item?.id) : item?.id);
 
+// Lọc biến thể theo vùng miền.
 const variantsForRegion = (variants, region) => {
   if (!region || !Array.isArray(variants)) return [];
   return variants.filter((variant) => variant?.region === region);
 };
 
+// Tiêu đề hiển thị của một mục.
 function itemTitle(kind, item, label) {
   if (!item) return '—';
   if (kind === 'vocabulary') return item.word || `#${item.id}`;
@@ -48,6 +54,7 @@ function itemTitle(kind, item, label) {
   return title || `#${item.id}`;
 }
 
+// Chuẩn hóa dữ liệu khóa học ứng viên.
 function normalizeCourseCandidate(item) {
   return {
     courseId: Number(item?.courseId ?? item?.id),
@@ -300,6 +307,7 @@ export function DestinationContentEditor({
   );
 }
 
+// Bộ chọn hai cột: danh sách ứng viên và danh sách đã chọn.
 function LinkedContentSplitPicker({ kind, region = '', regionVariantsByWordId, selected, editable, onChange }) {
   const label = useBilingualLabel();
   const [searchInput, setSearchInput] = useState('');

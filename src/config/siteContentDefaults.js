@@ -1,3 +1,7 @@
+/**
+ * Cấu hình nội dung site mặc định (menu sidebar, banner trang chủ) dùng khi chưa tải được
+ * dữ liệu từ BE hoặc BE không trả về mục đó.
+ */
 import guestPhoImage from '@/assets/images/guest-carousel/vietnam-pho-banner.jpg';
 import guestTetImage from '@/assets/images/guest-carousel/vietnam-tet-banner.jpg';
 import guestMidAutumnImage from '@/assets/images/guest-carousel/vietnam-mid-autumn-banner.jpg';
@@ -7,11 +11,13 @@ import learnerMausoleumImage from '@/assets/images/learner-carousel/ho-chi-minh-
 import learnerTetImage from '@/assets/images/learner-carousel/vietnamese-tet.webp';
 import learnerMidAutumnImage from '@/assets/images/learner-carousel/mid-autumn-festival.webp';
 
+// Vị trí đặt menu: sidebar khách và sidebar học viên.
 export const MENU_PLACEMENTS = Object.freeze({
   GUEST: 'GUEST_SIDEBAR',
   LEARNER: 'LEARNER_SIDEBAR',
 });
 
+// Vị trí đặt banner trên trang chủ khách và trang chủ học viên.
 export const BANNER_PLACEMENTS = Object.freeze({
   GUEST_HOME: 'GUEST_HOME_HERO',
   LEARNER_HOME: 'LEARNER_HOME_HERO',
@@ -20,6 +26,7 @@ export const BANNER_PLACEMENTS = Object.freeze({
 /** Menu entries removed from the product (Blog, Listening): hidden even if the server still lists them. */
 export const RETIRED_MENU_CODES = Object.freeze(['GUEST_BLOG', 'LEARNER_BLOG', 'LEARNER_LISTENING']);
 
+// Danh sách menu mặc định (nhãn song ngữ, đường dẫn, icon, thứ tự, cờ tính năng).
 export const DEFAULT_MENU_ITEMS = Object.freeze([
   {
     code: 'GUEST_HOME', placement: MENU_PLACEMENTS.GUEST, labelVi: 'Trang chủ', labelEn: 'Home',
@@ -95,6 +102,7 @@ export const DEFAULT_MENU_ITEMS = Object.freeze([
   },
 ]);
 
+// Danh sách banner mặc định cho trang chủ.
 export const DEFAULT_BANNERS = Object.freeze([
   {
     code: 'GUEST_PHO', placement: BANNER_PLACEMENTS.GUEST_HOME, displayOrder: 10, enabled: true, featureKey: 'GUEST_HOME_HERO',
@@ -174,6 +182,7 @@ export const DEFAULT_BANNERS = Object.freeze([
   },
 ]);
 
+// Ảnh banner đóng gói sẵn trong app, dùng khi banner từ BE không có ảnh.
 export const BUNDLED_BANNER_IMAGES = Object.freeze({
   ...Object.fromEntries(DEFAULT_BANNERS.map((banner) => [banner.code, banner.imageUrl])),
   // Cultural alias fallbacks for Guest banners

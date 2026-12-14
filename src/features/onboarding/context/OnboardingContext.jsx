@@ -1,8 +1,12 @@
+/**
+ * Lưu câu trả lời khảo sát ban đầu (lý do, trình độ, mục tiêu, kết quả kiểm tra) theo từng tài khoản.
+ */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 
 export const LEGACY_STORAGE_KEY = 'hola:onboarding:v1';
 
+// Khóa lưu trữ riêng cho từng người dùng.
 export const getStorageKey = (userId) => {
   if (userId) return `hola:onboarding:user:${userId}`;
   return 'hola:onboarding:guest';
@@ -11,6 +15,7 @@ export const getStorageKey = (userId) => {
 // Deprecated alias for backwards compatibility
 export const STORAGE_KEY = LEGACY_STORAGE_KEY;
 
+// Dữ liệu khảo sát ban đầu (rỗng).
 export const initialOnboardingData = {
   version: 1,
   learningReasons: [],
@@ -37,6 +42,7 @@ export const initialOnboardingData = {
   lessonAnswers: [],
 };
 
+// Đọc dữ liệu đã lưu.
 const readStored = (key) => {
   try {
     const raw = localStorage.getItem(key);
@@ -50,6 +56,7 @@ const readStored = (key) => {
 
 const OnboardingContext = createContext(null);
 
+// Provider khảo sát.
 export function OnboardingProvider({ children }) {
   const auth = useAuth();
   const userId = auth?.user?.userId || auth?.user?.id || null;
@@ -100,6 +107,7 @@ export function OnboardingProvider({ children }) {
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }
 
+// Hook đọc/cập nhật dữ liệu khảo sát.
 export function useOnboarding() {
   const context = useContext(OnboardingContext);
   if (!context) throw new Error('useOnboarding must be used inside OnboardingProvider');

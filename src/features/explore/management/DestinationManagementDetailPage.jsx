@@ -1,3 +1,6 @@
+/**
+ * Trang chi tiết điểm đến trong quản trị: xem nội dung, kiểm tra danh sách, duyệt.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -32,6 +35,7 @@ import { useAuth } from '@/features/auth/context/AuthContext';
 import { canManageExploreLinks, canReviewExplore, canWriteExplore } from '@/utils/permissions/contentAccess';
 import '@/features/explore/components/destinations.css';
 
+// Các mục cần kiểm tra trước khi duyệt.
 const CHECKLIST_ITEMS = [
   { id: 'basic', vi: 'Thông tin cơ bản (tên, slug, vùng miền)', en: 'Basic information (names, slug, region)' },
   { id: 'image', vi: 'Hình ảnh đại diện điểm đến', en: 'Destination cover image' },
@@ -40,6 +44,7 @@ const CHECKLIST_ITEMS = [
   { id: 'links', vi: 'Nội dung liên kết (Từ vựng, Văn hóa, AI, Khóa học)', en: 'Linked content (Vocabulary, Culture, AI, Courses)' },
 ];
 
+// Trang chi tiết.
 export function DestinationManagementDetailPage() {
   const label = useBilingualLabel();
   const location = useLocation();
@@ -296,6 +301,7 @@ export function DestinationManagementDetailPage() {
   );
 }
 
+// Khu duyệt (đồng ý / từ chối).
 function DestinationReviewConsole({ entry, mayReview, actionBusy, linksResource, onDecision }) {
   const label = useBilingualLabel();
   const [contentLangTab, setContentLangTab] = useState('bilingual');

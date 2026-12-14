@@ -1,5 +1,9 @@
+/**
+ * Dữ liệu khóa học thử: lấy khóa, bài, bài kiểm tra và chấm điểm tại máy.
+ */
 import rawData from './trialCoursesFull.json' with { type: 'json' };
 
+// Chuẩn hóa dữ liệu khóa học.
 function hydrateCourse(rawCourse) {
   if (!rawCourse) return null;
   const lessonBySlug = new Map((rawCourse.lessons || []).map((l) => [l.slug, l]));
@@ -46,6 +50,7 @@ export function getTrialQuiz(courseSlug, quizKey) {
   return { course, quiz, lesson };
 }
 
+// Chấm bài kiểm tra thử.
 export function gradeTrialQuiz(quiz, answersMap = {}) {
   const questions = quiz?.questions || [];
   let totalPoints = 0;

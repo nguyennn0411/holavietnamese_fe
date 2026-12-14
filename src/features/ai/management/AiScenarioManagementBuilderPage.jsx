@@ -1,3 +1,6 @@
+/**
+ * Trang soạn/sửa kịch bản hội thoại AI: vai diễn, mục tiêu, cụm từ, gửi duyệt.
+ */
 import { BilingualText, vietnameseLabel, bilingualLabel, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';

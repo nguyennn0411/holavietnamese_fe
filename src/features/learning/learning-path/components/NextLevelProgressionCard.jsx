@@ -1,3 +1,6 @@
+/**
+ * Thẻ lên cấp: sau khi qua bài kiểm tra, chọn khóa học cho cấp độ tiếp theo.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -22,6 +25,7 @@ import { inCourseOrder, withSequentialPathLocks } from '../utils/courseOrder';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
+// Tiêu đề / mô tả / nhãn cấp độ theo ngôn ngữ.
 const titleOf = (item, language = 'vi') => (language === 'vi'
   ? (item?.titleVi || item?.title || item?.titleEn || '')
   : (item?.titleEn || item?.title || item?.titleVi || ''));
@@ -34,6 +38,7 @@ const levelBadgeOf = course => (course?.levelMin && course?.levelMax && course.l
   ? `${course.levelMin}–${course.levelMax}`
   : (course?.level || ''));
 
+// Thẻ lên cấp.
 export function NextLevelProgressionCard({
   progression,
   activePath = [],

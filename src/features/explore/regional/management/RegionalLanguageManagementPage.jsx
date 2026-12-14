@@ -1,3 +1,6 @@
+/**
+ * Trang quản trị từ vựng vùng miền: danh sách, xem chi tiết, soạn, duyệt.
+ */
 import { useCallback, useRef, useState } from 'react';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { PageHeader, Breadcrumb, EmptyState, Notice } from '@/shared/components/common/Ui';
@@ -43,6 +46,7 @@ const REGIONAL_STATUS_DOTS = {
 
 const PAGE_SIZE = 10;
 
+// Trang danh sách.
 export function RegionalLanguageManagementPage() {
   const location = useLocation();
   const managementRoutes = getBackOfficeRoutes(location.pathname);
@@ -588,6 +592,7 @@ export function RegionalLanguageManagementPage() {
   );
 }
 
+// Xem chi tiết một mục.
 function RegionalDetail({ id, onClose }) {
   const label = useBilingualLabel();
   const resource = useAsyncResource(useCallback((signal) => regionalVocabularyManagementService.get(id, { signal }), [id]));
@@ -626,6 +631,7 @@ function RegionalDetail({ id, onClose }) {
   );
 }
 
+// Một trường thông tin trong chi tiết.
 function DetailField({ title, value, wide = false }) {
   return (
     <div className={wide ? 'is-wide' : ''}>
@@ -635,6 +641,7 @@ function DetailField({ title, value, wide = false }) {
   );
 }
 
+// Form soạn/sửa.
 function RegionalEditor({ entry, masters, onClose, onSaved }) {
   const label = useBilingualLabel();
   const [draft, setDraft] = useState(() => regionalDraft(entry));

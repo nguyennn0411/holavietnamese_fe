@@ -1,3 +1,6 @@
+/**
+ * Gọi API sổ tay từ vựng của học viên: thêm, sửa, xóa, luyện tập, lưu từ từ bài học/từ điển.
+ */
 import { VocabularyEntry } from '@/features/vocabulary/models/VocabularyEntry'
 import axiosClient from '@/shared/api/axiosClient'
 import { vocabularyCatalogService } from '@/features/vocabulary/api/vocabularyCatalogService'
@@ -23,6 +26,7 @@ export function notebookMeaningOf(meaning) {
   return raw.trim().slice(0, 1000)
 }
 
+// Tìm từ gốc trong kho từ vựng để gắn vào mục sổ tay.
 async function resolveMasterVocabulary(masterVocabularyId, source) {
   if (
     source &&
@@ -51,6 +55,7 @@ function notifyNotebookChanged(detail) {
   }
 }
 
+// Dịch vụ sổ tay.
 export const vocabularyService = {
   async summary(options = {}) {
     const response = await axiosClient.get('/api/me/vocabulary/summary', options)
@@ -97,6 +102,7 @@ export const vocabularyService = {
     const response = await axiosClient.post('/api/ai/vocabulary/enrich', { word, context, lessonTitle })
     return response?.result ?? response
   },
+  // Lưu một từ vào sổ tay (báo sự kiện để các nơi khác cập nhật).
   async saveWord(source, lessonId = null) {
     const rawMasterId =
       source.masterVocabularyId ??
@@ -146,6 +152,7 @@ export const vocabularyService = {
   }
 }
 
+// Kiểm tra dữ liệu bắt buộc.
 function validate(data) {
   if (!data.word?.trim() || !data.meaning?.trim()) {
     const isVi = typeof localStorage !== 'undefined' && (localStorage.getItem('hola:ui-language') || 'en').startsWith('vi')

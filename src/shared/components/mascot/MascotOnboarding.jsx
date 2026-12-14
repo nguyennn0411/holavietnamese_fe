@@ -1,3 +1,6 @@
+/**
+ * Hướng dẫn nhanh do linh vật dẫn dắt (bong bóng gợi ý trên trang chủ học viên).
+ */
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

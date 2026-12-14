@@ -1,6 +1,10 @@
+/**
+ * Trang Điều khoản sử dụng và Chính sách quyền riêng tư (nội dung song ngữ cố định).
+ */
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/config/support';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 
+// Nội dung Điều khoản sử dụng (tiếng Việt và tiếng Anh).
 const terms = {
   title: ['Điều khoản dịch vụ', 'Terms of Service'],
   sections: [
@@ -28,6 +32,7 @@ const terms = {
   ],
 };
 
+// Nội dung Chính sách quyền riêng tư (tiếng Việt và tiếng Anh).
 const privacy = {
   title: ['Chính sách quyền riêng tư', 'Privacy Policy'],
   sections: [
@@ -55,6 +60,7 @@ const privacy = {
   ],
 };
 
+// Khung hiển thị chung cho một văn bản pháp lý: tiêu đề, ngày cập nhật và các mục.
 function LegalPage({ document }) {
   const { title: [titleVi, titleEn], sections } = document;
 
@@ -86,10 +92,12 @@ function LegalPage({ document }) {
   );
 }
 
+// Trang /terms.
 export function TermsOfServicePage() {
   return <LegalPage document={terms} />;
 }
 
+// Trang /privacy.
 export function PrivacyPolicyPage() {
   return <LegalPage document={privacy} />;
 }

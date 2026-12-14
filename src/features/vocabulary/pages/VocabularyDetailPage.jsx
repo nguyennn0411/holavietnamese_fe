@@ -1,3 +1,6 @@
+/**
+ * Trang chi tiết một từ trong kho từ vựng.
+ */
 
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { useTranslation } from 'react-i18next';

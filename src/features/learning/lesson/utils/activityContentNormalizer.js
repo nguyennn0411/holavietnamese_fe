@@ -6,11 +6,13 @@
  * or fabricating missing translations.
  */
 
+// Làm sạch chuỗi.
 function cleanString(value) {
   if (typeof value !== 'string') return '';
   return value.replace(/\r\n?/g, '\n').trim();
 }
 
+// Chuẩn hóa chuỗi để so sánh.
 function normalizeForComparison(text) {
   return cleanString(text)
     .replace(/[ \t]+\n/g, '\n')
@@ -72,6 +74,7 @@ function isShortModelPhrase(text, activityType) {
   return true;
 }
 
+// Chuẩn hóa nội dung hoạt động về một định dạng chung.
 export function normalizeActivityContent(content = {}, activityType = '') {
   const type = String(activityType || '').toUpperCase();
   const isTranslationExercise = type === 'TRANSLATION';

@@ -1,3 +1,6 @@
+/**
+ * Bảng tiến độ khi làm bài kiểm tra: số câu đã trả lời, nhảy tới câu.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import './quiz-progress-panel.css';
 

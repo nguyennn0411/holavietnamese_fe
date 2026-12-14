@@ -1,3 +1,8 @@
+/**
+ * Layout của học viên và khách: sidebar, thanh trên cùng (trình độ, chuỗi ngày, XP), vùng nội dung,
+ * sidebar Hola AI, footer. Đồng thời tải số liệu học tập, đo thời gian học và chặn học viên mới
+ * chưa làm khảo sát (onboarding).
+ */
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
@@ -30,6 +35,7 @@ import {
 } from '@/shared/utils/userLevel';
 
 
+// Phần khung giao diện (sidebar, topbar, nội dung, AI sidebar) – nhận dữ liệu từ MainLayout.
 function MainLayoutShell({
   isAuthenticated,
   user,
@@ -135,6 +141,7 @@ function MainLayoutShell({
 /** Pages a learner may open before finishing the onboarding survey. */
 const ONBOARDING_FREE_PATHS = new Set([ROUTES.TERMS_OF_SERVICE, ROUTES.PRIVACY_POLICY]);
 
+// Component chính: tải số liệu học viên, xử lý trạng thái sidebar, guard khảo sát rồi vẽ khung.
 export function MainLayout() {
   const { isAuthenticated, user, logout, updateCurrentUser, loading: authLoading } = useAuth();
   const location = useLocation();

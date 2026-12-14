@@ -1,3 +1,6 @@
+/**
+ * Giới thiệu lộ trình học theo cấp độ (A1 → C2).
+ */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';

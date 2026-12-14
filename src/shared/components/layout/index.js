@@ -1,3 +1,6 @@
+/**
+ * Xuất gọn các component layout.
+ */
 export { AppFooter } from '@/shared/components/layout/AppFooter';
 export { AppHeader } from '@/shared/components/layout/AppHeader';
 export { Brand } from '@/shared/components/layout/Brand';

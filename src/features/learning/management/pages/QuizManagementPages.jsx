@@ -1,3 +1,6 @@
+/**
+ * Các trang quản lý ngân hàng câu hỏi và bài kiểm tra.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
@@ -27,6 +30,7 @@ const QUESTION_STATUS_OPTIONS = [
   { value: 'ARCHIVED', label: bilingualLabel('Lưu trữ (ARCHIVED)', 'Archived'), dotColor: '#64748B' },
 ];
 
+// Trang ngân hàng câu hỏi.
 export function QuestionBankManagementPage() {
   const { isAdmin, isContentCreator } = useAuth();
   const [search, setSearch] = useState('');
@@ -293,6 +297,7 @@ export function QuestionBankManagementPage() {
   );
 }
 
+// Sửa một câu hỏi.
 function QuestionEdit({ id, onCancel, onSaved }) {
   const resource = useAsyncResource(useCallback((signal) => contentService.get('questions', id, signal), [id]));
   return (
@@ -311,12 +316,14 @@ function QuestionEdit({ id, onCancel, onSaved }) {
   );
 }
 
+// Trang soạn bài kiểm tra.
 export function QuizManagementBuilderPage() {
   const { quizId } = useParams();
   const resource = useAsyncResource(useCallback((signal) => contentService.get('quizzes', quizId, signal), [quizId]));
   return <ResourceState resource={resource}>{(quiz) => <QuizBuilder key={quiz.id} quiz={quiz} reload={resource.reload} />}</ResourceState>;
 }
 
+// Trình soạn bài kiểm tra.
 function QuizBuilder({ quiz, reload }) {
   const { isAdmin, isContentCreator } = useAuth();
   const [edit, setEdit] = useState(false),
@@ -639,6 +646,7 @@ function QuizBuilder({ quiz, reload }) {
   );
 }
 
+// Bộ chọn câu hỏi từ ngân hàng.
 function QuestionPicker({ selected, onAdd }) {
   const [search, setSearch] = useState(''), [page, setPage] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const resource = useAsyncResource(useCallback((signal) => contentService.list('questions', { q: search, page, size: 10, status: 'PUBLISHED' }, signal), [search, page]));
@@ -721,6 +729,7 @@ function QuestionPicker({ selected, onAdd }) {
   );
 }
 
+// Trang xem trước bài kiểm tra.
 export function QuizManagementPreviewPage() {
   const { quizId } = useParams();
   const resource = useAsyncResource(useCallback(async (signal) => {

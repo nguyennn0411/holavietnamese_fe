@@ -1,3 +1,6 @@
+/**
+ * Biểu đồ đường cong cao độ của thanh điệu.
+ */
 import { useState } from 'react';
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { motion } from 'motion/react';

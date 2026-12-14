@@ -1,3 +1,7 @@
+/**
+ * Đọc tiếng Việt thành tiếng: ưu tiên file ghi âm sẵn (clip), nếu không có thì dùng
+ * giọng đọc tiếng Việt của trình duyệt (SpeechSynthesis).
+ */
 import { toast } from 'sonner';
 import { getStoredAudioSpeed } from '@/features/account/services/userSettingsService';
 
@@ -46,6 +50,7 @@ let clipIds = new Set();
 let activeClip = null;
 let pendingTimer = null;
 
+// Ghi nhận danh sách clip ghi âm có sẵn trên server.
 export function setSpeechClips(ids) {
   clipIds = new Set(ids);
 }
@@ -74,6 +79,7 @@ export function speechClipId(text) {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36).padStart(11, '0');
 }
 
+// Đường dẫn file ghi âm tương ứng với một câu (nếu có).
 export function speechClipUrl(text) {
   const id = speechClipId(text);
   return clipIds.has(id) ? `${CLIP_BASE}${id}.mp3` : null;
@@ -95,6 +101,7 @@ export function stopVietnameseSpeech() {
   if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
 }
 
+// Phát một clip ghi âm; báo lại cho utterance khi bắt đầu/kết thúc.
 async function playClip(url, utterance, request) {
   const audio = new Audio(url);
   const clip = { audio, utterance };
@@ -116,6 +123,7 @@ async function playClip(url, utterance, request) {
   }
 }
 
+// Thông báo khi máy không có giọng đọc tiếng Việt.
 export function vietnameseVoiceMissingMessage() {
   return document.documentElement.lang === 'vi'
     ? 'Thiết bị chưa có giọng đọc tiếng Việt. Hãy cài giọng tiếng Việt trong phần cài đặt giọng nói, hoặc mở trang bằng Microsoft Edge.'

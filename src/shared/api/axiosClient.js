@@ -1,3 +1,7 @@
+/**
+ * Axios dùng chung cho cả app: gắn token, tự làm mới token khi hết hạn (401),
+ * chuẩn hóa thông báo lỗi và xử lý chế độ bảo trì.
+ */
 import axios from 'axios';
 
 const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) || 'http://localhost:8080';
@@ -45,6 +49,7 @@ axiosClient.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
+// Xóa toàn bộ dữ liệu đăng nhập lưu trên trình duyệt (khi token không còn hợp lệ).
 const clearAuthStorage = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');

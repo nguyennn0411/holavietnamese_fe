@@ -1,3 +1,6 @@
+/**
+ * Ô trả lời câu hỏi theo từng loại: trắc nghiệm, điền từ, dịch, ghép cặp, sắp xếp (kéo thả).
+ */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
@@ -8,6 +11,7 @@ import { Check, ChevronLeft, ChevronRight, GripVertical, RotateCcw, X } from 'lu
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 import './reorder-question.css';
 
+// Chọn ô trả lời phù hợp với loại câu hỏi.
 export function QuestionInput({ question, answer = {}, onChange, disabled = false }) {
   useTextLanguage();
   const bLabel = useBilingualLabel();
@@ -240,6 +244,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
   );
 }
 
+// Di chuyển một phần tử trong dãy.
 function reorderSequence(items, fromIndex, toIndex) {
   if (fromIndex < 0 || fromIndex >= items.length) return items;
   const clamped = Math.max(0, Math.min(items.length, toIndex));
@@ -251,6 +256,7 @@ function reorderSequence(items, fromIndex, toIndex) {
   return next;
 }
 
+// Tính vị trí thả khi kéo.
 function computeDropIndex(clientX, clientY, sequence, itemRefs) {
   const rects = sequence
     .map((id, index) => {
@@ -296,6 +302,7 @@ function computeDropIndex(clientX, clientY, sequence, itemRefs) {
   return lastInRow.index + 1;
 }
 
+// Câu hỏi sắp xếp (kéo thả).
 function ReorderQuestionInput({ options = [], sequence = [], onChange, disabled = false }) {
   const bLabel = useBilingualLabel();
   const itemRefs = useRef(new Map());
@@ -723,6 +730,7 @@ function ReorderQuestionInput({ options = [], sequence = [], onChange, disabled 
   );
 }
 
+// Ảnh/audio của một lựa chọn.
 function OptionMedia({ option, index }) {
   const bLabel = useBilingualLabel();
   if (!option.imageUrl && !option.audioUrl) return null;

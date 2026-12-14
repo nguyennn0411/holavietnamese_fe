@@ -1,3 +1,6 @@
+/**
+ * Thẻ một từ trong sổ tay: từ, nghĩa, phát âm, trạng thái nhớ, sửa/xóa.
+ */
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, BookmarkCheck, Calendar, Pencil, Trash2 } from 'lucide-react';
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';

@@ -1,3 +1,6 @@
+/**
+ * Hỗ trợ câu trả lời: đã trả lời chưa, nhãn câu trả lời, di chuyển phần tử.
+ */
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 export function answerPresent(answer) {
   if (typeof answer === 'string') return answer.trim().length > 0;

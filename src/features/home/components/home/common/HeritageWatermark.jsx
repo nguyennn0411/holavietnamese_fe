@@ -1,3 +1,6 @@
+/**
+ * Họa tiết chìm (trang trí nền).
+ */
 import React from 'react';
 
 /**

@@ -1,3 +1,6 @@
+/**
+ * Gọi API liên kết khóa học với điểm đến, bài văn hóa, từ vựng.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath } from '@/shared/api/managementApiPath';
 

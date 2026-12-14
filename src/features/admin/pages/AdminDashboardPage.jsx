@@ -1,7 +1,11 @@
+/**
+ * Trang tổng quan quản trị: số liệu người dùng, nội dung, hoạt động gần đây.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { useState, useEffect } from 'react';
 import { adminService } from '@/features/admin/api/adminService';
 
+// Hiển thị thời gian tương đối (vừa xong, x phút trước…).
 function formatActivityTime(timeValue) {
   if (!timeValue) return '';
   try {
@@ -20,6 +24,7 @@ function formatActivityTime(timeValue) {
   }
 }
 
+// Trang tổng quan.
 export function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);

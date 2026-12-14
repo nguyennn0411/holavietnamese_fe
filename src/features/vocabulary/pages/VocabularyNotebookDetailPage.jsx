@@ -1,3 +1,6 @@
+/**
+ * Chi tiết một từ trong sổ tay (dạng hộp thoại và dạng trang).
+ */
 import { useMemo } from 'react';
 import {
   AlertCircle,
@@ -19,6 +22,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import '@/features/vocabulary/components/dictionary.css';
 import '@/features/vocabulary/components/vocabulary-notebook.css';
 
+// Hộp thoại chi tiết.
 export function VocabularyNotebookDetailModal({
   entryId,
   initialEntry = null,
@@ -249,6 +253,7 @@ export function VocabularyNotebookDetailModal({
   );
 }
 
+// Trang chi tiết.
 export function VocabularyNotebookDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();

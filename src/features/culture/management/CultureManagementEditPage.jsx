@@ -1,3 +1,6 @@
+/**
+ * Trang soạn/sửa bài văn hóa: nội dung song ngữ, ảnh, từ vựng, gửi duyệt.
+ */
 import { BilingualText, vietnameseLabel, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { useState, useEffect } from 'react';
@@ -17,6 +20,7 @@ const tabClass = (active) => `!min-h-0 !min-w-0 h-9 px-3.5 rounded-lg text-[13px
   active ? '!bg-[#EA580C] !text-white shadow-sm' : '!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-white/60'
 }`;
 
+// Màu theo trạng thái bài viết.
 const STATUS_STYLE = {
   DRAFT: { bg: '#f1f5f9', fg: '#475569', border: '#cbd5e1', vi: 'Bản nháp', en: 'Draft' },
   IN_REVIEW: { bg: '#eff6ff', fg: '#1d4ed8', border: '#bfdbfe', vi: 'Chờ Admin duyệt', en: 'In Review' },
@@ -25,6 +29,7 @@ const STATUS_STYLE = {
   ARCHIVED: { bg: '#f8fafc', fg: '#64748b', border: '#e2e8f0', vi: 'Đã lưu trữ', en: 'Archived' },
 };
 
+// Trang soạn bài.
 export function CultureManagementEditPage() {
   useTextLanguage();
   const { id } = useParams();

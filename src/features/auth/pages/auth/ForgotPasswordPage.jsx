@@ -1,3 +1,6 @@
+/**
+ * Trang quên mật khẩu: nhập email để nhận liên kết/mã đặt lại mật khẩu.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { AuthHeader } from '@/features/auth/components/AuthHeader';
 import { AuthFooter } from '@/features/auth/components/AuthFooter';

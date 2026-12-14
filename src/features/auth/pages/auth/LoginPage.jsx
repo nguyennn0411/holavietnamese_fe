@@ -1,3 +1,7 @@
+/**
+ * Trang đăng nhập (email/tên đăng nhập + mật khẩu, Google). Sau khi đăng nhập chuyển
+ * đúng nơi theo vai trò và tình trạng khảo sát ban đầu.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,9 +32,11 @@ export const computeGoogleButtonWidth = (containerWidth) => {
 // Learners never return to back-office pages remembered from a previous account.
 const isBackOfficePath = (path) => /^\/(admin|content)(\/|$)/.test(path);
 
+// Trang đích có phải lộ trình học không.
 const isLearningPathDestination = (path) => [ROUTES.LEARNING_PATH, ROUTES.EDTECH_DASHBOARD]
   .includes(path?.split(/[?#]/, 1)[0].replace(/\/$/, ''));
 
+// Chọn trang chuyển tới cho học viên sau khi đăng nhập (khảo sát / lộ trình / trang trước đó).
 const continueLearnerFlow = (navigate, user, from) => {
   const requestedPath = from && !from.startsWith('/onboarding') && !isBackOfficePath(from) ? from : null;
   if (isLearningPathDestination(requestedPath)) {
@@ -47,6 +53,7 @@ const continueLearnerFlow = (navigate, user, from) => {
   navigate(requestedPath || '/', { replace: true });
 };
 
+// Trang đăng nhập.
 export function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();

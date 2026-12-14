@@ -1,3 +1,6 @@
+/**
+ * Trang chi tiết khóa học: giới thiệu, danh sách chương/bài, đăng ký học, nội dung liên quan.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
@@ -167,6 +170,7 @@ const DEFAULT_OUTCOMES_BY_LEVEL = {
   ],
 };
 
+// Khóa duy nhất cho chương/bài (dùng làm key trong React).
 const getModuleKey = (m, idx) => (m?.id !== undefined && m?.id !== null ? m.id : `mod-${idx}`);
 const getLessonKey = (l, mIdx, lIdx) => (l?.id !== undefined && l?.id !== null ? l.id : `les-${mIdx}-${lIdx}`);
 

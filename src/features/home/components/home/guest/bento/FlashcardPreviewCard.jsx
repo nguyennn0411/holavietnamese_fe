@@ -1,3 +1,6 @@
+/**
+ * Thẻ giới thiệu flashcard (trang chủ khách).
+ */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Layers3, RotateCcw, Volume2 } from 'lucide-react';

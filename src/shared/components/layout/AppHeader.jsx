@@ -1,3 +1,6 @@
+/**
+ * Header kiểu cũ (dùng ở một số trang công khai): logo, menu chính, menu người dùng.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';

@@ -1,3 +1,6 @@
+/**
+ * Đọc và định dạng ngày giờ từ BE (nhiều định dạng khác nhau) cho giao diện.
+ */
 const LOCAL_DATE_TIME_RE =
   /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?$/;
 

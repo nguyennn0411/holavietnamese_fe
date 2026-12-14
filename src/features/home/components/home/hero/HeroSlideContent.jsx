@@ -1,9 +1,13 @@
+/**
+ * Nội dung một slide banner (tiêu đề, mô tả, nút).
+ */
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { localizedSiteField, safeExternalUrl, safeInternalPath } from '@/features/admin/context/SiteContentContext';
 
+// Nút hành động của banner (liên kết nội bộ hoặc ngoài).
 export function BannerAction({ banner, label }) {
   if (!label || banner?.actionType === 'NONE') return null;
   if (banner?.actionType === 'EXTERNAL_URL') {
@@ -15,6 +19,7 @@ export function BannerAction({ banner, label }) {
   return target ? <Link to={target}>{label}<ArrowRight size={18} /></Link> : null;
 }
 
+// Nội dung slide.
 export function HeroSlideContent({ banner, headingAs: Heading = 'h1' }) {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage || i18n.language || 'en';

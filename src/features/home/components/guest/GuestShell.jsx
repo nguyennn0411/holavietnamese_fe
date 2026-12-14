@@ -1,3 +1,6 @@
+/**
+ * Khung giao diện cho khách (chưa đăng nhập): sidebar, thanh trên cùng, header trang chủ, menu điện thoại.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -11,6 +14,7 @@ import { MENU_PLACEMENTS } from '@/config/siteContentDefaults';
 import { ROUTES } from '@/constants/routes';
 import { TRIAL_COURSE_SUMMARIES } from '@/features/learning/trial/data/trialCourseSummaries';
 
+// Lấy các mục menu khách từ cấu hình site.
 function useGuestItems() {
   const { t, i18n } = useTranslation('navigation');
   const { getMenuItems } = useSiteContent();
@@ -32,6 +36,7 @@ function useGuestItems() {
   }), [getMenuItems, language, t]);
 }
 
+// Danh sách liên kết điều hướng.
 function GuestNavigation({ collapsed = false, onNavigate }) {
   const location = useLocation();
   const guestItems = useGuestItems();
@@ -73,6 +78,7 @@ function GuestNavigation({ collapsed = false, onNavigate }) {
   </nav>;
 }
 
+// Sidebar khách.
 export function GuestSidebar({ collapsed, onToggle }) {
   const { t } = useTranslation('navigation');
   return <aside className="guest-sidebar" aria-label={t('guestNavigation')}>
@@ -115,6 +121,7 @@ function TrialBreadcrumb() {
   </nav>;
 }
 
+// Thanh trên cùng của khách.
 export function GuestTopbar({ onOpenMenu }) {
   const { t } = useTranslation('navigation');
   const location = useLocation();
@@ -139,6 +146,7 @@ export function GuestTopbar({ onOpenMenu }) {
   </header>;
 }
 
+// Header trang chủ (landing) của khách.
 export function GuestLandingHeader({ onOpenMenu }) {
   const { t } = useTranslation('navigation');
   const location = useLocation();
@@ -265,6 +273,7 @@ export function GuestLandingHeader({ onOpenMenu }) {
   );
 }
 
+// Menu trượt trên điện thoại.
 export function GuestMobileDrawer({ open, onClose }) {
   const { t } = useTranslation('navigation');
   const closeRef = useRef(null);

@@ -1,3 +1,6 @@
+/**
+ * Trang quản trị vai trò và quyền hạn.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminService } from '@/features/admin/api/adminService';
@@ -50,6 +53,7 @@ const PERMISSION_METADATA = [
   { code: 'PROFILE_CUSTOMIZE', domain: 'Cá nhân', domainEn: 'Personal', descVi: 'Tùy chỉnh mục tiêu hàng ngày và hồ sơ cá nhân', descEn: 'Customize daily study goals and user profile', roles: ['ADMIN', 'CONTENT_CREATOR', 'LEARNER'] },
 ];
 
+// Thẻ mô tả từng vai trò.
 const ROLE_CARDS = [
   {
     role: 'ADMIN',
@@ -95,6 +99,7 @@ const ROLE_CARDS = [
   },
 ];
 
+// Trang vai trò.
 export function AdminRolesPage() {
   useTextLanguage();
   const { confirm, confirmationDialog } = useConfirmDialog();

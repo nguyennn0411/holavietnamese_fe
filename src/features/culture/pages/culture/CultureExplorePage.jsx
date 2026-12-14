@@ -1,3 +1,6 @@
+/**
+ * Trang khám phá văn hóa: tìm kiếm, lọc theo danh mục và điểm đến.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { useState, useEffect } from 'react';
@@ -9,6 +12,7 @@ import { cultureService } from '@/features/culture/api/cultureService';
 import { EmptyState } from '@/shared/components/common/Ui';
 import SearchFilterToolbar from '@/shared/components/common/SearchFilterToolbar';
 
+// Tên điểm đến theo ngôn ngữ.
 const DESTINATION_LOCALES = {
   all: { vi: 'Toàn quốc', en: 'Nationwide' },
   hanoi: { vi: 'Hà Nội', en: 'Hanoi' },
@@ -30,6 +34,7 @@ const getDestName = (dest, lang) => {
   return known?.en || dest.labelEn || dest.nameEn || dest.label || dest.name || 'Nationwide';
 };
 
+// Trang khám phá.
 export function CultureExplorePage() {
   const { i18n } = useTranslation();
   const [currentLang, setCurrentLang] = useState(

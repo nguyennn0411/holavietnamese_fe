@@ -1,3 +1,6 @@
+/**
+ * Trang quản lý danh mục văn hóa: thêm, sửa, xóa, sắp xếp.
+ */
 import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { Modal } from '@/shared/components/common/Modal';
 import { useState, useEffect } from 'react';

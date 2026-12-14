@@ -1,3 +1,6 @@
+/**
+ * Gọi API nhập nội dung từ file Excel: xem trước, sửa dòng, xác nhận, tải file mẫu.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath } from '@/shared/api/managementApiPath';
 

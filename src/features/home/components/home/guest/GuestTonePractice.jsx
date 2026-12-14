@@ -1,3 +1,6 @@
+/**
+ * Khu luyện nghe thanh điệu cho khách.
+ */
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Volume2 } from 'lucide-react';

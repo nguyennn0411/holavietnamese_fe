@@ -1,3 +1,6 @@
+/**
+ * Banner kêu gọi đăng ký cuối trang chủ.
+ */
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

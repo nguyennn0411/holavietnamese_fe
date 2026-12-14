@@ -1,3 +1,6 @@
+/**
+ * Danh sách hoạt động học tập gần đây.
+ */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
@@ -5,6 +8,7 @@ import { Award, BookOpen, Clock, Flame, Sparkles, Trophy, Zap, Check } from 'luc
 import { EmptyState } from '@/shared/components/common/Ui';
 import { formatRelativeTime } from '@/constants/notifications';
 
+// Icon/màu theo loại hoạt động.
 function getActivityMeta(activity) {
   const eventType = String(activity.eventType || '').toUpperCase();
   if (eventType.includes('LESSON')) {
@@ -77,6 +81,7 @@ function getActivityMeta(activity) {
   };
 }
 
+// Tiêu đề hoạt động theo ngôn ngữ.
 function getActivityTitle(activity, isVi) {
   if (isVi) {
     return activity.titleVi || activity.description || activity.title || activity.eventName || 'Hoạt động học tập';

@@ -1,3 +1,6 @@
+/**
+ * Trang cài đặt hệ thống: chế độ bảo trì, email, giới hạn AI, bảo mật…
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState, useEffect } from 'react';
 import { adminService } from '@/features/admin/api/adminService';
@@ -327,6 +330,7 @@ function SwitchToggle({ checked, onChange, id, label, description, disabled = fa
   );
 }
 
+// Trang cài đặt hệ thống.
 export function AdminSettingsPage() {
   useTextLanguage();
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);

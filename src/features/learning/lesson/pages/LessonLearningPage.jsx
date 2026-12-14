@@ -1,3 +1,6 @@
+/**
+ * Trang học bài: nội dung, hoạt động, sidebar, trợ lý AI, chuyển sang bài kiểm tra.
+ */
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
@@ -24,6 +27,7 @@ import {
   List,
 } from 'lucide-react';
 
+// Gửi ngữ cảnh bài học cho trợ lý AI.
 function LessonContextSyncer({ lesson, course, contentLesson, courseId }) {
   const { setLearningContext } = useAiSidebar();
   const lang = useTextLanguage();
@@ -46,12 +50,14 @@ function LessonContextSyncer({ lesson, course, contentLesson, courseId }) {
   return null;
 }
 
+// Trang học bài.
 export function LessonLearningPage() {
   useTextLanguage();
   const { courseId, lessonId } = useParams();
   return <LessonScreen key={courseId} courseId={courseId} lessonId={lessonId} />;
 }
 
+// Màn học một bài.
 function LessonScreen({ courseId, lessonId }) {
   const navigate = useNavigate();
   const bLabel = useBilingualLabel();

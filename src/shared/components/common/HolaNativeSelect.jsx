@@ -1,6 +1,10 @@
+/**
+ * Dropdown có giao diện riêng nhưng dùng cú pháp <option> như thẻ <select> gốc.
+ */
 import { Children, Fragment, isValidElement, useState } from 'react';
 import { HolaSelect } from './HolaSelect';
 
+// Lấy chữ hiển thị từ một node React.
 function textOf(node) {
   if (node == null || typeof node === 'boolean') return '';
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -9,6 +13,7 @@ function textOf(node) {
   return '';
 }
 
+// Đọc các <option> con thành danh sách lựa chọn.
 function collectOptions(children, list = []) {
   Children.forEach(children, (child) => {
     if (!isValidElement(child)) return;

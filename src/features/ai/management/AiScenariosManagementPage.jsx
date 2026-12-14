@@ -1,3 +1,6 @@
+/**
+ * Trang danh sách kịch bản AI cho quản trị/người soạn: lọc, duyệt, bật/tắt.
+ */
 import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,6 +12,7 @@ import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
+// Nhãn chủ đề, độ khó và banner trạng thái.
 const TOPIC_MAP = {
   dining: { vi: 'Ẩm thực & Quán xá', en: 'Dining & Street Food' },
   shopping: { vi: 'Mua sắm & Mặc cả', en: 'Shopping & Bargaining' },
@@ -71,6 +75,7 @@ const STATUS_BANNER_CONFIG = {
   },
 };
 
+// Trang danh sách.
 export function AiScenariosManagementPage() {
   const { isAdmin, isContentCreator, user } = useAuth();
   const canCreate = isContentCreator && !isAdmin;

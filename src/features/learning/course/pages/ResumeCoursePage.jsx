@@ -1,3 +1,6 @@
+/**
+ * Trang tiếp tục khóa học: tổng quan khóa, bài học tiếp theo, tiến độ.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState, useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
@@ -97,6 +100,7 @@ function getLessonTypeInfo(lesson) {
   };
 }
 
+// Định dạng thời lượng.
 function formatDuration(minutes) {
   if (!minutes || minutes <= 0) return bilingualLabel('15 phút', '15 min');
   if (minutes < 60) return bilingualLabel(`${minutes} phút`, `${minutes} min`);
@@ -105,6 +109,7 @@ function formatDuration(minutes) {
   return remainingMins > 0 ? `${hours}h ${remainingMins}m` : bilingualLabel(`${hours} giờ`, `${hours} hrs`);
 }
 
+// Trang tiếp tục học.
 export function ResumeCoursePage() {
   const { courseId } = useParams();
 
@@ -149,6 +154,7 @@ export function ResumeCoursePage() {
   );
 }
 
+// Phần tổng quan khóa học.
 function CourseOverviewView({ course, enrollment, lastAccessedLessonId }) {
   // Chuẩn hóa danh sách module (hỗ trợ metadata, description và gom bài học chưa nhóm)
   const modules = useMemo(() => {

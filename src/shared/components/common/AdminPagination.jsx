@@ -1,3 +1,6 @@
+/**
+ * Thanh phân trang cho các bảng quản trị: số trang, nút trước/sau, số dòng mỗi trang.
+ */
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useBilingualLabel } from '@/shared/components/common/BilingualText';
 

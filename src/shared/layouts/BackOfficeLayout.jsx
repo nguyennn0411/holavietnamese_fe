@@ -1,3 +1,7 @@
+/**
+ * Layout khu quản trị (/admin) và quản lý nội dung (/content): sidebar nhóm chức năng,
+ * thanh trên cùng và vùng nội dung.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
@@ -32,6 +36,7 @@ import { PageTransition } from '@/shared/components/common/PageTransition';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { canReadExplore, canReadVocabulary, canReadCulture } from '@/utils/permissions/contentAccess';
 
+// Các nhóm menu trong sidebar quản trị, lọc theo vai trò và quyền.
 const groups = [
   {
     title: 'Tổng quan',
@@ -76,6 +81,7 @@ const groups = [
   },
 ];
 
+// Layout chính của khu quản trị.
 export function BackOfficeLayout() {
   useTextLanguage();
   const { user, logout, isAdmin, isContentCreator } = useAuth();

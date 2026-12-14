@@ -1,3 +1,6 @@
+/**
+ * Hộp thoại xác nhận xóa từ khỏi sổ tay.
+ */
 import { useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';

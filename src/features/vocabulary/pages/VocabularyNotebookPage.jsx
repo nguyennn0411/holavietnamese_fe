@@ -1,3 +1,6 @@
+/**
+ * Trang sổ tay từ vựng: tìm kiếm, lọc, phân trang, thêm/sửa/xóa, vào ôn tập.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -30,11 +33,13 @@ import '@/features/vocabulary/components/vocabulary-notebook.css';
 
 const PAGE_SIZE = 20;
 
+// Đọc số nguyên dương từ URL.
 function readPositiveInt(value) {
   const num = Number(value);
   return Number.isInteger(num) && num >= 0 ? num : 0;
 }
 
+// Trang sổ tay.
 export function VocabularyNotebookPage() {
   const label = useBilingualLabel();
   const textLanguage = useTextLanguage();

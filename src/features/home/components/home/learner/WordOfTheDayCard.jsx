@@ -1,3 +1,6 @@
+/**
+ * Thẻ từ vựng của ngày.
+ */
 ﻿import React from 'react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { Volume2 } from 'lucide-react';

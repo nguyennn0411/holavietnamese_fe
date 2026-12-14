@@ -1,3 +1,6 @@
+/**
+ * Gọi API học tập chung (nội dung liên quan của bài học).
+ */
 import { Lesson } from '@/features/learning/lesson/models/Lesson'
 import { LearningProgress } from '@/features/learning/progress/models/LearningProgress'
 import { httpClient } from '@/shared/api/httpClient'

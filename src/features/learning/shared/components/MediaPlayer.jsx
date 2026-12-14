@@ -1,3 +1,6 @@
+/**
+ * Trình phát video/audio của bài học (có xử lý lỗi tải).
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState } from 'react';
 import { mediaSource, youtubeEmbedSource } from '@/shared/components/common/mediaSource';
@@ -13,6 +16,7 @@ export function MediaPlayer({ videoUrl, audioUrl }) {
   );
 }
 
+// Một lần thử phát media.
 function MediaAttempt({ value, type }) {
   useTextLanguage();
   const src = mediaSource(value, type);

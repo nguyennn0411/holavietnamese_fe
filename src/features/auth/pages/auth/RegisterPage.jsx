@@ -1,3 +1,6 @@
+/**
+ * Trang đăng ký tài khoản: kiểm tra độ mạnh mật khẩu, gửi đăng ký rồi chuyển sang xác minh email.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { AuthHeader } from '@/features/auth/components/AuthHeader';
 import { AuthFooter } from '@/features/auth/components/AuthFooter';
@@ -15,6 +18,7 @@ const COMMON_PASSWORDS = new Set([
   '11111111', '00000000', 'testpassword', 'testing123'
 ]);
 
+// Chấm điểm mật khẩu theo các tiêu chí (độ dài, chữ hoa, số, ký tự đặc biệt…).
 function getPasswordEvaluation(pwd, uName, uEmail, cPwd) {
   const trimmed = (pwd || '').trim();
   const lower = trimmed.toLowerCase();
@@ -48,6 +52,7 @@ function getPasswordEvaluation(pwd, uName, uEmail, cPwd) {
   };
 }
 
+// Đổi điểm thành mức độ (yếu/trung bình/mạnh).
 function getStrengthLevel(score) {
   switch (score) {
     case 1:
@@ -63,6 +68,7 @@ function getStrengthLevel(score) {
   }
 }
 
+// Trang đăng ký.
 export function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();

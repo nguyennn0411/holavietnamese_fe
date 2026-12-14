@@ -1,3 +1,6 @@
+/**
+ * Trình soạn khóa học theo bước: thông tin → nội dung → kiểm tra → gửi duyệt; nhập từ Excel.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, Check, CheckCheck, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, ExternalLink, Eye, FileCheck, Files, FileSpreadsheet, FileText, Globe, ImagePlus, Layers, Plus, RefreshCw, Save, Send, ShieldCheck, Trash2, Upload, UploadCloud, X } from 'lucide-react';
@@ -17,6 +20,7 @@ import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import '@/features/learning/management/styles/course-studio.css';
 
+// Các bước soạn và hướng dẫn.
 const steps = [
   { id: 'info', title: 'Thông tin khóa học', description: 'Tên, mục tiêu và ảnh bìa', icon: FileText },
   { id: 'curriculum', title: 'Cấu trúc & bài học', description: 'Học phần, nội dung và quiz', icon: Layers },
@@ -43,12 +47,14 @@ const issueNames = {
 };
 const slugify = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 190).replace(/-$/g, '');
 
+// Trang tạo khóa học mới.
 export function CourseManagementCreatePage() {
   const { isContentCreator, isAdmin } = useAuth();
   if (!isContentCreator || isAdmin) return <Notice><BilingualText vi="Bạn cần tài khoản Content Creator để tạo khóa học." en="You need a Content Creator account to create courses." /> <Link to={isAdmin ? "/admin/courses" : "/content/courses"}><BilingualText vi="Về danh sách" en="Back to list" /></Link></Notice>;
   return <CourseStudio />;
 }
 
+// Trình soạn khóa học.
 export function CourseStudio({ course, reload = () => {} }) {
   const label = useBilingualLabel();
   const { isAdmin, isContentCreator, user } = useAuth();
@@ -408,6 +414,7 @@ export function CourseStudio({ course, reload = () => {} }) {
   </section>;
 }
 
+// Tải file Excel xuống máy.
 function downloadWorkbook(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -423,6 +430,7 @@ function formatFileSize(bytes) {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
 
+// Panel nhập khóa học từ Excel.
 function CourseWorkbookPanel({ canImport, importedCourseId, busy, onBusyChange, onImported }) {
   const label = useBilingualLabel();
   const [fileItems, setFileItems] = useState([]);
@@ -1039,6 +1047,7 @@ function CourseWorkbookPanel({ canImport, importedCourseId, busy, onBusyChange, 
   );
 }
 
+// Xem trước khóa học.
 function CoursePreview({ course }) {
   const label = useBilingualLabel();
   const lessons = (course.modules || []).flatMap(m => m.lessons || []);
@@ -1100,6 +1109,7 @@ function StudioLessonPreview({ lessonId }) {
   </ResourceState>;
 }
 
+// Form thông tin khóa học.
 function CourseDetailsForm({ course, canEdit, onSave, onDirty, onBusyChange, wizard = false, onCancel = () => {} }) {
   const label = useBilingualLabel();
   const [form, setForm] = useState(() => ({ title: course?.title || '', titleVi: course?.titleVi || '', description: course?.description || '', descriptionVi: course?.descriptionVi || '', code: course?.code || '', slug: course?.slug || '', level: course?.level || 'A1', estimatedMinutes: course?.estimatedMinutes ?? course?.estimatedDuration ?? 0, learningOutcomes: course?.learningOutcomes || '', isFree: course?.isFree ?? true, thumbnailUrl: course?.thumbnailUrl || '' }));

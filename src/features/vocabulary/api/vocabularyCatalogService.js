@@ -1,3 +1,6 @@
+/**
+ * Gọi API kho từ vựng (từ điển) cho học viên: tìm kiếm, danh sách, chi tiết.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 
 const resultOf = (response) => response?.result ?? response;

@@ -1,3 +1,6 @@
+/**
+ * Các phần tử hiển thị từ điển: nút phát âm, nguồn, câu ví dụ (tô đậm từ), liên kết từ.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { Link, generatePath, useLocation } from 'react-router-dom';
 import { BookOpen, ExternalLink } from 'lucide-react';

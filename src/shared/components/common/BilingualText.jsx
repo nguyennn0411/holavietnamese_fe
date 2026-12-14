@@ -1,8 +1,13 @@
+/**
+ * Hệ thống song ngữ Việt/Anh: hiển thị chữ theo ngôn ngữ đang chọn, kể cả với chuỗi chỉ có
+ * tiếng Việt (tra bản dịch trong uiTranslations).
+ */
 import { createContext, useContext, useCallback, useEffect, useState } from 'react';
 import { UI_TRANSLATIONS } from '@/shared/components/common/uiTranslations';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 
+// Context cho phép ép ngôn ngữ cho một vùng giao diện (vd: bản xem trước).
 const TextLanguageContext = createContext(null);
 
 function resolveI18nLang(activeI18n) {
@@ -10,6 +15,7 @@ function resolveI18nLang(activeI18n) {
   return String(raw).startsWith('vi') ? 'vi' : 'en';
 }
 
+// Provider ép ngôn ngữ cho các component con.
 export function BilingualTextProvider({ language, children }) {
   const { i18n: activeI18n } = useTranslation();
   const [, setVersion] = useState(0);
@@ -33,12 +39,14 @@ export function BilingualTextProvider({ language, children }) {
   return <TextLanguageContext.Provider value={effectiveLanguage}>{children}</TextLanguageContext.Provider>;
 }
 
+// Hook trả về ngôn ngữ đang dùng ('vi' hoặc 'en').
 export function useTextLanguage() {
   const { i18n: activeI18n } = useTranslation();
   const contextLang = useContext(TextLanguageContext);
   return contextLang === 'vi' || contextLang === 'en' ? contextLang : resolveI18nLang(activeI18n);
 }
 
+// Các mẫu câu tiếng Việt có phần biến (số, tên…) để dịch tự động sang tiếng Anh.
 const patterns = [
   [/^Xin chào, (.+)!$/, match => `Hello, ${match[1]}!`],
   [/^Đã lưu “(.+)” vào sổ tay\.$/, match => `Saved “${match[1]}” to your notebook.`],
@@ -110,6 +118,7 @@ const patterns = [
   [/^Bỏ liên kết (.+)$/, match => `Unlink ${match[1]}`],
 ];
 
+// Mẫu câu tiếng Anh tương ứng (dịch ngược khi cần).
 const englishPatterns = [
   [
     /^Ready for today(?:'s|’s) Vietnamese lesson\??$/i,
@@ -133,6 +142,7 @@ for (const key of Object.keys(UI_TRANSLATIONS)) {
   }
 }
 
+// Tìm cặp {vi, en} cho một chuỗi.
 export function bilingualPair(value) {
   if (typeof value !== 'string') return null;
   const text = value.replace(/\s+/g, ' ').trim();
@@ -167,15 +177,18 @@ export function bilingualLabel(value, enFallback) {
   return currentLang === 'vi' ? pair[0] : pair[1];
 }
 
+// Luôn lấy bản tiếng Việt.
 export function vietnameseLabel(value, enFallback) {
   return bilingualLabel(value, enFallback);
 }
 
+// Luôn lấy bản tiếng Anh.
 export function englishLabel(value) {
   if (value && typeof value === 'object' && (value.en || value.vi)) return value.en || value.vi;
   return bilingualPair(value)?.[1] ?? value;
 }
 
+// Hook trả về hàm bilingualLabel và tự cập nhật khi đổi ngôn ngữ.
 export function useBilingualLabel() {
   const { i18n: activeI18n } = useTranslation();
   const contextLang = useContext(TextLanguageContext);
@@ -194,6 +207,7 @@ export function useBilingualLabel() {
   }, [currentLang]);
 }
 
+// Component hiển thị chữ song ngữ: <BilingualText vi="…" en="…" />.
 export function BilingualText({ children, vi, en, className = '' }) {
   const { i18n: activeI18n } = useTranslation();
   const contextLang = useContext(TextLanguageContext);

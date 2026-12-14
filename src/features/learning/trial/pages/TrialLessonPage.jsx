@@ -1,3 +1,6 @@
+/**
+ * Trang học thử một bài.
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -33,6 +36,7 @@ export function TrialLessonPage() {
   return <TrialLessonScreen key={`${courseSlug}:${lessonSlug}`} courseSlug={courseSlug} lessonSlug={lessonSlug} />;
 }
 
+// Màn học thử.
 function TrialLessonScreen({ courseSlug, lessonSlug }) {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();

@@ -1,3 +1,7 @@
+/**
+ * Phần hoạt động của bài học: danh sách hoạt động, khu làm bài (từ vựng, đọc, luyện tập…),
+ * đánh dấu hoàn thành và chuyển hoạt động.
+ */
 import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { BilingualText, bilingualLabel, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import {
@@ -35,6 +39,7 @@ import { getStoredAudioSpeed, isAutoTranslateEnabled, isPronunciationHintsEnable
 import '../styles/lesson-illustrations.css';
 import '../styles/lesson-workspace.css';
 
+// Các loại hoạt động luyện tập.
 const practiceTypes = [
   'MULTIPLE_CHOICE',
   'FILL_BLANK',
@@ -66,6 +71,7 @@ export function detectVietnameseTone(word = '') {
   return { key: 'NGANG', nameVi: 'Thanh Ngang', nameEn: 'Level Tone', symbol: '—', badgeClass: 'bg-sky-100 text-sky-800 border-sky-300' };
 }
 
+// Icon theo loại hoạt động.
 function getActivityTypeIcon(type) {
   if (type === 'DIALOGUE') return MessageCircle;
   if (type === 'VOCABULARY' || type === 'FLASHCARD') return BookOpen;
@@ -76,6 +82,7 @@ function getActivityTypeIcon(type) {
   return BookOpen;
 }
 
+// Lấy nội dung đã chuẩn hóa của hoạt động.
 function activityContent(activity) {
   if (typeof activity?.contentJson !== 'string') return activity?.contentJson || {};
   try {
@@ -94,11 +101,13 @@ function activityHasImage(activity) {
   );
 }
 
+// Danh sách hoạt động của bài.
 function lessonActivities(lesson) {
   return (lesson.activities || []).filter(activity =>
     activity.status !== 'ARCHIVED' || !activityContent(activity).inlineTargetActivityId);
 }
 
+// Thành phần chính.
 export function LessonActivities({
   lessonId,
   fallback,
@@ -300,6 +309,7 @@ export function LessonActivities({
   );
 }
 
+// Xem trước tất cả hoạt động (chế độ preview).
 function LessonAllActivitiesPreview({ lesson }) {
   return (
     <div className="activity-workspace space-y-6">
@@ -364,6 +374,7 @@ function PreviewActivityCard({ activity, index, lesson }) {
   );
 }
 
+// Khu làm một hoạt động.
 function ActivityWorkspace({
   lesson,
   preview,
@@ -982,6 +993,7 @@ function ActivityBody(props) {
   </ActivityIllustrationLayout>;
 }
 
+// Bố cục có ảnh minh họa.
 function ActivityIllustrationLayout({ illustrations, children }) {
   useTextLanguage();
   const [selected, setSelected] = useState(null);
@@ -1010,6 +1022,7 @@ function ActivityIllustrationLayout({ illustrations, children }) {
   </div>;
 }
 
+// Hiển thị nội dung theo loại hoạt động.
 function ActivityContent({
   activity,
   lessonId,
@@ -1730,6 +1743,7 @@ function vocabularyItemKey(item) {
   return `word:${word}|${meaning}`;
 }
 
+// Tạo bảng tra các từ đã lưu trong sổ tay.
 function indexNotebookEntries(entries = []) {
   const map = {};
   (entries || []).forEach((entry) => {
@@ -1746,6 +1760,7 @@ function indexNotebookEntries(entries = []) {
   return map;
 }
 
+// Hiển thị danh sách từ vựng của bài.
 function VocabularyRenderer({ items = [], lessonId, preview }) {
   useTextLanguage();
   const bLabel = useBilingualLabel();

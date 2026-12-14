@@ -1,3 +1,6 @@
+/**
+ * Trang tiến độ học: biểu đồ theo ngày, hoạt động gần đây.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,6 +12,7 @@ import { PageHeader, EmptyState } from '@/shared/components/common/Ui';
 import { ProgressBar } from '@/shared/components/common/ProgressBar';
 import { formatRelativeTime } from '@/constants/notifications';
 
+// Nhãn ngày.
 function formatDayLabel(dayStr, isVi) {
   if (!dayStr) return '';
   if (isVi) return dayStr;
@@ -23,6 +27,7 @@ function formatDayLabel(dayStr, isVi) {
   return dayStr;
 }
 
+// Tiêu đề hoạt động.
 function formatProgressActivityTitle(item, isVi) {
   if (isVi) {
     return item.titleVi || item.title || item.description || item.reason || 'Hoạt động học tập';
@@ -54,6 +59,7 @@ function formatProgressActivityTitle(item, isVi) {
   return raw || 'Learning activity';
 }
 
+// Trang tiến độ.
 export function LearningProgressPage() {
   const { i18n } = useTranslation();
   const isVi = (i18n.resolvedLanguage || i18n.language || 'en').startsWith('vi');
