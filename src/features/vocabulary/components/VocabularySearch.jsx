@@ -1,3 +1,6 @@
+/**
+ * Ô tìm kiếm trong sổ tay.
+ */
 import { Search, X } from 'lucide-react';
 import { useBilingualLabel } from '@/shared/components/common/BilingualText';
 

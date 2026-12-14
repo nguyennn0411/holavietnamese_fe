@@ -1,3 +1,6 @@
+/**
+ * Trang làm bài kiểm tra thử.
+ */
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {

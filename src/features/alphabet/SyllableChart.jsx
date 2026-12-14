@@ -1,3 +1,6 @@
+/**
+ * Bảng ghép vần: phụ âm đầu × vần, bấm để nghe phát âm.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState } from "react";
 import { Headphones, RotateCcw, Square, Volume2 } from "lucide-react";
@@ -44,11 +47,13 @@ const categories = [
   ["nasal", "+ Âm cuối mũi", "+ Nasal finals"], ["stop", "+ Âm cuối tắc", "+ Stop finals"],
 ];
 
+// Âm tiết này có tồn tại (có audio) không.
 function isAvailable(initial, final) {
   const index = finals.findIndex(([value]) => value === final);
   return index >= 0 && Math.floor(Number.parseInt(recorded[initial], 16) / 2 ** index) % 2 === 1;
 }
 
+// Ghép phụ âm đầu với vần.
 function syllableFor(initial, final) {
   if (initial === "∅") return final;
   if (initial === "gi" && final === "i") return "gi";
@@ -56,6 +61,7 @@ function syllableFor(initial, final) {
   return initial + final;
 }
 
+// Bảng ghép vần.
 export function SyllableChart() {
   useTextLanguage();
   const { current, status, error, playQueue, stop, queueRef } = usePronunciationPlayer();

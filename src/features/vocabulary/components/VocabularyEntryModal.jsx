@@ -1,3 +1,6 @@
+/**
+ * Hộp thoại xem chi tiết một từ trong kho từ vựng.
+ */
 import { useCallback, useState } from 'react';
 import { Modal } from '@/shared/components/common/Modal';
 import { ResourceState } from '@/shared/components/common/ResourceState';

@@ -1,3 +1,6 @@
+/**
+ * So sánh một từ giữa các vùng miền.
+ */
 import { generatePath, Link } from 'react-router-dom';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { SpeakButton } from '@/shared/components/common/Ui';
@@ -5,6 +8,7 @@ import { REGIONAL_REGIONS } from '@/features/explore/regional/models/RegionalVoc
 import { ROUTES } from '@/constants/routes';
 import '@/features/explore/regional/components/regional.css';
 
+// Thẻ một biến thể vùng miền.
 export function RegionalVariantCard({ variant }) {
   const region = REGIONAL_REGIONS.find(item => item.value === variant.region);
   return <article className="regional-variant">
@@ -16,6 +20,7 @@ export function RegionalVariantCard({ variant }) {
     {(variant.usageNoteVi || variant.usageNote) && <p className="muted preserve-lines"><BilingualText vi={variant.usageNoteVi || variant.usageNote} en={variant.usageNoteEn || variant.usageNote} /></p>}
   </article>;
 }
+// Khối so sánh.
 export function RegionalComparison({ comparison }) {
   return <section className="card regional-comparison">
     <div className="regional-comparison-heading"><div><p className="eyebrow"><BilingualText vi="Từ chuẩn" en="Standard word" /></p><h2>{comparison.word}</h2></div>

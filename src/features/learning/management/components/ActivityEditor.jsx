@@ -1,3 +1,6 @@
+/**
+ * Trình soạn một hoạt động của bài học (quản trị).
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useRef, useState } from 'react';
 import { contentService } from '@/features/learning/api/contentService';

@@ -1,3 +1,6 @@
+/**
+ * Thẻ giới thiệu luyện tình huống (trang chủ khách).
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 ﻿import React, { useState } from 'react';
 import { Link } from 'react-router-dom';

@@ -1,3 +1,6 @@
+/**
+ * Đồng bộ kết quả khảo sát ban đầu lên BE.
+ */
 import { learnerService } from '@/features/learning/api/learnerService';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { getStorageKey, LEGACY_STORAGE_KEY } from '../context/OnboardingContext';
@@ -5,6 +8,7 @@ import { buildOnboardingRecommendation } from './recommendationEngine';
 import { notifyUserLevelChanged } from '@/shared/utils/userLevel';
 
 export const onboardingService = {
+  // Đọc tiến độ khảo sát đã lưu trên máy.
   readGuestProgress(userId) {
     try {
       const activeId = userId || localStorage.getItem('userId');
@@ -17,10 +21,12 @@ export const onboardingService = {
       return null;
     }
   },
+  // Người dùng đã hoàn thành khảo sát chưa.
   hasCompletedExperience(userId) {
     const data = this.readGuestProgress(userId);
     return Boolean(data?.guestExperienceCompleted || data?.firstLessonCompleted || data?.placementTestCompleted);
   },
+  // Gửi kết quả khảo sát lên BE.
   async syncProgress(explicitData, userId) {
     const data = explicitData || this.readGuestProgress(userId);
     if (!data) return { skipped: true };

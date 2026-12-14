@@ -1,3 +1,6 @@
+/**
+ * Dữ liệu tĩnh cho trang chủ (thống kê, nhận xét, lộ trình mẫu…).
+ */
 import { Coffee, ShoppingBag, Car, MessageCircle } from 'lucide-react';
 
 /**

@@ -21,6 +21,7 @@ const keyOf = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u0
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
 const positions = new Map(locations.flatMap(location => location.names.map(name => [keyOf(name), location])));
 
+// Vị trí của điểm đến trên bản đồ.
 export function destinationMapPosition(destination) {
   const position = positions.get(keyOf(destination.slug))
     ?? positions.get(keyOf(destination.nameVi))
@@ -28,6 +29,7 @@ export function destinationMapPosition(destination) {
   return position ? { x: position.x / 1024 * 100, y: position.y / 1536 * 100 } : null;
 }
 
+// Chỉ lấy các điểm đến có vị trí trên bản đồ.
 export function mappedDestinations(destinations) {
   return destinations.filter(destination => destination.status === 'PUBLISHED')
     .flatMap(destination => {

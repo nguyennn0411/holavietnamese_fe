@@ -1,3 +1,6 @@
+/**
+ * Trang danh sách điểm đến trong quản trị: lọc, tạo mới, duyệt.
+ */
 import { useCallback, useState } from 'react';
 import { generatePath, useLocation } from 'react-router-dom';
 import { BilingualText, useBilingualLabel, bilingualLabel } from '@/shared/components/common/BilingualText';

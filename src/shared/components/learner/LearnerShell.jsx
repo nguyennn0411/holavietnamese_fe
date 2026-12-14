@@ -1,3 +1,7 @@
+/**
+ * Khung giao diện học viên: sidebar (menu lấy từ cấu hình site), thanh trên cùng
+ * (trình độ, chuỗi ngày, XP, Hola AI, ngôn ngữ, thông báo, tài khoản) và menu "Thêm" trên điện thoại.
+ */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -40,6 +44,7 @@ const MOBILE_PRIMARY_CODES = new Set([
   'LEARNER_VOCABULARY',
 ]);
 
+// Lấy toàn bộ mục menu học viên từ cấu hình site, kèm icon và nhãn theo ngôn ngữ.
 function useAllLearnerSiteItems() {
   const { i18n } = useTranslation();
   const { getMenuItems } = useSiteContent();
@@ -62,11 +67,13 @@ function useAllLearnerSiteItems() {
     }), [getMenuItems, language]);
 }
 
+// Các mục hiển thị trên sidebar (bỏ "Góc học tập").
 function useLearnerItems() {
   const allItems = useAllLearnerSiteItems();
   return useMemo(() => allItems.filter((item) => item.code !== 'LEARNER_MY_LEARNING'), [allItems]);
 }
 
+// Kiểm tra một mục menu có đang ứng với trang hiện tại không (để tô sáng).
 function matchesRoute(pathname, to, exact = false) {
   if (!to) return false;
   if (exact || to === '/') return pathname === to;
@@ -88,6 +95,7 @@ function matchesRoute(pathname, to, exact = false) {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
+// Các nhóm mục cho bảng "Thêm" trên điện thoại.
 function useMobileMoreSections(allSiteItems) {
   const { i18n } = useTranslation();
   const { isFeatureEnabled } = useSiteContent();
@@ -181,6 +189,7 @@ function useMobileMoreSections(allSiteItems) {
   }, [allSiteItems, isFeatureEnabled, isVi]);
 }
 
+// Bảng trượt "Thêm" trên điện thoại.
 function LearnerMoreSheet({ open, onClose, sections, triggerRef, sheetId }) {
   const { i18n } = useTranslation();
   const { pathname } = useLocation();
@@ -284,6 +293,7 @@ function LearnerMoreSheet({ open, onClose, sections, triggerRef, sheetId }) {
   );
 }
 
+// Sidebar học viên (thu gọn/mở rộng).
 export function LearnerSidebar({ collapsed, onToggle }) {
   const { t, i18n } = useTranslation('navigation');
   const { pathname } = useLocation();
@@ -415,6 +425,7 @@ export function LearnerSidebar({ collapsed, onToggle }) {
   );
 }
 
+// Thanh trên cùng của học viên.
 export function LearnerTopbar({ user, stats, onLogout }) {
   const { t, i18n } = useTranslation('navigation');
   const location = useLocation();

@@ -1,3 +1,6 @@
+/**
+ * Các API xác thực: đăng nhập, đăng ký, đăng xuất, lấy hồ sơ, Google login…
+ */
 import axiosClient from '@/shared/api/axiosClient';
 
 /** @typedef {import('@/shared/api/authApi.types').RegisterRequest} RegisterRequest */
@@ -5,6 +8,7 @@ import axiosClient from '@/shared/api/axiosClient';
 /** @typedef {import('@/shared/api/authApi.types').VerifyEmailOtpResponse} VerifyEmailOtpResponse */
 /** @typedef {import('@/shared/api/authApi.types').ResendVerificationOtpResponse} ResendVerificationOtpResponse */
 
+// Tập hợp hàm gọi API /api/auth/*.
 const authApi = {
   login: async (username, password) => {
     return axiosClient.post('/api/auth/token', { username, password });

@@ -1,3 +1,6 @@
+/**
+ * Theo dõi chuỗi ngày học liên tục.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 ﻿import React from 'react';
 import { Flame, CheckCircle, Gift, Shield } from 'lucide-react';

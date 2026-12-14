@@ -1,3 +1,6 @@
+/**
+ * Form thêm/sửa từ trong sổ tay.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Info, Lock } from 'lucide-react';
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';

@@ -1,3 +1,6 @@
+/**
+ * Dữ liệu 6 thanh điệu tiếng Việt (ví dụ, mô tả, đường cong cao độ) và màu tương ứng.
+ */
 export const VIETNAMESE_TONES = {
   NGANG: {
     id: 'NGANG',

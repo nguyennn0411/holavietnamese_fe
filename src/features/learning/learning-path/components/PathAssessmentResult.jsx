@@ -1,3 +1,6 @@
+/**
+ * Kết quả bài kiểm tra cuối cấp (đạt / chưa đạt).
+ */
 import { ArrowRight, BookOpen, Trophy } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { Modal } from '@/shared/components/common/Modal';

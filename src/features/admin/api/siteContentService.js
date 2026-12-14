@@ -1,3 +1,6 @@
+/**
+ * Gọi API cấu hình site: menu, banner, cờ tính năng (công khai và trang quản trị).
+ */
 import { httpClient } from '@/shared/api/httpClient';
 import axiosClient from '@/shared/api/axiosClient';
 

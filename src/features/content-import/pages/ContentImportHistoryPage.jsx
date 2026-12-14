@@ -1,3 +1,6 @@
+/**
+ * Trang lịch sử các lần nhập nội dung.
+ */
 import { useCallback } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Breadcrumb, EmptyState, PageHeader } from '@/shared/components/common/Ui';
@@ -67,6 +70,7 @@ export function ContentImportHistoryPage() {
   </section>;
 }
 
+// Xem chi tiết một lần nhập.
 function ImportDetail({ id, onClose }) {
   const label = useBilingualLabel();
   const resource = useAsyncResource(useCallback(signal => contentImportService.get(id, { signal }), [id]));

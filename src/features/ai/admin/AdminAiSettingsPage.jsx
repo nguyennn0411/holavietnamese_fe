@@ -1,3 +1,6 @@
+/**
+ * Trang cài đặt AI: mô hình, giới hạn lượt dùng, khóa API, lời nhắc hệ thống.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';

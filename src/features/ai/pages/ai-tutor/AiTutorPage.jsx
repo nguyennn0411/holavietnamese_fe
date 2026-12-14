@@ -1,3 +1,6 @@
+/**
+ * Trang gia sư AI (Hola AI): danh sách phiên, khung chat, chọn chế độ, nhập giọng nói.
+ */
 import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -38,6 +41,7 @@ import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { audioFeedback } from '@/utils/audioFeedback';
 import { TutorMascotAvatar } from '@/shared/components/mascot';
 
+// Lấy chữ hiển thị từ nội dung tin nhắn (chuỗi hoặc JSON).
 function getDisplayMessageText(value) {
   if (typeof value !== 'string') return '';
 
@@ -128,6 +132,7 @@ function FormattedMessageText({ text, isAi }) {
   );
 }
 
+// Trang gia sư AI.
 export function AiTutorPage() {
   const { user, accessToken } = useAuth();
   const location = useLocation();

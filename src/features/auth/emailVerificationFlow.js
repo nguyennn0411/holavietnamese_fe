@@ -1,20 +1,27 @@
+/**
+ * Các hàm hỗ trợ luồng xác minh email bằng mã OTP: kiểm tra mã, lưu email đang chờ xác minh,
+ * đếm ngược gửi lại mã, nhớ trang cần quay lại sau khi xác minh.
+ */
 export const OTP_LENGTH = 6;
 export const VERIFICATION_EMAIL_KEY = 'hola:pending-verification-email';
 export const RESEND_AVAILABLE_AT_KEY = 'hola:verification-resend-at';
 export const POST_VERIFICATION_PATH_KEY = 'hola:post-verification-path';
 
+// Chỉ giữ chữ số, tối đa 6 ký tự.
 export const sanitizeOtp = (value = '') => String(value).replace(/\D/g, '').slice(0, OTP_LENGTH);
 
 export const isValidOtp = (value) => /^\d{6}$/.test(value);
 
 export const isSuccessfulAuthResponse = (response) => response?.code === 1000;
 
+// Lấy mã OTP trả về trong môi trường dev (để test nhanh).
 export function getDevelopmentOtp(response, isDevelopment) {
   if (!isDevelopment) return '';
   const otp = sanitizeOtp(response?.result?.verificationOtp);
   return isValidOtp(otp) ? otp : '';
 }
 
+// Xác định trạng thái sau khi đăng ký (cần xác minh hay không).
 export function getRegistrationVerificationState(response, isDevelopment = false) {
   return {
     success: isSuccessfulAuthResponse(response),
@@ -24,6 +31,7 @@ export function getRegistrationVerificationState(response, isDevelopment = false
   };
 }
 
+// Thông báo lỗi xác minh dễ hiểu cho người dùng.
 export function getVerificationErrorMessage(error) {
   if (Number(error?.code) === 2002) {
     return error?.message || 'Mã OTP không hợp lệ hoặc đã hết hạn';
@@ -31,6 +39,7 @@ export function getVerificationErrorMessage(error) {
   return error?.message || 'Không thể xác minh email. Vui lòng thử lại.';
 }
 
+// Lấy email chưa xác minh từ kết quả đăng nhập.
 export function getUnverifiedLoginEmail(result, submittedIdentity = '') {
   if (Number(result?.code) !== 1012) return null;
   const responseEmail = result?.data?.email || result?.email;
@@ -39,6 +48,7 @@ export function getUnverifiedLoginEmail(result, submittedIdentity = '') {
   return identity.includes('@') ? identity : '';
 }
 
+// Lưu / đọc / xóa email đang chờ xác minh.
 export function savePendingVerificationEmail(email) {
   const normalized = String(email || '').trim();
   if (typeof sessionStorage === 'undefined') return normalized;
@@ -58,6 +68,7 @@ export function clearPendingVerification() {
   sessionStorage.removeItem(RESEND_AVAILABLE_AT_KEY);
 }
 
+// Lưu / đọc / xóa trang cần chuyển tới sau khi xác minh xong.
 export function savePostVerificationPath(path = '/onboarding/reason') {
   const safePath = typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')
     ? path
@@ -78,6 +89,7 @@ export function clearPostVerificationPath() {
   sessionStorage.removeItem(POST_VERIFICATION_PATH_KEY);
 }
 
+// Bắt đầu / tính thời gian chờ trước khi được gửi lại mã.
 export function startResendCooldown(seconds = 60, now = Date.now()) {
   const availableAt = now + seconds * 1000;
   if (typeof sessionStorage !== 'undefined') {

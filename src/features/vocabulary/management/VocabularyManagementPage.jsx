@@ -1,3 +1,6 @@
+/**
+ * Trang quản trị kho từ vựng: lọc, xem, soạn, duyệt hàng loạt.
+ */
 import { BilingualText, useBilingualLabel, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
 import { vocabularyManagementService } from '@/features/vocabulary/api/vocabularyManagementService';

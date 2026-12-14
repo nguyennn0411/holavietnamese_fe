@@ -1,9 +1,13 @@
+/**
+ * Hộp thoại xác nhận (thay cho window.confirm): tiêu đề, mô tả, nút Hủy/Xác nhận.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { AlertTriangle, X } from 'lucide-react';
 
+// Giao diện hộp thoại; trả kết quả qua onResolve(true/false).
 function ConfirmDialog({ options, onResolve }) {
   useTextLanguage();
   const panelRef = useRef(null);
@@ -49,6 +53,7 @@ function ConfirmDialog({ options, onResolve }) {
   );
 }
 
+// Hook: const { confirm, confirmationDialog } = useConfirmDialog(); await confirm({...}).
 export function useConfirmDialog() {
   const [options, setOptions] = useState(null);
   const resolver = useRef(null);

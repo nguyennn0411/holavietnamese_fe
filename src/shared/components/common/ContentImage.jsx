@@ -1,8 +1,12 @@
+/**
+ * Ảnh nội dung có xử lý lỗi: tự chuyển sang ảnh dự phòng khi ảnh gốc không tải được.
+ */
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useState } from 'react';
 import { mediaSource } from '@/shared/components/common/mediaSource';
 import { Image as ImageIcon } from 'lucide-react';
 
+// Hiển thị ảnh từ nguồn nội dung (Cloudinary, URL ngoài…).
 export function ContentImage({ src, ...props }) {
   const source = mediaSource(src);
   const invalid = src != null && src !== '' && !source;
@@ -10,6 +14,7 @@ export function ContentImage({ src, ...props }) {
   return <ImageAttempt key={`${source || ''}-${invalid}`} src={source} invalid={invalid} {...props} />;
 }
 
+// Một lần thử tải ảnh; lỗi thì hiện ảnh dự phòng.
 function ImageAttempt({ src, invalid, alt = '', fallback, className = '', loading = 'lazy', ...props }) {
   const label = useBilingualLabel();
   const [failed, setFailed] = useState(false);

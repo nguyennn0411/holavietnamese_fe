@@ -1,3 +1,6 @@
+/**
+ * Các hiệu ứng chữ: gõ từng chữ, đếm số, chữ gradient, chữ ánh lấp lánh.
+ */
 import React, { useState, useEffect } from 'react';
 import { cn } from '@/utils/cn';
 

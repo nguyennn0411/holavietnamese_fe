@@ -1,3 +1,6 @@
+/**
+ * Hộp thoại xem/sửa một từ trong kho từ vựng (quản trị).
+ */
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, Pencil } from 'lucide-react';
@@ -11,6 +14,7 @@ import { DictionaryAttribution } from '@/features/vocabulary/components/Dictiona
 import '@/features/vocabulary/components/dictionary.css';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
+// Phần xem chi tiết từ.
 function VocabularyDetail({ entry, courseLinks, onEdit, canEdit }) {
   const lang = useTextLanguage();
   const label = useBilingualLabel();
@@ -99,6 +103,7 @@ function VocabularyDetail({ entry, courseLinks, onEdit, canEdit }) {
   );
 }
 
+// Hộp thoại.
 export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, canEdit = false }) {
   const label = useBilingualLabel();
   const submitting = useRef(false);

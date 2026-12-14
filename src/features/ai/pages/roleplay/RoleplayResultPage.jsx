@@ -1,3 +1,6 @@
+/**
+ * Trang kết quả hội thoại nhập vai: điểm, mục tiêu đạt được, nhận xét, cụm từ nên học.
+ */
 import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/shared/components/common/Ui';

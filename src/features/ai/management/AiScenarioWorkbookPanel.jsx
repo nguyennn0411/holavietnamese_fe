@@ -1,3 +1,6 @@
+/**
+ * Khu nhập/xuất kịch bản AI bằng file Excel.
+ */
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -21,6 +24,7 @@ import { BilingualText, useBilingualLabel } from '@/shared/components/common/Bil
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';
 import '@/features/learning/management/styles/course-studio.css';
 
+// Tải file Excel xuống máy.
 function downloadWorkbook(blob, filename) {
   const url = URL.createObjectURL(blob instanceof Blob ? blob : new Blob([blob]));
   const link = Object.assign(document.createElement('a'), { href: url, download: filename });
@@ -30,12 +34,14 @@ function downloadWorkbook(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
+// Hiển thị dung lượng file.
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+// Panel nhập/xuất.
 export function AiScenarioWorkbookPanel({ basePath = '/content/ai-scenarios', busy, onBusyChange }) {
   const label = useBilingualLabel();
   const fileInputRef = useRef(null);

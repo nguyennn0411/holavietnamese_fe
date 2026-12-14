@@ -1,3 +1,6 @@
+/**
+ * Gọi API lấy trạng thái bảo trì hệ thống.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 
 export async function getMaintenanceStatus() {

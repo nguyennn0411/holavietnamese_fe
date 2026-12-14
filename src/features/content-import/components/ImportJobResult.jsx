@@ -1,3 +1,6 @@
+/**
+ * Hiển thị kết quả một lần nhập file: tổng hợp, lỗi từng dòng, cho sửa ô trực tiếp.
+ */
 import { useState } from 'react';
 import { Notice } from '@/shared/components/common/Ui';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
@@ -18,6 +21,7 @@ const COMPLETED_STATUSES = new Set(['IMPORTED', 'IMPORTED_WITH_SKIPS', 'SKIPPED'
 const LONG_TEXT_COLUMNS = new Set(['definition_vi', 'definition_en', 'usage_note', 'labels', 'example_vi', 'example_en',
   'regional_meaning', 'regional_meaning_en', 'regional_example_vi', 'regional_example_en', 'regional_usage_note', 'regional_usage_note_en']);
 
+// Bảng kết quả nhập.
 export function ImportJobResult({ job, editable = false, dirty = false, onCellChange }) {
   const label = useBilingualLabel();
   const { i18n } = useTranslation();
@@ -72,11 +76,13 @@ export function ImportJobResult({ job, editable = false, dirty = false, onCellCh
   </section>;
 }
 
+// Ô có thể sửa trong bảng xem trước.
 function EditableCell({ column, value, onChange }) {
   const common = { value, maxLength: 10000, 'aria-label': `${column}`, onChange: event => onChange(event.target.value) };
   return LONG_TEXT_COLUMNS.has(column) ? <textarea {...common} rows={2} /> : <input {...common} type="text" />;
 }
 
+// Nhóm tóm tắt (tạo mới / cập nhật / lỗi).
 function ImportSummaryGroup({ group, items }) {
   const [page, setPage] = useState(0);
   const pageSize = 20;

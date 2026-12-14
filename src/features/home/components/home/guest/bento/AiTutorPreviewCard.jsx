@@ -1,3 +1,6 @@
+/**
+ * Thẻ giới thiệu gia sư AI (trang chủ khách).
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';

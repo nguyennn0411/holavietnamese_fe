@@ -1,3 +1,7 @@
+/**
+ * Trang "cần đăng nhập": khi khách vào tính năng yêu cầu tài khoản, giới thiệu tính năng đó
+ * và mời đăng nhập/đăng ký.
+ */
 import { useEffect, useMemo } from 'react';
 import { Link, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -19,6 +23,7 @@ import { ROUTES } from '@/constants/routes';
 import { hasExistingAccount } from '@/utils/userState';
 import './auth-required.css';
 
+// Nội dung giới thiệu cho từng tính năng.
 const FEATURE_CONFIGS = {
   'ai-tutor': {
     id: 'ai-tutor',
@@ -211,6 +216,7 @@ const FEATURE_CONFIGS = {
   },
 };
 
+// Xác định tính năng nào dựa vào đường dẫn người dùng muốn vào.
 export function detectFeatureKey(path = '') {
   const normalized = path.toLowerCase();
   if (normalized.includes('ai-tutor') || normalized.includes('ai-scenario') || normalized.includes('ai-roleplay')) {
@@ -234,6 +240,7 @@ export function detectFeatureKey(path = '') {
   return 'default';
 }
 
+// Trang chính.
 export function AuthRequiredPage({ forcedFeature, targetPath: propTargetPath }) {
   const location = useLocation();
   const [searchParams] = useSearchParams();

@@ -1,3 +1,6 @@
+/**
+ * Nhãn thông báo có hiệu ứng ánh sáng.
+ */
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Sparkles, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

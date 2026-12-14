@@ -1,3 +1,6 @@
+/**
+ * Thẻ nghe và xem cao độ thanh điệu (trang chủ khách).
+ */
 ﻿import React, { useState } from 'react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { Link } from 'react-router-dom';

@@ -1,3 +1,6 @@
+/**
+ * Trang danh sách thông báo: lọc đã đọc/chưa đọc, phân trang, đánh dấu đã đọc, xóa.
+ */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -23,6 +26,7 @@ import { notificationMessage, notificationTitle } from '@/features/account/utils
 
 const PAGE_SIZE = 10;
 
+// Màu và icon theo loại thông báo.
 const TYPE_STYLES = {
   COURSE: {
     icon: GraduationCap,
@@ -80,10 +84,12 @@ const TYPE_STYLES = {
   },
 };
 
+// Chọn kiểu hiển thị cho một loại thông báo.
 function resolveNotificationStyle(type) {
   return TYPE_STYLES[type] || TYPE_STYLES.SYSTEM;
 }
 
+// Trang thông báo.
 export function NotificationsPage() {
   const lang = useTextLanguage();
   const isVi = lang === 'vi';

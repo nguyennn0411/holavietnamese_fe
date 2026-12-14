@@ -1,7 +1,11 @@
+/**
+ * Gọi API quản trị: người dùng, vai trò, nhật ký, thống kê, cài đặt hệ thống.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 
 const resultOf = (response) => response?.result ?? response;
 const listOf = (value) => Array.isArray(value) ? value : (value?.content ?? value);
+// Tạo bộ hàm CRUD (danh sách, xem, tạo, sửa, xóa) cho một đường dẫn API.
 const crud = (path) => ({
   async list(params) { return resultOf(await axiosClient.get(path, { params })); },
   create(data) { return axiosClient.post(path, data); },

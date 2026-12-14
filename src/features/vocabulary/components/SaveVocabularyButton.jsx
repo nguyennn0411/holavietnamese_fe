@@ -1,3 +1,6 @@
+/**
+ * Nút lưu từ vào sổ tay (hiện trạng thái đã lưu).
+ */
 import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';

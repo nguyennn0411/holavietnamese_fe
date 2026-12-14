@@ -1,3 +1,6 @@
+/**
+ * Màn làm bài kiểm tra cuối cấp của lộ trình.
+ */
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';

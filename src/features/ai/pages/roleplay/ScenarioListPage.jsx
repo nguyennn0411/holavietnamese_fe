@@ -1,3 +1,6 @@
+/**
+ * Trang danh sách kịch bản hội thoại AI (lọc theo cấp độ, chủ đề).
+ */
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';

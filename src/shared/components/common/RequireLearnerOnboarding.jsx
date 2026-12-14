@@ -1,3 +1,6 @@
+/**
+ * Guard cho các trang khảo sát (onboarding): chỉ tài khoản học viên/admin/content creator được vào.
+ */
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { BilingualText } from '@/shared/components/common/BilingualText';

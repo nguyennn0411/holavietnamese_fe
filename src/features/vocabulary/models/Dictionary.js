@@ -1,3 +1,6 @@
+/**
+ * Hàm hỗ trợ từ điển: lấy nghĩa theo ngôn ngữ, từ loại, tạo truy vấn tìm kiếm, tô đậm từ.
+ */
 export const dictionaryMeaning = meaning => (meaning?.translationEn || meaning?.definitionVi || meaning?.definitionEn || '').trim().slice(0, 1000);
 
 export const definitionOf = (meaning, language = 'vi') => {
@@ -9,6 +12,7 @@ export const definitionOf = (meaning, language = 'vi') => {
 
 const normalizedSearchText = value => String(value || '').normalize('NFC').trim().toLocaleLowerCase('en');
 
+// Tìm nghĩa khớp với từ khóa.
 export function matchingMeaning(entry, keyword) {
   const meanings = entry?.meanings || [];
   const needle = normalizedSearchText(keyword);
@@ -23,6 +27,7 @@ export function matchingMeaning(entry, keyword) {
     .sort((left, right) => left.score - right.score || left.index - right.index)[0]?.meaning;
 }
 
+// Nhãn từ loại song ngữ.
 export const PARTS_OF_SPEECH = {
   noun: { vi: 'Danh từ', en: 'Noun' }, verb: { vi: 'Động từ', en: 'Verb' }, adj: { vi: 'Tính từ', en: 'Adjective' },
   adv: { vi: 'Phó từ', en: 'Adverb' }, pron: { vi: 'Đại từ', en: 'Pronoun' }, num: { vi: 'Số từ', en: 'Numeral' },
@@ -40,6 +45,7 @@ export const partOfSpeechLabel = (value, language = 'vi') => {
   return String(language).toLowerCase().startsWith('vi') ? labels.vi : labels.en;
 };
 
+// Tạo tham số tìm kiếm.
 export function dictionaryQuery(params) {
   const rawPage = Number(params.get('page') || 0);
   const rawPartOfSpeech = (params.get('partOfSpeech') || '').trim();
@@ -53,6 +59,7 @@ export function dictionaryQuery(params) {
   };
 }
 
+// Tách câu thành các đoạn để tô đậm từ.
 export function highlightedParts(text, word) {
   if (!text || !word) return [{ text: text || '', match: false }];
   const input = text.normalize('NFC'), target = word.normalize('NFC');

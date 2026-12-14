@@ -1,3 +1,6 @@
+/**
+ * Dải giới thiệu văn hóa trên trang chủ khách.
+ */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 

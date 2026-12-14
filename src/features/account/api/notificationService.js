@@ -1,3 +1,6 @@
+/**
+ * Gọi API thông báo: lấy danh sách, số chưa đọc, đánh dấu đã đọc, xóa.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 
 const unwrapResult = (response) => response?.result ?? response;

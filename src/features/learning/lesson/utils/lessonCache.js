@@ -1,3 +1,6 @@
+/**
+ * Bộ nhớ đệm nội dung bài học (sessionStorage) để chuyển bài nhanh.
+ */
 import { contentService } from '@/features/learning/api/contentService';
 
 /**
@@ -9,6 +12,7 @@ let cachedSessionToken = null;
 const lessonContentCache = new Map();
 const inFlightLessonRequests = new Map();
 
+// Xóa cache khi đổi người dùng.
 function ensureSessionScope() {
   const currentToken =
     typeof window !== 'undefined' ? window.localStorage?.getItem('token') || '' : '';
@@ -23,6 +27,7 @@ function cacheKey(courseId, lessonId) {
   return `${courseId ?? 'default'}:${lessonId}`;
 }
 
+// Đọc / ghi cache.
 export function getCachedLessonContent(courseId, lessonId) {
   ensureSessionScope();
   if (!lessonId) return null;
@@ -35,6 +40,7 @@ export function setCachedLessonContent(courseId, lessonId, data) {
   lessonContentCache.set(cacheKey(courseId, lessonId), data);
 }
 
+// Cập nhật tiến độ trong cache.
 export function updateCachedLessonProgress(courseId, lessonId, progressResult) {
   ensureSessionScope();
   if (!lessonId || !progressResult) return;
@@ -48,6 +54,7 @@ export function updateCachedLessonProgress(courseId, lessonId, progressResult) {
   }
 }
 
+// Xóa cache của một bài / một khóa.
 export function invalidateLessonCache(courseId, lessonId) {
   ensureSessionScope();
   if (!lessonId) return;

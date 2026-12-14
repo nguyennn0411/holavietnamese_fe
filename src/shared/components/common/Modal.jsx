@@ -1,3 +1,6 @@
+/**
+ * Hộp thoại (modal) đơn giản có tiêu đề và nút đóng.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useRef, useId } from 'react'
 import { X } from 'lucide-react'

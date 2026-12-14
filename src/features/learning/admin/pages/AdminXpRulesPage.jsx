@@ -1,3 +1,6 @@
+/**
+ * Trang quản trị quy tắc cộng XP (hoàn thành bài, bài kiểm tra, chuỗi ngày…).
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { adminService } from '@/features/admin/api/adminService';
@@ -9,6 +12,7 @@ import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 
 const PAGE_SIZE = 10;
 
+// Các mẫu quy tắc có sẵn.
 const PRESETS = [
   { eventType: 'LESSON_COMPLETE', eventName: 'Hoàn thành 1 bài học', xpReward: 20, dailyCap: 200, icon: BookOpen },
   { eventType: 'DAILY_LOGIN', eventName: 'Đăng nhập mỗi ngày', xpReward: 10, dailyCap: 10, icon: CheckCircle2 },
@@ -27,6 +31,7 @@ const emptyDraft = {
   active: true,
 };
 
+// Trang quy tắc XP.
 export function AdminXpRulesPage() {
   useTextLanguage();
   const { confirm, confirmationDialog } = useConfirmDialog();

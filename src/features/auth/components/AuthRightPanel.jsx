@@ -1,3 +1,6 @@
+/**
+ * Cột minh họa bên phải của các trang đăng nhập/đăng ký.
+ */
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 import React from 'react';
 import dongsonHeritage from '@/assets/images/dongson_heritage.png';

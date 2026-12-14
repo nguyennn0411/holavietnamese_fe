@@ -1,3 +1,6 @@
+/**
+ * Trang xác minh email: nhập mã OTP 6 số, gửi lại mã (có đếm ngược).
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { AuthHeader } from '@/features/auth/components/AuthHeader';
 import { AuthFooter } from '@/features/auth/components/AuthFooter';

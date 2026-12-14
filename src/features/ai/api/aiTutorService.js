@@ -1,9 +1,14 @@
+/**
+ * Dịch vụ gia sư AI (Hola AI): quản lý phiên trò chuyện (lưu máy + đồng bộ BE), gửi tin nhắn,
+ * đảm bảo trả lời đúng ngôn ngữ, giới hạn lượt và trả lời dự phòng khi AI lỗi.
+ */
 import axiosClient from '../../../shared/api/axiosClient.js';
 import { isAiTestBlockedError } from '../utils/aiTestBlock.js';
 
 // AI Tutor Service supporting 7 modes:
 // Tutor, Grammar, Translation, Conversation, Culture Guide, Travel, Regional Vietnamese
 
+// Các chế độ gia sư.
 export const TUTOR_MODES = [
   {
     id: 'tutor',
@@ -211,6 +216,7 @@ const STORAGE_KEY_PREFIX = 'hola_ai_tutor_sessions_v2_';
 const ACTIVE_SESSION_KEY_PREFIX = 'hola_ai_tutor_active_id_v2_';
 const MINI_DAILY_SESSION_KEY_PREFIX = 'hola_ai_tutor_mini_daily_v2_';
 
+// Khóa lưu trữ riêng cho người dùng hiện tại.
 export const getCurrentUserStorageKey = () => {
   try {
     const rawUser = localStorage.getItem('user');
@@ -335,6 +341,7 @@ const isSessionLimitError = (error) => {
     || message.includes('conversation limit');
 };
 
+// Đoán ngôn ngữ người học đang gõ.
 export const detectInputLanguage = (text = '') => {
   const trimmed = String(text || '').trim();
   if (!trimmed) return 'vi';
@@ -386,6 +393,7 @@ const isLeakedThinkingText = (value) => {
   return /^(#+\s*)?(here'?s a thinking process|thinking process|thought process|reasoning process|let'?s analyze|1\.\s*\*\*analyze user input)/i.test(value.trim());
 };
 
+// Bỏ phần "suy nghĩ" của mô hình khỏi câu trả lời.
 const stripThinkingBlocks = (value, lang = 'vi') => {
   if (typeof value !== 'string' || !value.trim()) return value;
   let cleaned = value.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
@@ -401,6 +409,7 @@ const stripThinkingBlocks = (value, lang = 'vi') => {
   return cleaned;
 };
 
+// Đảm bảo câu trả lời đúng ngôn ngữ yêu cầu.
 export const enforceLanguageConsistency = (value, lang = 'vi') => {
   if (typeof value !== 'string' || !value.trim()) return value;
   const cleanedValue = stripThinkingBlocks(value, lang);
@@ -473,6 +482,7 @@ const normalizeSessionMessages = (sessions = []) => sessions.map(session => {
   return { ...session, messages: normalizedMessages };
 });
 
+// Gọi API AI.
 const requestAiResponse = async (sessionId, text, mode, language = null) => {
   const resolvedLang = language || detectInputLanguage(text);
   const inlineLangDirective = resolvedLang === 'en'
@@ -500,6 +510,7 @@ const normalizeText = (value = '') => value
   .replace(/đ/g, 'd')
   .trim();
 
+// Trả lời dự phòng tại máy khi không gọi được AI.
 function conversationalReply(query, messages = [], lang = null) {
   const normalized = normalizeText(query);
   const lower = query.toLowerCase();
@@ -689,6 +700,7 @@ function createDefaultSessions() {
   return [initialSession];
 }
 
+// Đối tượng dịch vụ chính.
 export const aiTutorService = {
   getModes() {
     try {
@@ -755,6 +767,7 @@ export const aiTutorService = {
     }
   },
 
+  // Đồng bộ danh sách phiên từ BE.
   async syncSessionsFromBackend() {
     if (!localStorage.getItem('token')) {
       return this.getAllSessions();
@@ -856,6 +869,7 @@ export const aiTutorService = {
     return sessions.find(s => s.id === id) || sessions[0];
   },
 
+  // Lấy hoặc tạo phiên luyện tập ngắn trong ngày.
   getOrCreateTodayMiniSession(preferredSessionId = null) {
     const todayKey = getLocalDateKey(new Date());
     const miniStorageKey = getMiniDailySessionKey();
@@ -929,6 +943,7 @@ export const aiTutorService = {
     return res?.result ?? res;
   },
 
+  // Tạo / đổi tên / xóa phiên.
   createSession(mode = 'tutor', title = '') {
     const modeConfig = this.getMode(mode);
     const userSuffix = getCurrentUserStorageKey();
@@ -1062,6 +1077,7 @@ export const aiTutorService = {
     return updated;
   },
 
+  // Gửi tin nhắn và nhận trả lời.
   async sendMessage(sessionId, text, currentMode = 'tutor', language = null) {
     const detectedLanguage = language || detectInputLanguage(text);
     const sessions = this.getAllSessions();

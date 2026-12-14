@@ -1,3 +1,6 @@
+/**
+ * Trang danh sách bài văn hóa cho quản trị/người soạn: lọc, duyệt, lưu trữ, khôi phục.
+ */
 import { BilingualText, bilingualLabel, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { useState, useEffect, useCallback } from 'react';

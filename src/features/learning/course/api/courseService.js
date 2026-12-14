@@ -1,3 +1,6 @@
+/**
+ * Gọi API khóa học (danh sách, chi tiết, trạng thái đăng ký).
+ */
 import { Course } from '@/features/learning/course/models/Course'
 import { Enrollment } from '@/features/learning/course/models/Enrollment'
 import { httpClient } from '@/shared/api/httpClient'

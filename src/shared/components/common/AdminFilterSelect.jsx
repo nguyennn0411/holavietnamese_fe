@@ -1,3 +1,6 @@
+/**
+ * Ô chọn lọc (dropdown) dùng trong các bảng quản trị: chọn trạng thái, cấp độ, chủ đề…
+ */
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 

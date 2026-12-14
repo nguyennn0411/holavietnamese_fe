@@ -1,3 +1,6 @@
+/**
+ * Lấy các ảnh minh họa không trùng lặp của hoạt động.
+ */
 export function distinctIllustrations(content, placement) {
   if (!Array.isArray(content?.illustrations)) return [];
   const seen = new Set();

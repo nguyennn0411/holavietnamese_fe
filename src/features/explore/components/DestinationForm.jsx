@@ -1,3 +1,6 @@
+/**
+ * Form thông tin cơ bản của điểm đến.
+ */
 import { useCallback, useId, useState } from 'react';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';

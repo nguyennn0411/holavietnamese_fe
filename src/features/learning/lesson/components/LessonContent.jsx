@@ -1,3 +1,6 @@
+/**
+ * Nội dung lý thuyết của bài học.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { formatDurationPair, getLocalizedPair } from '@/features/learning/lesson/utils/lessonLocalization';

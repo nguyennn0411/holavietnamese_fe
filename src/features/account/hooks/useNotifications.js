@@ -1,3 +1,7 @@
+/**
+ * Quản lý thông báo toàn app: tải danh sách, đếm chưa đọc, nhận thông báo mới theo thời gian thực
+ * (SSE), đánh dấu đã đọc, xóa và hiện toast.
+ */
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -11,6 +15,7 @@ import { bilingualLabel } from '@/shared/components/common/BilingualText';
 const NotificationContext = createContext(null);
 const EMPTY_PAGE = { content: [], page: 1, size: 10, totalElements: 0, totalPages: 0 };
 
+// Sắp xếp thông báo mới nhất lên đầu.
 export function sortNotifications(items) {
   return [...items].sort((a, b) => {
     const timeA = new Date(a.createdAt).getTime();
@@ -22,6 +27,7 @@ export function sortNotifications(items) {
   });
 }
 
+// Chuẩn hóa dữ liệu phân trang từ BE.
 function normalizePage(result, fallback) {
   const rawList = (Array.isArray(result) ? result : result?.content || []).map(normalizeNotification).filter(Boolean);
   const content = sortNotifications(rawList);
@@ -34,9 +40,11 @@ function normalizePage(result, fallback) {
   };
 }
 
+// Cập nhật một thông báo trong danh sách.
 const updateItem = (list, id, changes) => list.map((item) =>
   String(item.id) === String(id) ? { ...item, ...changes } : item);
 
+// Provider thông báo.
 export function NotificationProvider({ children }) {
   const { accessToken, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -252,6 +260,7 @@ export function NotificationProvider({ children }) {
   return createElement(NotificationContext.Provider, { value }, children);
 }
 
+// Hook đọc dữ liệu và hàm thao tác thông báo.
 export function useNotifications() {
   const context = useContext(NotificationContext);
   if (!context) throw new Error('useNotifications must be used within NotificationProvider');

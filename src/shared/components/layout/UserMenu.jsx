@@ -1,3 +1,6 @@
+/**
+ * Menu tài khoản (avatar): hồ sơ, cài đặt, khu quản trị (nếu có quyền), đăng xuất.
+ */
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';

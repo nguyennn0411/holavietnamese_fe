@@ -1,3 +1,6 @@
+/**
+ * Bộ lọc sổ tay theo khóa học và bài học.
+ */
 import { useBilingualLabel, BilingualText } from '@/shared/components/common/BilingualText';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 

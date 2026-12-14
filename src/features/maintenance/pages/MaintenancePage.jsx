@@ -1,3 +1,6 @@
+/**
+ * Trang thông báo đang bảo trì.
+ */
 import { Link } from 'react-router-dom';
 import { RefreshCw, ShieldCheck, Wrench } from 'lucide-react';
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';

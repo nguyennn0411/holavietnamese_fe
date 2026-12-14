@@ -1,3 +1,6 @@
+/**
+ * Nút có hiệu ứng gợn sóng khi nhấn.
+ */
 import React, { useState } from 'react';
 import { cn } from '@/utils/cn';
 

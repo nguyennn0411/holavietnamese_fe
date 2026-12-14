@@ -1,3 +1,6 @@
+/**
+ * Hiệu ứng pháo hoa (dùng khi chúc mừng hoàn thành).
+ */
 import React, { useEffect, useRef } from 'react';
 import { cn } from '@/utils/cn';
 

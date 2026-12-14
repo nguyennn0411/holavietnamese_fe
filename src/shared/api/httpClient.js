@@ -1,6 +1,10 @@
+/**
+ * Client fetch nhẹ (dùng cho vài API đặc biệt): ghép URL API, lấy CSRF token và xử lý lỗi.
+ */
 const rawBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 const apiBase = rawBase.endsWith('/api') ? rawBase : rawBase ? `${rawBase}/api` : '/api'
 
+// Ghép đường dẫn API với địa chỉ BE (VITE_API_URL).
 export function resolveApiUrl(path) {
   if (!path) return apiBase
   if (path.startsWith('http://') || path.startsWith('https://')) {
@@ -13,11 +17,13 @@ export function resolveApiUrl(path) {
 let csrfPromise
 export function resetCsrf() { csrfPromise = undefined }
 
+// Lấy CSRF token một lần rồi dùng lại.
 async function csrf() {
   if (!csrfPromise) csrfPromise = httpClient('/csrf').catch(error => { resetCsrf(); throw error })
   return csrfPromise
 }
 
+// Gọi API bằng fetch, tự gắn token/CSRF và đọc JSON trả về.
 export async function httpClient(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase()
   const jwtToken = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null

@@ -1,3 +1,6 @@
+/**
+ * Gọi API điểm đến: phía học viên (xem) và phía quản trị (tạo, sửa, duyệt, lưu trữ).
+ */
 import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath } from '@/shared/api/managementApiPath';
 
@@ -14,6 +17,7 @@ const paramsOf = (filters, keys) => Object.fromEntries(keys
   .map(key => [key, filters[key]]));
 const destinationManagementPath = (suffix = '') => managementApiPath(`/destinations${suffix}`);
 
+// Dịch vụ cho học viên.
 export const destinationService = {
   async list(filters = {}, options = {}) {
     return resultOf(await axiosClient.get('/api/destinations', {
@@ -39,6 +43,7 @@ export const destinationService = {
   },
 };
 
+// Dịch vụ quản trị (vòng đời: nháp → chờ duyệt → xuất bản → lưu trữ).
 export const destinationManagementService = {
   async list(filters = {}, options = {}) {
     return resultOf(await axiosClient.get(destinationManagementPath(), {

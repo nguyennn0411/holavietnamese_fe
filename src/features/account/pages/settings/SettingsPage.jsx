@@ -1,3 +1,6 @@
+/**
+ * Trang cài đặt: ngôn ngữ, mục tiêu học mỗi ngày, âm thanh, thông báo, hướng dẫn thanh điệu…
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -32,6 +35,7 @@ import {
   sendTestNotification,
 } from '@/features/account/services/userSettingsService';
 
+// Nội dung hướng dẫn 6 thanh điệu tiếng Việt.
 const VIETNAMESE_TONES_GUIDE = [
   {
     id: 'ngang',
@@ -101,6 +105,7 @@ const VIETNAMESE_TONES_GUIDE = [
   },
 ];
 
+// Trang cài đặt.
 export function SettingsPage() {
   const lang = useTextLanguage();
   const isVi = lang === 'vi';

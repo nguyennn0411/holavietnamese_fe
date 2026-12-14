@@ -1,3 +1,6 @@
+/**
+ * Thanh tìm kiếm + bộ lọc dùng chung cho các trang danh sách (khóa học, kịch bản AI…).
+ */
 import { useId } from 'react';
 import { RotateCcw, Search, X } from 'lucide-react';
 import HolaNativeSelect from './HolaNativeSelect';

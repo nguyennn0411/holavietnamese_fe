@@ -1,3 +1,6 @@
+/**
+ * Trang quản trị: nhật ký hoạt động (ai làm gì, lúc nào), lọc và xem chi tiết.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { adminService } from '@/features/admin/api/adminService';
@@ -22,6 +25,7 @@ import {
   Globe,
 } from 'lucide-react';
 
+// Định dạng thời gian.
 const formatAuditTime = (value) => {
   if (!value) return '—';
   const date = new Date(value);
@@ -36,6 +40,7 @@ const formatAuditTime = (value) => {
   return `${d}/${m}/${y} ${hr}:${min}:${sec}`;
 };
 
+// Màu theo loại hành động.
 const getActionColor = (action = '') => {
   const act = String(action).toUpperCase();
   if (act.includes('CREATE') || act.includes('ADD') || act.includes('INSERT')) {
@@ -56,6 +61,7 @@ const getActionColor = (action = '') => {
   return { bg: '#F1F5F9', text: '#475569', border: '#E2E8F0' };
 };
 
+// Trang nhật ký.
 export function AdminAuditLogsPage() {
   useTextLanguage();
   const [logs, setLogs] = useState([]);

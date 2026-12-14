@@ -1,3 +1,6 @@
+/**
+ * Trang Góc học tập: khóa học đang học, lịch sử bài kiểm tra.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -15,6 +18,7 @@ import { getCourseCover } from '@/features/learning/course/components/CourseInfo
 
 const LEARNING_TABS = new Set(['courses', 'quiz']);
 
+// Định dạng ngày làm bài.
 function formatQuizDate(dateStr) {
   if (!dateStr) return '';
   try {
@@ -32,6 +36,7 @@ function formatQuizDate(dateStr) {
   }
 }
 
+// Tiêu đề bài kiểm tra song ngữ.
 function getQuizBilingualTitle(quiz) {
   const raw = quiz.quizName || quiz.quiz_name || 'Bài kiểm tra';
   if (/pronunciation/i.test(raw)) {
@@ -61,6 +66,7 @@ function getQuizBilingualTitle(quiz) {
   return { vi: raw, en: raw };
 }
 
+// Trang Góc học tập.
 export function MyLearningPage({ initialTab = 'courses' }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');

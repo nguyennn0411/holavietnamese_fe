@@ -1,3 +1,6 @@
+/**
+ * Các trang khám phá Việt Nam: danh sách điểm đến (bản đồ) và chi tiết điểm đến.
+ */
 import { useTranslation } from 'react-i18next';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { useAuth } from '@/features/auth/context/AuthContext';
@@ -19,6 +22,7 @@ import { ArrowLeft } from 'lucide-react';
 
 const emptyFilters = { keyword: '', region: '' };
 
+// Trang khám phá Việt Nam.
 export function ExploreVietnamPage() {
   const { i18n } = useTranslation();
   const isVi = (i18n.resolvedLanguage || i18n.language).startsWith('vi');
@@ -181,6 +185,7 @@ export function ExploreVietnamPage() {
   );
 }
 
+// Trang chi tiết điểm đến.
 export function DestinationDetailPage() {
   const { i18n } = useTranslation();
   const isVi = (i18n.resolvedLanguage || i18n.language).startsWith('vi');

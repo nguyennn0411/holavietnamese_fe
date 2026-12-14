@@ -1,3 +1,6 @@
+/**
+ * Công tắc bật/tắt dùng trong trang quản trị (vd: bật/tắt tính năng, menu).
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 
 export function AdminSwitchToggle({

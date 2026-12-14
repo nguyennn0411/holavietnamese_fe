@@ -1,3 +1,6 @@
+/**
+ * Nền bầu trời sao chuyển động (trang trí).
+ */
 import React, { useEffect, useRef } from 'react';
 import { cn } from '@/utils/cn';
 

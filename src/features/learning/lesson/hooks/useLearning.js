@@ -1,9 +1,13 @@
+/**
+ * Hook tải danh sách bài học (khóa tuần tự) và thông tin tiếp tục khóa học.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { courseService } from '@/features/learning/course/api/courseService';
 import { learningService } from '@/features/learning/api/learningService';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { applySequentialLessonLocks, isLessonCompleted } from '@/features/learning/lesson/utils/lessonAccess';
 
+// Danh sách bài của khóa.
 export function useLessons(courseId) {
   return useAsyncResource(useCallback(() => learningService.lessons(courseId), [courseId]));
 }
@@ -206,6 +210,7 @@ export function useLearning(courseId, lessonId) {
   };
 }
 
+// Thông tin tiếp tục học.
 export function useResumeCourse(courseId) {
   return useAsyncResource(useCallback(async () => {
     const [courses, lessons] = await Promise.all([

@@ -1,8 +1,13 @@
+/**
+ * Gọi API của học viên: xác minh email, quên mật khẩu, khảo sát, hồ sơ, ảnh đại diện,
+ * cài đặt, tiến độ, điểm danh, tim, thành tích.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 
 const resultOf = (response) => response?.result ?? response;
 
 export const learnerService = {
+  // --- Xác minh email và quên mật khẩu ---
   verifyEmailByToken(token) {
     return axiosClient.get('/api/auth/verify-email', { params: { token } });
   },
@@ -18,6 +23,7 @@ export const learnerService = {
   forgotPasswordReset(email, otp, newPassword) {
     return axiosClient.post('/api/auth/forgot-password/reset-password', { email, otp, newPassword });
   },
+  // Lưu kết quả khảo sát ban đầu.
   saveOnboarding(data) {
     return axiosClient.post('/api/users/onboarding', {
       nativeLanguage: data.nativeLanguage,
@@ -27,6 +33,7 @@ export const learnerService = {
       country: data.country || '',
     });
   },
+  // --- Hồ sơ và ảnh đại diện ---
   async getProfile() {
     return resultOf(await axiosClient.get('/api/users/me'));
   },
@@ -41,6 +48,7 @@ export const learnerService = {
   saveAvatarUrl(avatarUrl) {
     return axiosClient.put('/api/users/me/avatar', { avatarUrl });
   },
+  // Tải ảnh đại diện lên Cloudinary rồi lưu URL.
   async uploadAvatar(file) {
     const signatureResponse = await this.getAvatarUploadSignature();
     const signature = resultOf(signatureResponse);
@@ -71,6 +79,7 @@ export const learnerService = {
 
     return this.saveAvatarUrl(uploaded.secure_url);
   },
+  // --- Cài đặt ---
   async getSettings() {
     return resultOf(await axiosClient.get('/api/users/settings'));
   },
@@ -101,6 +110,7 @@ export const learnerService = {
   updateDailyStudyMinutes(minutes) {
     return axiosClient.put('/api/users/settings', { dailyLearningGoalMinutes: Number(minutes) });
   },
+  // --- Tiến độ, điểm danh, tim, thành tích ---
   async getProgressData() {
     return resultOf(await axiosClient.get('/api/users/progress'));
   },

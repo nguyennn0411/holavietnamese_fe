@@ -1,3 +1,6 @@
+/**
+ * Khu nhận xét của người học.
+ */
 ﻿import React from 'react';
 import { motion } from 'motion/react';
 import { Volume2 } from 'lucide-react';

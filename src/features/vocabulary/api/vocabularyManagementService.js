@@ -1,3 +1,6 @@
+/**
+ * Gọi API quản trị kho từ vựng: tạo, sửa, gửi duyệt, duyệt, lưu trữ, khôi phục.
+ */
 import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath } from '@/shared/api/managementApiPath';
 

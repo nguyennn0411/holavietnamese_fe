@@ -1,3 +1,6 @@
+/**
+ * Chữ cái bay lơ lửng (trang trí banner).
+ */
 import { speakVietnamese } from '@/utils/speech';
 import React from 'react';
 import { useTextLanguage } from '@/shared/components/common/BilingualText';

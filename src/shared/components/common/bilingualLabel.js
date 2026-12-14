@@ -1,3 +1,6 @@
+/**
+ * Phiên bản không phụ thuộc React của các hàm song ngữ (dùng trong file .js thuần).
+ */
 export function bilingualPair(value) {
   if (!value) return null;
   if (Array.isArray(value)) return value.length >= 2 ? [value[0], value[1]] : null;

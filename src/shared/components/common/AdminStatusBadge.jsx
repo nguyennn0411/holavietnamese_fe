@@ -1,5 +1,9 @@
+/**
+ * Nhãn trạng thái màu (Nháp, Chờ duyệt, Đã xuất bản, Bị từ chối…) cho trang quản trị.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 
+// Màu sắc và nhãn song ngữ cho từng trạng thái.
 const STATUS_CONFIGS = {
   DRAFT: {
     labelVi: 'Bản nháp',
@@ -58,6 +62,7 @@ const STATUS_CONFIGS = {
   },
 };
 
+// Hiển thị một nhãn trạng thái.
 export function AdminStatusBadge({ status, labelVi, labelEn, showDot = true, size = 'md', className = '' }) {
   const normalizedKey = String(status || '').toUpperCase().trim();
   const config = STATUS_CONFIGS[normalizedKey] || {

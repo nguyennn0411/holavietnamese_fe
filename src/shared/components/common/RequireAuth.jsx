@@ -1,3 +1,6 @@
+/**
+ * Guard yêu cầu đăng nhập: chưa đăng nhập thì chuyển tới trang "cần đăng nhập" kèm trang muốn vào.
+ */
 import { useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { AuthRequiredPage } from '@/features/auth/pages/auth/AuthRequiredPage';

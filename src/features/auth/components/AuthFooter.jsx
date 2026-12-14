@@ -1,3 +1,6 @@
+/**
+ * Footer nhỏ của các trang đăng nhập/đăng ký.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { ROUTES } from '@/constants/routes';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/config/support';

@@ -1,3 +1,6 @@
+/**
+ * Dải chào mừng đầu trang chủ học viên.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { Link } from 'react-router-dom';
 import { Flame, Zap, Heart, Compass } from 'lucide-react';

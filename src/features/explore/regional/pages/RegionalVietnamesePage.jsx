@@ -1,3 +1,6 @@
+/**
+ * Trang tiếng Việt vùng miền cho học viên.
+ */
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';

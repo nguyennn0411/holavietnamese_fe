@@ -1,3 +1,6 @@
+/**
+ * Thông báo nổi dạng thẻ (khi có thông báo mới qua SSE): icon, tiêu đề, nội dung, nút mở.
+ */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,6 +18,7 @@ import { formatRelativeTime } from '@/constants/notifications';
 import { useTextLanguage } from '@/shared/components/common/BilingualText';
 import { notificationMessage, notificationTitle } from '@/features/account/utils/notificationText';
 
+// Icon và màu cho từng loại thông báo.
 const NOTIFICATION_CONFIG = {
   LESSON: {
     icon: BookOpen,
@@ -95,6 +99,7 @@ const NOTIFICATION_CONFIG = {
   },
 };
 
+// Hiển thị một thông báo nổi.
 export default function HolaNotificationToast({
   id,
   item,

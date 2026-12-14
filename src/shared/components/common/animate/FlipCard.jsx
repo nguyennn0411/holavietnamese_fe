@@ -1,3 +1,6 @@
+/**
+ * Thẻ lật hai mặt (dùng cho flashcard).
+ */
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { cn } from '@/utils/cn';

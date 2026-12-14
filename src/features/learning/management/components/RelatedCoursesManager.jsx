@@ -1,3 +1,6 @@
+/**
+ * Quản lý danh sách khóa học liên quan.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, BookOpen, CheckCircle2, Info, Plus, Search, X } from 'lucide-react';
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
@@ -9,6 +12,7 @@ const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const courseIdOf = (item) => Number(item?.courseId ?? item?.id);
 
+// Chuẩn hóa dữ liệu khóa học.
 function normalizeCourseItem(item) {
   return {
     courseId: courseIdOf(item),

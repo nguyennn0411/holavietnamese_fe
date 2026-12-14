@@ -1,3 +1,6 @@
+/**
+ * Footer của trang: thương hiệu, liên kết khám phá/tài nguyên/hỗ trợ, email hỗ trợ.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';

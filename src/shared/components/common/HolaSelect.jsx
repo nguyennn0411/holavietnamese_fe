@@ -1,3 +1,6 @@
+/**
+ * Dropdown tùy biến (có tìm kiếm, icon, nhóm) dùng ở nhiều trang.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import {

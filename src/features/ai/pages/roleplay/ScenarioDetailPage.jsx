@@ -1,3 +1,6 @@
+/**
+ * Trang chi tiết kịch bản trước khi bắt đầu hội thoại.
+ */
 import React, { useCallback } from 'react';
 import { useParams, Link, generatePath } from 'react-router-dom';
 import { ArrowLeft, MapPin, Play, MessageCircle, Loader2, RotateCcw, AlertTriangle } from 'lucide-react';

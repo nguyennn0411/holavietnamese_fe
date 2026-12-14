@@ -1,3 +1,6 @@
+/**
+ * Khung trò chuyện trợ lý AI trong bài học.
+ */
 import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { useCoachDay } from '@/features/ai/hooks/useCoachDay';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -22,6 +25,7 @@ import aiCourseCoachService, { COACH_MODES, QUICK_PROMPTS } from '@/features/ai/
 import ngheIdleMascot from '@/assets/mascot/nghe-idle.webp';
 import './AiCoachPanel.css';
 
+// Khung chính.
 export function AiCoachPanel({
   courseId,
   lessonId,
@@ -523,6 +527,7 @@ export function AiCoachPanel({
   );
 }
 
+// Hiển thị nội dung một tin nhắn.
 function MessageContent({ text }) {
   if (!text) return null;
   const lines = text.split('\n');
@@ -549,6 +554,7 @@ function renderInline(text) {
   );
 }
 
+// Trả lời dự phòng tại máy khi AI lỗi.
 function generateLocalCoachAnswer(question, lessonTitle, lessonContent, mode, isEn) {
   const q = (question || '').toLowerCase();
 

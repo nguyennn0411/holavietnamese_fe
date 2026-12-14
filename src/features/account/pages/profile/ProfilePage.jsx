@@ -1,3 +1,6 @@
+/**
+ * Trang hồ sơ cá nhân: ảnh đại diện, thông tin, thống kê học tập, đổi mật khẩu.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useRef, useState } from 'react';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';

@@ -1,3 +1,6 @@
+/**
+ * Trang quản lý người dùng: tìm kiếm, lọc, đổi vai trò, khóa/mở khóa tài khoản.
+ */
 import { BilingualText, vietnameseLabel, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { formatRegistrationDate } from '@/shared/utils/dateFormat';
 import { Modal } from '@/shared/components/common/Modal';
@@ -71,6 +74,7 @@ const EDITABLE_ROLE_DETAILS = [
   },
 ];
 
+// Ô lọc dạng dropdown dùng riêng cho trang này.
 function AdminFilterSelect({
   value,
   options,
@@ -206,6 +210,7 @@ function AdminFilterSelect({
   );
 }
 
+// Trang quản lý người dùng.
 export function AdminUsersPage() {
   const { isAdmin } = useAuth();
   const language = useTextLanguage();

@@ -1,3 +1,6 @@
+/**
+ * Logo HolaVietnamese (bản đầy đủ hoặc thu gọn), bấm vào về trang chủ.
+ */
 import { bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Link } from 'react-router-dom';
 

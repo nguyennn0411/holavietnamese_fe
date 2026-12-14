@@ -1,3 +1,6 @@
+/**
+ * Hàm ghép className cho Tailwind (bản rút gọn của clsx + tailwind-merge).
+ */
 function toVal(mix) {
   let k, y, str = '';
 
@@ -27,6 +30,7 @@ function toVal(mix) {
   return str;
 }
 
+// Ghép nhiều className (chuỗi, mảng, object điều kiện) thành một chuỗi.
 export function clsx(...args) {
   let i = 0, tmp, str = '', len = args.length;
   for (; i < len; i++) {
@@ -40,10 +44,12 @@ export function clsx(...args) {
   return str;
 }
 
+// Gộp className Tailwind (bản đơn giản: chỉ nối chuỗi).
 export function twMerge(...args) {
   return clsx(...args);
 }
 
+// Hàm dùng chính: cn('a', cond && 'b').
 export function cn(...inputs) {
   return clsx(...inputs);
 }

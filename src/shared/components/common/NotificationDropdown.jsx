@@ -1,3 +1,7 @@
+/**
+ * Chuông thông báo trên thanh trên cùng: số chưa đọc, danh sách thông báo mới,
+ * đánh dấu đã đọc / đọc tất cả, mở trang chi tiết.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -18,6 +22,7 @@ import { formatRelativeTime } from '@/constants/notifications';
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { notificationMessage, notificationTitle } from '@/features/account/utils/notificationText';
 
+// Màu và icon theo loại thông báo.
 const TYPE_STYLES = {
   COURSE: {
     icon: GraduationCap,
@@ -75,10 +80,12 @@ const TYPE_STYLES = {
   },
 };
 
+// Chọn kiểu hiển thị cho một loại thông báo.
 function resolveNotificationStyle(type) {
   return TYPE_STYLES[type] || TYPE_STYLES.SYSTEM;
 }
 
+// Component chuông và danh sách thả xuống.
 export function NotificationDropdown() {
   const lang = useTextLanguage();
   const isVi = lang === 'vi';

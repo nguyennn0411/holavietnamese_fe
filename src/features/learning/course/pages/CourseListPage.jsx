@@ -1,3 +1,6 @@
+/**
+ * Trang danh sách khóa học: tìm kiếm, lọc cấp độ, gợi ý theo lộ trình.
+ */
 import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -20,6 +23,7 @@ import {
   rankCoursesForRecommendation,
 } from '@/features/onboarding/services/recommendationEngine';
 
+// Màu theo cấp độ.
 const LEVEL_COLORS = {
   all: 'bg-stone-400',
   A1: 'bg-emerald-500',
@@ -30,6 +34,7 @@ const LEVEL_COLORS = {
   C2: 'bg-rose-500',
 };
 
+// Trang danh sách khóa học.
 export function CourseListPage() {
   const bLabel = useBilingualLabel();
   const resource = useCourses();

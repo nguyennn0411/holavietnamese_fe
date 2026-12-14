@@ -1,3 +1,6 @@
+/**
+ * Các mốc lộ trình học trên trang chủ khách.
+ */
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';

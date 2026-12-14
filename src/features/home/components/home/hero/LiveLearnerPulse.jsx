@@ -1,3 +1,6 @@
+/**
+ * Chỉ báo số người đang học (trang trí).
+ */
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 

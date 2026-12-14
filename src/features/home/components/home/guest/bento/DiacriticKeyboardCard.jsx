@@ -1,3 +1,6 @@
+/**
+ * Thẻ thử gõ dấu tiếng Việt (trang chủ khách).
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';

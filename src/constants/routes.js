@@ -1,3 +1,6 @@
+/**
+ * Danh sách đường dẫn (URL) của toàn app. Luôn dùng ROUTES.* thay vì viết cứng chuỗi URL.
+ */
 export const ROUTES = {
   // Public & Auth
   HOME: '/',
@@ -141,6 +144,7 @@ export const ROUTES = {
 
 };
 
+// Trả về bộ đường dẫn quản lý theo khu vực đang mở (/admin hoặc /content).
 export function getBackOfficeRoutes(pathname = '') {
   const adminArea = pathname === ROUTES.ADMIN || pathname.startsWith(`${ROUTES.ADMIN}/`);
   return adminArea

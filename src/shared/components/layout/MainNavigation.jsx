@@ -1,8 +1,12 @@
+/**
+ * Menu điều hướng chính của header kiểu cũ.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { NavLink } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import { Home, BookOpen, Map, Languages, Landmark, Compass, Type } from 'lucide-react';
 
+// Danh sách mục menu.
 const NAV_ITEMS = [
   { to: '/', label: 'Trang chủ', en: 'Home', icon: Home, end: true },
   { to: ROUTES.EDTECH_DASHBOARD, label: 'Lộ trình học', en: 'Learning path', icon: Compass, badge: 'EdTech' },
@@ -13,6 +17,7 @@ const NAV_ITEMS = [
   { to: '/culture', label: 'Văn hóa', en: 'Culture', icon: Landmark },
 ];
 
+// Hiển thị menu.
 export function MainNavigation({ onNavigate }) {
   return (
     <nav id="primary-navigation" className="site-nav" aria-label={bilingualLabel("Điều hướng chính", "Primary navigation")}>

@@ -39,6 +39,7 @@ const CONDITION_DESCRIPTIONS_EN = {
 
 const isVietnamese = (language) => String(language || 'en').toLowerCase().startsWith('vi');
 
+// Tên / mô tả huy hiệu theo ngôn ngữ.
 export function badgeName(badge, language) {
   if (!badge) return '';
   if (isVietnamese(language)) return badge.name || '';

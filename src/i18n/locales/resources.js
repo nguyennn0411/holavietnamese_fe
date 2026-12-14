@@ -1,3 +1,6 @@
+/**
+ * Bản dịch giao diện (i18next) cho tiếng Việt và tiếng Anh.
+ */
 import { UI_TRANSLATIONS } from '@/shared/components/common/uiTranslations';
 
 const fromLegacyCatalog = (index) => Object.fromEntries(

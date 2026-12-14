@@ -1,3 +1,6 @@
+/**
+ * Nội dung liên quan của bài học (văn hóa, điểm đến…).
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BilingualText } from '@/shared/components/common/BilingualText';

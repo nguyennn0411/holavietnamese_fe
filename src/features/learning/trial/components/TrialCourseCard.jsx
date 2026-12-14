@@ -1,3 +1,6 @@
+/**
+ * Thẻ khóa học thử (cho khách).
+ */
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {

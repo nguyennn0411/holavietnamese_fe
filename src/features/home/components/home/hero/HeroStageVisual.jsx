@@ -1,3 +1,6 @@
+/**
+ * Ảnh minh họa của slide banner.
+ */
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { localizedSiteField, resolveBannerImage } from '@/features/admin/context/SiteContentContext';

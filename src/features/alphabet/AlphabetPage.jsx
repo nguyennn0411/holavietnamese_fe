@@ -1,3 +1,6 @@
+/**
+ * Trang bảng chữ cái tiếng Việt: chữ cái, nguyên âm, phụ âm, thanh điệu, có phát âm.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { Link } from "react-router-dom";
 import { useTranslation } from 'react-i18next';

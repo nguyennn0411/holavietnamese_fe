@@ -1,3 +1,6 @@
+/**
+ * Trang chi tiết khóa học thử.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -30,6 +33,7 @@ import {
 } from '@/features/learning/trial/data/trialProgressStorage';
 import './trial-course.css';
 
+// Định dạng thời lượng.
 function formatDuration(minutes) {
   if (!minutes || minutes <= 0) return bilingualLabel('0 phút', '0 min');
   if (minutes < 60) return bilingualLabel(`${minutes} phút`, `${minutes} min`);
@@ -38,6 +42,7 @@ function formatDuration(minutes) {
   return rem > 0 ? `${hours}h ${rem}m` : bilingualLabel(`${hours} giờ`, `${hours} hrs`);
 }
 
+// Tách danh sách kết quả đạt được.
 function parseOutcomes(raw = '') {
   if (!raw) return [];
   if (raw.includes(' / ')) {
@@ -49,6 +54,7 @@ function parseOutcomes(raw = '') {
   return raw.split(/[.;]/).map((s) => s.trim()).filter(Boolean).map((vi) => ({ vi, en: '' }));
 }
 
+// Trang chi tiết.
 export function TrialCourseDetailPage() {
   useTextLanguage();
   const { courseSlug } = useParams();

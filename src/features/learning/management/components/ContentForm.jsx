@@ -1,9 +1,13 @@
+/**
+ * Form chung để tạo/sửa khóa học, bài học, bài kiểm tra.
+ */
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
 import { Notice } from '@/shared/components/common/Ui';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { contentService } from '@/features/learning/api/contentService';
 
+// Các trường cho từng loại nội dung.
 const definitions = {
   courses: [ ['code','Mã khóa học'], ['slug','Đường dẫn (slug)'], ['title','Tên khóa học'], ['titleVi','Tên tiếng Việt',false], ['description','Mô tả','textarea'], ['descriptionVi','Mô tả tiếng Việt','textarea',false], ['level','Trình độ',['A1','A2','B1','B2','C1','C2']], ['estimatedMinutes','Thời lượng (phút)','number'], ['learningOutcomes','Mục tiêu học tập','textarea',false] ],
   lessons: [ ['code','Mã bài học'], ['slug','Đường dẫn (slug)'], ['title','Tên bài học'], ['titleVi','Tên tiếng Việt',false], ['description','Mô tả','textarea',false], ['lessonType','Loại bài',['NORMAL','VOCABULARY','GRAMMAR','CONVERSATION','CULTURE','REVIEW']], ['estimatedMinutes','Thời lượng (phút)','number'], ['descriptionVi','Mô tả tiếng Việt','textarea',false], ['learningObjective','Mục tiêu học tập','textarea',false], ['learningObjectiveVi','Mục tiêu tiếng Việt','textarea',false] ],
@@ -12,6 +16,7 @@ const definitions = {
 };
 const defaults = { courses:{level:'A1',estimatedMinutes:0,isFree:true}, lessons:{lessonType:'NORMAL',estimatedMinutes:10,prerequisiteIds:[]}, quizzes:{quizType:'PRACTICE',passingScore:70,timeLimitMinutes:null,maxAttempts:null,randomizeQuestions:false}, modules:{} };
 
+// Tạo slug từ tiêu đề.
 function slugFromTitle(title) {
   return String(title || '')
     .normalize('NFD')
@@ -25,6 +30,7 @@ function slugFromTitle(title) {
     .replace(/-+$/g, '');
 }
 
+// Form.
 export function ContentForm({ kind, initial = {}, fixedFields = [], onSave, onCancel, onBusyChange }) {
   useTextLanguage();
   const [form,setForm] = useState({ ...defaults[kind], ...initial, estimatedMinutes:initial.estimatedMinutes ?? initial.estimatedDuration ?? defaults[kind]?.estimatedMinutes });

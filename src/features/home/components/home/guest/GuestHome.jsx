@@ -1,3 +1,6 @@
+/**
+ * Trang chủ cho khách: banner, bài học thử, văn hóa, cách học, kêu gọi đăng ký.
+ */
 import { stopVietnameseSpeech } from '@/utils/speech';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -20,12 +23,14 @@ import './guest-home.css';
 const TRIAL_COURSE_COUNT = TRIAL_COURSE_SUMMARIES.length;
 const TRIAL_LESSON_COUNT = TRIAL_COURSE_SUMMARIES.reduce((sum, course) => sum + (course.totalLessons || 0), 0);
 
+// Cuộn tới một khu trên trang.
 function focusGuestSection(id) {
   const section = document.getElementById(id);
   section?.focus({ preventScroll: true });
   section?.scrollIntoView({ block: 'start' });
 }
 
+// Khu giới thiệu văn hóa.
 function GuestCulture() {
   const { t, i18n } = useTranslation('home');
   const { getBanners } = useSiteContent();
@@ -87,6 +92,7 @@ function GuestCulture() {
   );
 }
 
+// Khu "cách học".
 function GuestHowItWorks() {
   const { t } = useTranslation('home');
 
@@ -110,6 +116,7 @@ function GuestHowItWorks() {
   );
 }
 
+// Trang chủ khách.
 export function GuestHome() {
   const { t } = useTranslation('home');
   const { hash, key } = useLocation();

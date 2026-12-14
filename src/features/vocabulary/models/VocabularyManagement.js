@@ -1,3 +1,6 @@
+/**
+ * Mô hình từ vựng quản trị: trạng thái, chủ đề, cấp độ, chuyển đổi form ↔ API.
+ */
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
 
 export const VOCABULARY_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED'];
@@ -13,6 +16,7 @@ const oneOf = (value, allowed) => {
 export const newExample = () => ({ exampleVi: '', translationEn: '', audioUrl: '', displayOrder: 0 });
 export const newMeaning = () => ({ translationEn: '', definitionEn: '', definitionVi: '', labels: [], usageNote: '', displayOrder: 0, examples: [] });
 
+// Tạo bản nháp form từ dữ liệu từ.
 export function vocabularyDraft(entry) {
   return {
     word: entry?.word ?? '',
@@ -39,6 +43,7 @@ export function vocabularyDraft(entry) {
   };
 }
 
+// Tạo dữ liệu gửi API từ form.
 export function vocabularyPayload(draft) {
   const required = (value, label, maxLength) => {
     const text = value.trim();

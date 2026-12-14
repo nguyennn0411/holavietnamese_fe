@@ -1,3 +1,6 @@
+/**
+ * Trang danh sách khóa học thử cho khách.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -57,6 +60,7 @@ const EXPERIENCE_PILLARS = [
   },
 ];
 
+// Trang khóa học thử.
 export function TrialCoursePage() {
   useTextLanguage();
   const { isAuthenticated } = useAuth();

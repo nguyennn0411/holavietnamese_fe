@@ -1,5 +1,9 @@
+/**
+ * Hiển thị văn bản có định dạng đơn giản (in đậm **…**, tiêu đề, xuống dòng) không dùng HTML.
+ */
 import { Fragment } from 'react';
 
+// Xử lý định dạng trong một dòng (in đậm).
 function inline(text) {
   const links = text.split(/(\[[^\]\n]+\]\(https?:\/\/[^\s]+\))/g);
   if (links.length > 1) return links.map((part, index) => {

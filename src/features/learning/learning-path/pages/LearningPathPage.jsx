@@ -1,3 +1,7 @@
+/**
+ * Trang lộ trình học: trình độ, gợi ý khóa học, áp dụng lộ trình, sơ đồ các chặng,
+ * bài kiểm tra cuối cấp và lên cấp.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -39,6 +43,7 @@ const goalNames = (ids, lang) => (ids || [])
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
+// Nhãn nguồn gợi ý và lý do gợi ý.
 const SOURCE_LABELS = {
   USER_CONFIRMED: ['Người học xác nhận', 'Confirmed by learner'],
   PLACEMENT: ['Bài kiểm tra đầu vào', 'Placement test'],
@@ -59,6 +64,7 @@ const descriptionOf = (item, language = 'vi') => language === 'vi'
   ? (item?.descriptionVi || item?.description || item?.descriptionEn || '')
   : (item?.descriptionEn || item?.description || item?.descriptionVi || '');
 
+// Nhãn trạng thái lộ trình.
 function pathStatusLabel(path) {
   if (path?.pathStatus === 'COMPLETED') return ['Đã hoàn thành', 'Completed'];
   if (path?.roadmapPreview) return ['Bản xem trước', 'Preview'];
@@ -66,6 +72,7 @@ function pathStatusLabel(path) {
   return ['Chưa áp dụng lộ trình', 'No active path'];
 }
 
+// Khung chờ khi đang tải.
 function LearningPathSkeleton() {
   return (
     <main className="learning-path-simple-page" aria-busy="true">
@@ -79,6 +86,7 @@ function LearningPathSkeleton() {
   );
 }
 
+// Màn yêu cầu chọn trình độ trước.
 function LevelRequired({ saving, onSave }) {
   const [level, setLevel] = useState('');
   return (
@@ -120,6 +128,7 @@ function LevelRequired({ saving, onSave }) {
   );
 }
 
+// Sơ đồ các chặng của lộ trình.
 function Roadmap({ stages, courseId, language }) {
   if (!stages?.length) {
     return (
@@ -224,6 +233,7 @@ function Roadmap({ stages, courseId, language }) {
   );
 }
 
+// Trang lộ trình học.
 export function LearningPathPage() {
   const language = useTextLanguage();
   const { user, fetchProfile, updateCurrentUser } = useAuth();

@@ -12,6 +12,7 @@ const STORAGE_ADMIN_SCENARIOS = 'hola_admin_ai_scenarios_v1';
 const STORAGE_ADMIN_AI_SETTINGS = 'hola_admin_ai_settings_v1';
 const STORAGE_ADMIN_REVIEWS = 'hola_admin_ai_reviews_v1';
 
+// Chuyển dữ liệu kịch bản từ form sang định dạng API.
 export function scenarioToApiPayload(data) {
   return {
     id: data.id || undefined,
@@ -37,6 +38,7 @@ export function scenarioToApiPayload(data) {
   };
 }
 
+// Chuyển dữ liệu kịch bản từ API sang định dạng form.
 export function scenarioFromApi(data) {
   return { ...data,
     aiRole: data.aiRole || { name: data.aiRoleName, role: data.aiRoleTitle, avatar: data.aiRoleAvatar, tone: data.aiRoleTone, initialGreeting: data.aiRoleInitialGreeting },
@@ -337,6 +339,7 @@ const INITIAL_REVIEWS = [
   },
 ];
 
+// Dịch vụ quản trị văn hóa và AI.
 export const backOfficeCultureAiService = {
   async loadAiSettings() {
     const response = await axiosClient.get('/api/admin/ai/settings');
@@ -386,6 +389,7 @@ export const backOfficeCultureAiService = {
     return response?.result ?? response;
   },
 
+  // --- Kịch bản AI: danh sách, lưu, gửi duyệt, duyệt, xóa ---
   async listScenarioRecords() {
     const response = await axiosClient.get(aiScenarioManagementPath());
     const records = response?.result ?? response;
@@ -460,6 +464,7 @@ export const backOfficeCultureAiService = {
     return items;
   },
 
+  // --- Bài văn hóa: xem, lưu, lưu trữ, gửi duyệt, duyệt ---
   async getArticle(id) {
     if (!id) return null;
     try {
@@ -519,6 +524,7 @@ export const backOfficeCultureAiService = {
     return response?.result ?? response;
   },
 
+  // --- Nhập/xuất bài văn hóa bằng Excel ---
   async articleWorkbookTemplate() {
     return axiosClient.get(cultureManagementPath('/articles/workbook/template'), { responseType: 'blob' });
   },
@@ -563,6 +569,7 @@ export const backOfficeCultureAiService = {
     }
   },
 
+  // --- Danh mục văn hóa ---
   async saveCategory(catData) {
     const isExisting = catData.id && !catData.id.startsWith('cat-new');
     const endpoint = isExisting
@@ -669,6 +676,7 @@ export const backOfficeCultureAiService = {
     return newSettings;
   },
 
+  // --- Nhập/xuất kịch bản bằng Excel ---
   async scenarioWorkbookTemplate() {
     return axiosClient.get(aiScenarioManagementPath('/workbook/template'), { responseType: 'blob' });
   },

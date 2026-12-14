@@ -1,3 +1,6 @@
+/**
+ * Các nhãn thông tin điểm đến: vùng miền, trạng thái, ngày cập nhật.
+ */
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { destinationDate, DESTINATION_REGIONS } from '@/features/explore/models/Destination';
 

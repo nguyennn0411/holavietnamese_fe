@@ -1,3 +1,6 @@
+/**
+ * Hiển thị nội dung liên kết của một điểm đến cho học viên (từ vựng, văn hóa, kịch bản…).
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { generatePath, Link } from 'react-router-dom';
 import { ArrowRight, BookOpen } from 'lucide-react';
@@ -15,10 +18,12 @@ import { RelatedCourses } from '@/features/explore/components/RelatedCourses';
 import { RegionalVocabularyComparisonCards } from '@/features/explore/regional/components/RegionalVocabularyComparisonCards';
 import { vocabularyService, VOCABULARY_NOTEBOOK_CHANGED_EVENT } from '@/features/vocabulary/api/vocabularyService';
 
+// Chuẩn hóa từ để so khớp.
 function normalizeWord(value) {
   return String(value || '').trim().toLocaleLowerCase('vi');
 }
 
+// Tạo bảng tra các từ đã lưu trong sổ tay.
 function buildSavedMaps(entries = []) {
   const byMasterId = new Map();
   const byWord = new Map();
@@ -36,6 +41,7 @@ function buildSavedMaps(entries = []) {
 
 const REGIONAL_GROUP_PAGE_SIZE = 10;
 
+// Khối nội dung khám phá.
 export function DestinationExploreContent({ destinationId, destinationRegion = null }) {
   const { isAuthenticated } = useAuth();
   const [selectedVocabularyId, setSelectedVocabularyId] = useState(null);

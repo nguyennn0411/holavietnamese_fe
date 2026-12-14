@@ -1,3 +1,6 @@
+/**
+ * Thông tin và ảnh bìa khóa học.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { BookOpen, Clock } from 'lucide-react';
@@ -19,6 +22,7 @@ const DEFAULT_COVERS = [
   `${import.meta.env.BASE_URL}design/hero/ho-chi-minh-mausoleum.webp`,
 ];
 
+// Chọn ảnh bìa (ảnh khóa học hoặc ảnh mặc định).
 export function getCourseCover(course) {
   if (course?.thumbnailUrl && !course.thumbnailUrl.includes('food.svg') && !course.thumbnailUrl.includes('design/')) {
     return course.thumbnailUrl;
@@ -49,6 +53,7 @@ export function getCourseCover(course) {
   return DEFAULT_COVERS[idNum % DEFAULT_COVERS.length];
 }
 
+// Khối thông tin khóa học.
 export function CourseInfo({ course }) {
   const levelClass = LEVEL_BADGES[course.level] || 'bg-[#24382B] text-[#FFF7E8]';
 
@@ -71,6 +76,7 @@ export function CourseInfo({ course }) {
   );
 }
 
+// Ảnh thu nhỏ khóa học.
 export function CourseThumbnail({ course, className = '' }) {
   const coverUrl = getCourseCover(course);
 

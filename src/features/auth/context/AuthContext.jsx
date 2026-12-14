@@ -1,3 +1,7 @@
+/**
+ * Quản lý trạng thái đăng nhập toàn app: người dùng hiện tại, token, đăng nhập, đăng xuất,
+ * đăng ký, làm mới thông tin; lưu người dùng vào localStorage.
+ */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import authApi from '@/shared/api/authApi';
@@ -7,22 +11,26 @@ import { normalizeCefrLevel, USER_LEVEL_CHANGED_EVENT } from '@/shared/utils/use
 
 const AuthContext = createContext(null);
 
+// Chuẩn hóa tên vai trò (bỏ tiền tố ROLE_, viết hoa).
 const normalizeRole = (role, fallback = '') => {
   const value = typeof role === 'string' ? role : (role?.name || role?.authority);
   return value ? value.replace(/^ROLE_/, '') : fallback;
 };
 
+// Chuẩn hóa danh sách quyền thành mảng chuỗi.
 const normalizePermissions = (permissions) => {
   const list = Array.isArray(permissions) ? permissions : permissions ? [permissions] : [];
   return list.map((permission) => typeof permission === 'string' ? permission : (permission.name || permission.authority)).filter(Boolean);
 };
 
+// Chuẩn hóa thông tin người dùng từ BE.
 const normalizeUser = (userInfo) => ({
   ...userInfo,
   role: normalizeRole(userInfo?.role),
   permissions: normalizePermissions(userInfo?.permissions),
 });
 
+// Lưu người dùng vào localStorage.
 const persistUser = (userInfo) => {
   const normalizedUser = normalizeUser(userInfo);
   localStorage.setItem('user', JSON.stringify(normalizedUser));
@@ -32,6 +40,7 @@ const persistUser = (userInfo) => {
   });
 };
 
+// Đọc người dùng đã lưu (khi tải lại trang).
 const loadPersistedUser = () => {
   const saved = localStorage.getItem('user');
   if (!saved) return null;
@@ -58,6 +67,7 @@ const expandSidebarAfterLogin = () => {
   window.dispatchEvent(new CustomEvent('hola:sidebar-expand'));
 };
 
+// Provider cung cấp user và các hàm đăng nhập/đăng xuất cho toàn app.
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const [accessToken, setAccessToken] = useState(() => localStorage.getItem('token'));
@@ -357,6 +367,7 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
+// Hook dùng trong component: const { user, login, logout } = useAuth().
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

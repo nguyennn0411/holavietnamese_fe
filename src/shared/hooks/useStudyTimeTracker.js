@@ -1,3 +1,7 @@
+/**
+ * Đo thời gian học thực tế: chỉ tính khi đang ở trang học, tab đang mở và người dùng còn
+ * thao tác (hoặc đang phát media); gửi số giây lên BE định kỳ và khi rời trang.
+ */
 import { useEffect, useRef } from 'react';
 import axiosClient from '@/shared/api/axiosClient';
 
@@ -18,6 +22,7 @@ export const IDLE_AFTER_MS = 2 * 60 * 1000;
 const IFRAME_IDLE_AFTER_MS = 15 * 60 * 1000;
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'];
 
+// Các trang được tính là thời gian học, kèm nguồn (bài học, từ vựng, AI…).
 const STUDY_ROUTES = [
   [/^\/courses\/[^/]+\/(lessons\/[^/]+\/)?(quizzes|quiz-attempts)\//, 'quiz'],
   [/^\/(quizzes|quiz-attempts)\//, 'quiz'],
@@ -41,6 +46,7 @@ export function studySourceForPath(pathname = '', aiSidebarOpen = false) {
   return aiSidebarOpen ? 'ai' : null;
 }
 
+// Có video/audio nào đang phát không (đang phát thì vẫn tính là đang học).
 function mediaIsPlaying() {
   return Array.from(document.querySelectorAll('video, audio')).some((m) => !m.paused && !m.ended);
 }
@@ -61,6 +67,7 @@ function sendOnUnload(source, seconds) {
   }
 }
 
+// Hook chính: bật bộ đếm khi đăng nhập và đang ở trang học.
 export function useStudyTimeTracker({ enabled, pathname, aiSidebarOpen }) {
   const source = enabled ? studySourceForPath(pathname, aiSidebarOpen) : null;
   const state = useRef({ source: null, pending: 0, lastInput: Date.now(), sending: false });

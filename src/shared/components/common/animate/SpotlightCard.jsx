@@ -1,3 +1,6 @@
+/**
+ * Thẻ có vệt sáng đi theo con trỏ chuột.
+ */
 import React, { useRef, useState } from 'react';
 import { cn } from '@/utils/cn';
 

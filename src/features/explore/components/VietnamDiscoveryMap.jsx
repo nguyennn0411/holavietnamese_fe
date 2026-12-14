@@ -1,3 +1,6 @@
+/**
+ * Bản đồ Việt Nam có các điểm đến, bấm để xem chi tiết.
+ */
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link } from 'react-router-dom';

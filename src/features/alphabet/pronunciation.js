@@ -1,3 +1,6 @@
+/**
+ * Phát âm âm tiết tiếng Việt bằng file audio từ VietSyllables.
+ */
 import { stopVietnameseSpeech, speechClipUrl, speakWithVietnameseVoice, vietnameseVoiceMissingMessage } from "@/utils/speech";
 import { useEffect, useRef, useState } from "react";
 import { getStoredAudioSpeed } from "@/features/account/services/userSettingsService";
@@ -17,6 +20,7 @@ const toneMarks = { grave: "\u0300", acute: "\u0301", hook: "\u0309", tilde: "\u
 let activePlayer = null;
 const unavailableUrls = new Set();
 
+// Ghép dấu thanh vào một từ.
 export function withTone(word, tone) {
   if (tone === "none") return word;
   const chars = Array.from(word);
@@ -40,6 +44,7 @@ export function entriesForTile(item, group) {
   }];
 }
 
+// Hook phát âm (một audio tại một thời điểm).
 export function usePronunciationPlayer() {
   const idRef = useRef(Symbol("pronunciation-player"));
   const audioRef = useRef(null);

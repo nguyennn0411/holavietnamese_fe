@@ -1,3 +1,6 @@
+/**
+ * Thanh bên trợ lý AI trong bài học: hỏi đáp theo nội dung bài, gợi ý câu hỏi, đọc to câu trả lời.
+ */
 import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { useCoachDay } from '@/features/ai/hooks/useCoachDay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -43,6 +46,7 @@ const speechRateText = (rate, isVi) => (rate === 0.95
   : (isVi ? '0.65x (Chậm)' : '0.65x (Slow)'));
 import { TutorMascotAvatar } from '@/shared/components/mascot';
 
+// Làm sạch chữ AI trả về (bỏ markdown thừa).
 function cleanAiText(value) {
   if (typeof value !== 'string') return '';
   return value
@@ -90,6 +94,7 @@ function FormattedAiMessage({ text }) {
   );
 }
 
+// Hiển thị in đậm trong một dòng.
 function renderInline(str) {
   return str
     .replace(/&/g, '&amp;')
@@ -101,6 +106,7 @@ function renderInline(str) {
 }
 
 
+// Gợi ý câu hỏi dựa trên nội dung bài.
 function getLessonQuestionSuggestions(learningContext, isVi) {
   // Yêu cầu: Khi KHÔNG ở trong khóa học/bài học thì KHÔNG cần gợi ý câu hỏi
   if (!learningContext?.lessonTitle) {
@@ -294,6 +300,7 @@ function getLessonQuestionSuggestions(learningContext, isVi) {
   return results;
 }
 
+// Trả lời dự phòng tại máy khi AI lỗi.
 function generateLocalCoachAnswer(question, lessonTitle, lessonContent, mode, isEn) {
   const q = (question || '').toLowerCase();
 
@@ -340,6 +347,7 @@ function generateLocalCoachAnswer(question, lessonTitle, lessonContent, mode, is
     : `Về bài học **"${title}"**: Bạn hãy tập trung vào các ví dụ cốt lõi và quy tắc được hướng dẫn trong bài nhé. Bạn có thắc mắc gì về từ vựng hay quy tắc nào trong bài, cứ nhắn cho mình nhé!`;
 }
 
+// Thanh bên AI.
 export function CourseraAiSidebar({ width, onResize, onClose }) {
   const { user } = useAuth();
   const { i18n } = useTranslation();

@@ -1,3 +1,6 @@
+/**
+ * Dữ liệu tĩnh của khảo sát: lý do học, trình độ, mục tiêu mỗi ngày, câu hỏi bài kiểm tra xếp lớp.
+ */
 import {
   Award, BriefcaseBusiness, Compass, Crown, Dumbbell, HeartHandshake, Landmark,
   MessageCircle, Plane, Sparkles, Sprout, Target, Timer, Trophy, Utensils, Volume2,
@@ -347,6 +350,7 @@ export function getPlacementQuestions(selectedLevel = 'A1') {
   return selectedQuestions;
 }
 
+// Làm mới đề bài kiểm tra đã lưu theo bộ câu hỏi hiện tại.
 export function refreshPlacementPrompts(savedQuestions) {
   return savedQuestions.map((question) => {
     const current = placementQuestionBank[question.level]?.find(({ id }) => id === question.id);
@@ -453,6 +457,7 @@ export function evaluatePlacementTest(selectedLevel, answers = [], questions = [
 // Backward compatibility export
 export const placementQuestions = getPlacementQuestions('A1');
 
+// Ngưỡng điểm để xếp trình độ.
 export const placementBands = [
   { min: 0, label: 'Foundation Builder', labelVi: 'Đang xây nền tảng', targetLevel: 'A1', recommendation: 'Everyday Vietnamese · Unit 1' },
   { min: 5, label: 'Everyday Communicator', labelVi: 'Giao tiếp thường ngày', targetLevel: 'A2', recommendation: 'Real-life Conversations · Unit 4' },

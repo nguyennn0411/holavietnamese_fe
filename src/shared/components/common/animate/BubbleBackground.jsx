@@ -1,3 +1,6 @@
+/**
+ * Nền có bong bóng chuyển động (trang trí).
+ */
 import React from 'react';
 import { motion } from 'motion/react';
 import { cn } from '@/utils/cn';

@@ -1,3 +1,6 @@
+/**
+ * Banner trượt ở đầu trang chủ (banner lấy từ cấu hình site).
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';

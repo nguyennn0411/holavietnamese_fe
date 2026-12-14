@@ -1,3 +1,6 @@
+/**
+ * Bong bóng lời thoại.
+ */
 import { speakVietnamese } from '@/utils/speech';
 import React from 'react';
 import { motion } from 'motion/react';

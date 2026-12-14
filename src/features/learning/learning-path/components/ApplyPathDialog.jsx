@@ -1,3 +1,6 @@
+/**
+ * Hộp thoại chọn khóa học để áp dụng vào lộ trình.
+ */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Lock, Route, X } from 'lucide-react';

@@ -1,3 +1,6 @@
+/**
+ * Ánh xạ tên icon (iconKey từ BE) sang icon lucide-react cho menu/banner.
+ */
 import {
   BookOpen,
   Bot,
@@ -12,6 +15,7 @@ import {
   Palette,
 } from 'lucide-react';
 
+// Bảng tên icon → component icon.
 const ICONS = Object.freeze({
   home: Home,
   compass: Compass,
@@ -29,6 +33,7 @@ const ICONS = Object.freeze({
   palette: Palette,
 });
 
+// Lấy icon theo tên; không có thì dùng icon mặc định.
 export function siteContentIcon(iconKey) {
   const key = String(iconKey || '').trim().toLowerCase().replace(/_/g, '-');
   return ICONS[key] || ICONS[key.replace(/-/g, '')] || Circle;

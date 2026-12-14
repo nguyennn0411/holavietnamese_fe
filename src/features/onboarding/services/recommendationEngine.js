@@ -1,3 +1,7 @@
+/**
+ * Bộ gợi ý lộ trình: từ lý do học, trình độ và thời gian mỗi ngày suy ra trình độ mục tiêu,
+ * nhịp học và xếp hạng khóa học phù hợp.
+ */
 const SELF_ASSESSMENT_LEVELS = Object.freeze({
   A1: 'A1',
   A2: 'A2',
@@ -14,6 +18,7 @@ const SELF_ASSESSMENT_LEVELS = Object.freeze({
 
 const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
+// Hồ sơ cho từng mục tiêu học (du lịch, công việc, gia đình…).
 export const GOAL_PROFILES = Object.freeze({
   travel: {
     id: 'travel',
@@ -115,11 +120,13 @@ const GOAL_ALIASES = Object.freeze({
   exam_vsl: 'challenge',
 });
 
+// Chuẩn hóa mã mục tiêu (hỗ trợ tên cũ).
 export const normalizeGoalId = (goalId) => {
   const normalized = GOAL_ALIASES[goalId] || goalId;
   return GOAL_PROFILES[normalized] ? normalized : 'other';
 };
 
+// Nhịp học theo số phút mỗi ngày.
 export const PACE_PROFILES = Object.freeze({
   gentle: { id: 'gentle', maxMinutes: 5, titleVi: 'Nhịp nhẹ nhàng', titleEn: 'Gentle pace', sessionsPerWeek: 4, weeklyMinutes: 20, detailVi: '4 buổi ngắn mỗi tuần, ưu tiên duy trì thói quen.', detailEn: 'Four short sessions per week, focused on consistency.' },
   steady: { id: 'steady', maxMinutes: 10, titleVi: 'Nhịp đều đặn', titleEn: 'Steady pace', sessionsPerWeek: 5, weeklyMinutes: 50, detailVi: '5 buổi mỗi tuần, cân bằng học mới và ôn tập.', detailEn: 'Five sessions per week, balancing new material and review.' },
@@ -129,6 +136,7 @@ export const PACE_PROFILES = Object.freeze({
 
 const paceForMinutes = (minutes = 10) => Object.values(PACE_PROFILES).find((pace) => Number(minutes) <= pace.maxMinutes) || PACE_PROFILES.steady;
 
+// Xác định trình độ mục tiêu.
 export function resolveTargetLevel(data = {}) {
   if (data.placementResult?.assessedLevel) return data.placementResult.assessedLevel;
   if (data.placementResult?.targetLevel) return data.placementResult.targetLevel;
@@ -137,6 +145,7 @@ export function resolveTargetLevel(data = {}) {
   return SELF_ASSESSMENT_LEVELS[data.selectedLevel] || SELF_ASSESSMENT_LEVELS[data.currentLevel] || 'A1';
 }
 
+// Tạo gợi ý từ dữ liệu khảo sát.
 export function buildOnboardingRecommendation(data = {}) {
   const reasons = Array.isArray(data.learningReasons) ? data.learningReasons : [];
   const goalId = normalizeGoalId(reasons.find((reason) => reason !== 'other') || reasons[0] || 'other');
@@ -172,6 +181,7 @@ export function buildOnboardingRecommendation(data = {}) {
   };
 }
 
+// Đường dẫn trang gợi ý / lộ trình kèm tham số.
 export function buildRecommendationPath(recommendation) {
   const params = new URLSearchParams({
     level: recommendation.targetLevel,
@@ -192,6 +202,7 @@ export function buildLearningPathPath(recommendation) {
   return `/learning-path?${params.toString()}`;
 }
 
+// Xếp hạng khóa học theo mức phù hợp với gợi ý.
 export function rankCoursesForRecommendation(items = [], recommendation = {}) {
   const targetLevel = String(recommendation.targetLevel || 'A1').toUpperCase();
   const goal = GOAL_PROFILES[normalizeGoalId(recommendation.goalId)];

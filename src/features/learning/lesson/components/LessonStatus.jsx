@@ -1,3 +1,6 @@
+/**
+ * Nhãn trạng thái bài học (chưa học, đang học, hoàn thành, bị khóa).
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { CheckCircle2 } from 'lucide-react';
 

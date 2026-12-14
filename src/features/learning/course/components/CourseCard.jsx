@@ -1,3 +1,6 @@
+/**
+ * Thẻ khóa học trong danh sách: ảnh, cấp độ, tiến độ, nhãn gợi ý.
+ */
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, CheckCircle2, Lock } from 'lucide-react';

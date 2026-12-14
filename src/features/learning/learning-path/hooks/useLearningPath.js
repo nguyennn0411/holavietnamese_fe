@@ -1,13 +1,18 @@
+/**
+ * Hook tải và cập nhật lộ trình học của học viên.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
 import { extractLearningPathLevel, notifyUserLevelChanged } from '@/shared/utils/userLevel';
 
+// Lỗi do yêu cầu bị hủy (không cần báo người dùng).
 export const isCanceledRequest = reason => (
   reason?.code === 'ERR_CANCELED'
   || reason?.name === 'CanceledError'
   || reason?.name === 'AbortError'
 );
 
+// Hook lộ trình.
 export function useLearningPath() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);

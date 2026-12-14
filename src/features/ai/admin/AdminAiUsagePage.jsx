@@ -1,3 +1,6 @@
+/**
+ * Trang thống kê lượt dùng AI.
+ */
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
 import { backOfficeCultureAiService } from '@/features/ai/api/backOfficeCultureAiService';

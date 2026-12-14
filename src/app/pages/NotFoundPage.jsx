@@ -1,3 +1,6 @@
+/**
+ * Trang 404: hiển thị khi đường dẫn không tồn tại.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { Link } from 'react-router-dom';

@@ -1,3 +1,7 @@
+/**
+ * Các khối giao diện dùng chung cho khảo sát ban đầu: khung trang, linh vật, thẻ lựa chọn,
+ * nút chính, header bài kiểm tra, pháo giấy.
+ */
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, Check, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -7,6 +11,7 @@ import { useAuth } from '@/features/auth/context/AuthContext';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 
+// Các bước khảo sát (để vẽ thanh tiến độ).
 const steps = [
   '/onboarding/reason', '/onboarding/level', '/onboarding/benefits',
   '/onboarding/daily-goal', '/onboarding/learning-path',
@@ -38,6 +43,7 @@ export function Brand({ light = false, compact = false, className = '', to = '/'
   );
 }
 
+// Linh vật kèm lời nói.
 export function Mascot({ message, compact = false, celebration = false }) {
   return (
     <div className={`ob-mascot-wrap ${compact ? 'is-compact' : ''} ${celebration ? 'is-celebrating' : ''}`}>
@@ -53,6 +59,7 @@ export function Mascot({ message, compact = false, celebration = false }) {
   );
 }
 
+// Khung trang khảo sát (topbar, tiến độ, nội dung).
 export function OnboardingLayout({ children, title, eyebrow, mascotMessage, wide = false, hideProgress = false, backTo, progressStep }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -132,6 +139,7 @@ export function OnboardingLayout({ children, title, eyebrow, mascotMessage, wide
   );
 }
 
+// Thẻ lựa chọn (chọn lý do, trình độ, mục tiêu…).
 export function SelectionCard({
   selected,
   disabled = false,
@@ -178,6 +186,7 @@ export function SelectionCard({
   );
 }
 
+// Nút chính (Tiếp tục).
 export function PrimaryButton({
   children = <BilingualText vi="TIẾP TỤC" en="CONTINUE" />,
   disabled,
@@ -199,6 +208,7 @@ export function PrimaryButton({
   );
 }
 
+// Header khi làm bài kiểm tra: thoát, tiến độ, bật/tắt âm thanh.
 export function LessonHeader({ current, total, onExit, sound, onSound }) {
   return (
     <header className="ob-lesson-header">
@@ -228,6 +238,7 @@ export function LessonHeader({ current, total, onExit, sound, onSound }) {
   );
 }
 
+// Hiệu ứng pháo giấy khi hoàn thành.
 export function Confetti() {
   return (
     <div className="ob-confetti" aria-hidden="true">

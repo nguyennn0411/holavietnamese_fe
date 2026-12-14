@@ -1,3 +1,6 @@
+/**
+ * Sắp xếp khóa học theo cấp độ (A1 → C2) và số thứ tự unit.
+ */
 export const LEVEL_ORDER = Object.freeze(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
 
 const RANGE_PATTERN = /\b(A1|A2|B1|B2|C1|C2)\s*[-–/]\s*(A1|A2|B1|B2|C1|C2)\b/i;
@@ -6,6 +9,7 @@ const FOUNDATION_PATTERN = /\b(foundation|nền\s*tảng|nen\s*tang|nhập\s*mô
 
 export const courseIdOf = (item) => item?.courseId ?? item?.id;
 
+// Vị trí cấp độ của khóa học.
 export function levelIndexOf(course) {
   const directMin = String(course?.levelMin || '').trim().toUpperCase();
   if (LEVEL_ORDER.includes(directMin)) {
@@ -23,6 +27,7 @@ export function levelIndexOf(course) {
   return idx < 0 ? LEVEL_ORDER.length : idx;
 }
 
+// Số unit trong tên khóa học.
 export function courseUnitNumber(course) {
   for (const field of [course?.code, course?.titleVi, course?.title, course?.slug]) {
     const text = String(field || '').trim();
@@ -40,6 +45,7 @@ export function courseUnitNumber(course) {
   return Number.MAX_SAFE_INTEGER;
 }
 
+// So sánh chuỗi có số theo thứ tự tự nhiên.
 const naturalTextCompare = (a, b) =>
   String(a || '').localeCompare(String(b || ''), 'en', { numeric: true, sensitivity: 'base' });
 

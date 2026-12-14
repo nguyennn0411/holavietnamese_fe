@@ -1,3 +1,6 @@
+/**
+ * Lưu tiến độ học thử của khách trong localStorage (chuyển lên tài khoản sau khi đăng ký).
+ */
 const STORAGE_KEY = 'hola:trial-progress:v1';
 
 const EMPTY_STATE = {
@@ -17,6 +20,7 @@ function getStorage() {
   return null;
 }
 
+// Đọc tiến độ.
 export function readTrialProgress() {
   const storage = getStorage();
   if (!storage) return { ...EMPTY_STATE };
@@ -46,6 +50,7 @@ function writeTrialProgress(nextState) {
   return nextState;
 }
 
+// Đánh dấu hoạt động hoàn thành.
 export function markTrialActivityComplete(activityId) {
   const state = readTrialProgress();
   if (!activityId) return state;
@@ -59,6 +64,7 @@ export function markTrialActivityComplete(activityId) {
   return writeTrialProgress(next);
 }
 
+// Lưu kết quả bài kiểm tra.
 export function saveTrialQuizResult(quizKey, result, linkedActivityId = null) {
   const state = readTrialProgress();
   const prevBest = state.quizResults[quizKey];
@@ -88,6 +94,7 @@ export function saveTrialQuizResult(quizKey, result, linkedActivityId = null) {
   return writeTrialProgress(next);
 }
 
+// Ghi bài học vừa xem.
 export function recordLastVisitedLesson(courseSlug, lessonSlug) {
   const state = readTrialProgress();
   if (!courseSlug || !lessonSlug) return state;
@@ -102,6 +109,7 @@ export function recordLastVisitedLesson(courseSlug, lessonSlug) {
   return writeTrialProgress(next);
 }
 
+// Xóa tiến độ.
 export function resetTrialProgress(course = null) {
   if (!course) {
     return writeTrialProgress({ ...EMPTY_STATE });
@@ -125,6 +133,7 @@ export function resetTrialProgress(course = null) {
   return writeTrialProgress({ completedActivities, quizResults, lastVisited });
 }
 
+// Tính tiến độ bài / khóa.
 export function computeLessonProgress(lesson, progressState = readTrialProgress()) {
   const activities = lesson?.activities || [];
   const completedList = activities
@@ -193,6 +202,7 @@ export function computeCourseProgress(course, progressState = readTrialProgress(
   };
 }
 
+// Tổng hợp tiến độ để gửi khi đăng ký.
 export function collectTrialSummaryForRegister(progressState = readTrialProgress()) {
   const quizEntries = Object.entries(progressState.quizResults || {});
   if (!quizEntries.length) return undefined;

@@ -1,3 +1,6 @@
+/**
+ * Các trang quản lý nội dung học: danh sách, soạn và xem trước khóa học/bài học.
+ */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { CourseThumbnail } from '@/features/learning/course/components/CourseInfo';
 import { CourseStudio } from '@/features/learning/management/components/CourseStudio';
@@ -24,6 +27,7 @@ import { AlertCircle, Archive, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown
 import '../styles/lesson-builder.css';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
 
+// Màu trạng thái và banner trạng thái.
 const CONTENT_STATUS_DOTS = {
   DRAFT: '#F59E0B',
   REVIEW: '#3B82F6',
@@ -103,6 +107,7 @@ const STATUS_BANNER_CONFIG = {
 
 const labels = { courses: 'Khóa học', lessons: 'Bài học', quizzes: 'Quiz' };
 
+// Trang danh sách nội dung.
 export function ContentManagementListPage({ kind }) {
   const { isAdmin, isContentCreator } = useAuth();
   const [search, setSearch] = useState('');
@@ -475,6 +480,7 @@ export function ContentManagementListPage({ kind }) {
   );
 }
 
+// Trang soạn khóa học.
 export function CourseManagementBuilderPage() {
   const { courseId } = useParams();
   const resource = useAsyncResource(useCallback((signal) => contentService.get('courses', courseId, signal), [courseId]));
@@ -485,12 +491,14 @@ function CourseBuilder({ course, reload }) {
   return <CourseStudio course={course} reload={reload} />;
 }
 
+// Trang soạn bài học.
 export function LessonManagementBuilderPage() {
   const { lessonId } = useParams();
   const resource = useAsyncResource(useCallback((signal) => contentService.get('lessons', lessonId, signal), [lessonId]));
   return <ResourceState resource={resource}>{(lesson) => <LessonBuilder key={lesson.id} lesson={lesson} reload={resource.reload} />}</ResourceState>;
 }
 
+// Trình soạn bài học.
 function LessonBuilder({ lesson, reload }) {
   const [selection, setSelection] = useState(undefined),
     [showEditor, setShowEditor] = useState(false),
@@ -748,6 +756,7 @@ function LessonBuilder({ lesson, reload }) {
   );
 }
 
+// Trang xem trước khóa học.
 export function CourseManagementPreviewPage() {
   const { isAdmin } = useAuth();
   const { courseId } = useParams();
@@ -787,6 +796,7 @@ export function CourseManagementPreviewPage() {
   );
 }
 
+// Trang xem trước bài học.
 export function LessonManagementPreviewPage() {
   const { isAdmin } = useAuth();
   const { lessonId } = useParams();

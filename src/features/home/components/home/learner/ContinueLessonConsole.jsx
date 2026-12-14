@@ -1,3 +1,6 @@
+/**
+ * Khối "Tiếp tục học" trên trang chủ học viên.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 ﻿import React from 'react';
 import { Link } from 'react-router-dom';

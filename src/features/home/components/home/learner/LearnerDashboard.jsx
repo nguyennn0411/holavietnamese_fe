@@ -1,3 +1,6 @@
+/**
+ * Trang chủ học viên: thống kê, tiếp tục học, hoạt động gần đây, banner.
+ */
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -16,8 +19,10 @@ import '@/styles/learner-dashboard.css';
 import { BuffaloMascot, MascotOnboarding, MascotSpeechBubble } from '@/shared/components/mascot';
 import { SpotlightCard } from '@/shared/components/common/animate/SpotlightCard';
 
+// Giới hạn phần trăm 0–100.
 const clampPercent = (value) => Math.min(100, Math.max(0, Number(value) || 0));
 
+// Icon/màu theo loại hoạt động.
 function getActivityMeta(activity) {
   const eventType = String(activity.eventType || '').toUpperCase();
   if (eventType.includes('LESSON')) {
@@ -90,6 +95,7 @@ function getActivityMeta(activity) {
   };
 }
 
+// Tiêu đề hoạt động theo ngôn ngữ.
 function getActivityTitle(activity, isVi) {
   if (isVi) {
     if (activity.titleVi) return activity.titleVi;
@@ -139,6 +145,7 @@ function getActivityTitle(activity, isVi) {
   return 'Completed learning activity';
 }
 
+// Thời gian hoạt động.
 function getActivityTime(activity, isVi) {
   if (activity.time) return activity.time;
   if (activity.createdAt) return formatRelativeTime(activity.createdAt, isVi ? 'vi' : 'en');
@@ -146,6 +153,7 @@ function getActivityTime(activity, isVi) {
   return isVi ? 'Gần đây' : 'Recently';
 }
 
+// Khung chờ khi đang tải.
 function DashboardSkeleton() {
   return (
     <div className="learner-dashboard learner-dashboard--loading" aria-label="Loading dashboard" aria-busy="true">
@@ -156,6 +164,7 @@ function DashboardSkeleton() {
   );
 }
 
+// Thẻ số liệu.
 function StatCard({ label, value, detail, tone }) {
   return (
     <SpotlightCard maxTilt={3} className="h-full">
@@ -166,6 +175,7 @@ function StatCard({ label, value, detail, tone }) {
   );
 }
 
+// Trang chủ học viên.
 export function LearnerDashboard({ user }) {
   const { t, i18n } = useTranslation('learner');
   const isVi = (i18n.resolvedLanguage || i18n.language || 'en').startsWith('vi');

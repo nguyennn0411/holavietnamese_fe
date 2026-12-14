@@ -1,3 +1,6 @@
+/**
+ * Mô hình mục sổ tay và trạng thái ghi nhớ.
+ */
 export class VocabularyEntry {
   constructor(data) {
     Object.assign(this, data);
@@ -11,6 +14,7 @@ export const NOTEBOOK_MEMORY_STATUS = {
   MASTERED: { vi: 'Đã thuộc', en: 'Mastered', className: 'is-mastered' },
 };
 
+// Nhãn/màu theo mức ghi nhớ.
 export function memoryStatusMeta(review) {
   const key = review?.memoryStatus;
   if (key && NOTEBOOK_MEMORY_STATUS[key]) {
@@ -19,6 +23,7 @@ export function memoryStatusMeta(review) {
   return { vi: 'Chưa có dữ liệu', en: 'No review data', className: 'is-unknown' };
 }
 
+// Định dạng ngày theo ngôn ngữ.
 export function formatNotebookDate(value, language = 'vi', style = 'medium') {
   if (!value) return null;
   const parsed = new Date(value);

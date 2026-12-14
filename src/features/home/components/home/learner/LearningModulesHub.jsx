@@ -1,3 +1,6 @@
+/**
+ * Lối tắt tới các khu học (khóa học, từ vựng, AI…).
+ */
 ﻿import React from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle, Volume2, MapPin } from 'lucide-react';

@@ -1,3 +1,6 @@
+/**
+ * Quản lý trạng thái thanh bên AI: mở/đóng, độ rộng (kéo thay đổi), ngữ cảnh bài học hiện tại.
+ */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { isActiveTestFresh, isTestRoute, readActiveTest } from '@/features/learning/shared/utils/activeTest';
@@ -7,6 +10,7 @@ const AiSidebarContext = createContext(null);
 const STORAGE_WIDTH_KEY = 'hola:ai-sidebar-width';
 const STORAGE_OPEN_KEY = 'hola:ai-sidebar-open';
 
+// Giới hạn độ rộng theo kích thước màn hình.
 const getMinAllowedWidth = () => {
   if (typeof window === 'undefined') return 420;
   // Kích cỡ tối thiểu (min) là 22% màn hình
@@ -23,6 +27,7 @@ const getDefaultWidth = () => {
   return getMinAllowedWidth();
 };
 
+// Provider thanh bên AI.
 export function AiSidebarProvider({ children, isSidebarCollapsed, setIsSidebarCollapsed }) {
   const location = useLocation();
 
@@ -210,6 +215,7 @@ export function AiSidebarProvider({ children, isSidebarCollapsed, setIsSidebarCo
   );
 }
 
+// Hook điều khiển thanh bên AI.
 export function useAiSidebar() {
   const context = useContext(AiSidebarContext);
   if (!context) {

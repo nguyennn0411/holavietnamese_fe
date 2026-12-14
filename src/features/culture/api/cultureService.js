@@ -2,6 +2,7 @@
 
 import axiosClient from '../../../shared/api/axiosClient.js';
 
+// Danh mục, điểm đến và bài viết văn hóa mặc định (dùng khi BE chưa có dữ liệu).
 export const CULTURE_CATEGORIES = [
   { id: 'all', label: 'Tất cả danh mục', labelVi: 'Tất cả danh mục', labelEn: 'All Categories' },
   { id: 'culinary', label: 'Ẩm thực', labelVi: 'Ẩm thực', labelEn: 'Food & Cuisine' },
@@ -613,6 +614,7 @@ Còn gì thi vị bằng việc neo ghe cạnh một chiếc thuyền bán đồ
 
 const pendingArticleRequests = new Map();
 
+// Dịch vụ văn hóa: lấy danh mục, điểm đến, bài viết (ưu tiên API, dự phòng dữ liệu tĩnh).
 export const cultureService = {
   async getCategories() {
     try {
@@ -657,6 +659,7 @@ export const cultureService = {
     return CULTURE_DESTINATIONS;
   },
 
+  // Lấy danh sách bài viết từ API theo bộ lọc.
   async listArticlesFromApi({ search = '', category = 'all', destination = 'all', level = '', topic = '', signal } = {}) {
     const params = {};
     if (search?.trim()) params.search = search.trim();
@@ -671,6 +674,7 @@ export const cultureService = {
     return data;
   },
 
+  // Lấy nhiều bài viết theo danh sách id.
   async getArticlesByIds(ids, { signal } = {}) {
     if (!ids?.length) return [];
     const response = await axiosClient.get('/api/culture/articles/batch', {
@@ -712,6 +716,7 @@ export const cultureService = {
     return result;
   },
 
+  // Bài viết nổi bật cho trang khám phá.
   async getFeaturedArticles() {
     try {
       const response = await axiosClient.get('/api/culture/articles/featured');
@@ -725,6 +730,7 @@ export const cultureService = {
     return [];
   },
 
+  // Chi tiết một bài viết.
   async getArticle(id) {
     if (!id) return null;
     // Share one in-flight request per article so double effects (React StrictMode)
@@ -751,6 +757,7 @@ export const cultureService = {
     return CULTURE_ARTICLES.find(a => a.id === id) || null;
   },
 
+  // Bài viết liên quan (cùng danh mục/điểm đến).
   async getRelatedArticles(id) {
     if (!id) return [];
     try {

@@ -1,3 +1,6 @@
+/**
+ * Trình soạn điểm đến: thông tin, ảnh, địa danh, nội dung liên kết; kiểm tra dữ liệu và lưu.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -42,6 +45,7 @@ import { destinationManagementService } from '@/features/explore/api/destination
 import { destinationExploreService } from '@/features/explore/api/destinationExploreService';
 import { cultureService } from '@/features/culture/api/cultureService';
 
+// Các tab của trình soạn.
 const STUDIO_TABS = [
   { id: 'general', vi: 'Thông tin chung', en: 'General info', icon: MapPin },
   { id: 'content', vi: 'Nội dung giới thiệu', en: 'Introduction', icon: FileText },
@@ -50,6 +54,7 @@ const STUDIO_TABS = [
   { id: 'preview', vi: 'Xem trước', en: 'Preview', icon: Eye },
 ];
 
+// Lỗi thuộc tab nào (để chuyển tới đúng tab).
 const ERROR_TAB_MAP = {
   nameVi: 'general',
   nameEn: 'general',
@@ -60,6 +65,7 @@ const ERROR_TAB_MAP = {
   shortDescriptionEn: 'content',
 };
 
+// Kiểm tra dữ liệu bắt buộc.
 function validateDestinationDraft(draft) {
   const errors = {};
   const trim = (v) => String(v ?? '').trim();
@@ -88,6 +94,7 @@ function validateDestinationDraft(draft) {
   return errors;
 }
 
+// Kiểm tra URL ảnh hợp lệ.
 function validateHttpImageUrl(raw) {
   const value = String(raw ?? '').trim();
   if (!value) return null;
@@ -109,6 +116,7 @@ function validateHttpImageUrl(raw) {
   return null;
 }
 
+// Chuẩn hóa danh sách địa danh.
 function normalizeLandmarks(items) {
   if (!Array.isArray(items)) return [];
   return [...items]
@@ -127,6 +135,7 @@ function normalizeLandmarks(items) {
     .sort((a, b) => a.displayOrder - b.displayOrder);
 }
 
+// Định dạng địa danh gửi lên API.
 function landmarksPayload(items) {
   return (items || []).map((item, idx) => ({
     id: item.id ?? null,
@@ -141,6 +150,7 @@ function landmarksPayload(items) {
   }));
 }
 
+// Chuỗi hóa trạng thái soạn thảo (để biết có thay đổi chưa lưu).
 const serializeEditorState = (draft, linksState, landmarks = []) =>
   JSON.stringify({
     draft,
