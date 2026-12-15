@@ -153,12 +153,23 @@ function Roadmap({ stages, courseId, course, language, onLockedClick }) {
           assessment: module.assessment,
         },
       ]).map(item => {
-        const state = item.state || 'LOCKED';
+        const rawState = item.state || 'LOCKED';
         const canAccess = Boolean(course?.isEnrolled) && !course?.pathLocked
-          && item.canAccess !== false && state !== 'LOCKED';
+          && item.canAccess !== false && rawState !== 'LOCKED';
+        const state = (!canAccess && rawState !== 'COMPLETED') ? 'LOCKED' : rawState;
+        const defaultLockReason = !course?.isEnrolled
+          ? 'ENROLLMENT_REQUIRED'
+          : course?.pathLocked
+            ? 'PATH_COURSE_LOCKED'
+            : (item.milestone ? 'FINAL_ASSESSMENT_LOCKED' : 'LESSON_LOCKED');
+
         let icon;
         if (item.milestone) {
-          icon = state === 'COMPLETED' ? <Award size={18} /> : <Trophy size={16} />;
+          icon = state === 'COMPLETED'
+            ? <Award size={18} />
+            : state === 'LOCKED'
+              ? <Lock size={14} />
+              : <Trophy size={16} />;
         } else {
           icon = state === 'COMPLETED'
             ? <Check size={16} />
@@ -207,8 +218,11 @@ function Roadmap({ stages, courseId, course, language, onLockedClick }) {
                 {item.assessment && canAccess && state === 'AVAILABLE' ? (
                   <Link to={`/quizzes/${item.assessment.id}`}>{milestone}</Link>
                 ) : item.assessment && state !== 'COMPLETED' ? (
-                  <button type="button" className="learning-path-locked-action"
-                    onClick={() => onLockedClick(item.assessment.lockReason || 'FINAL_ASSESSMENT_LOCKED')}>
+                  <button
+                    type="button"
+                    className="learning-path-locked-action"
+                    onClick={() => onLockedClick(item.assessment.lockReason || defaultLockReason)}
+                  >
                     {milestone}
                   </button>
                 ) : (
@@ -221,7 +235,20 @@ function Roadmap({ stages, courseId, course, language, onLockedClick }) {
 
         const content = (
           <div className="learning-path-lesson-box">
-            <small>{item.moduleTitle}</small>
+            <div className="learning-path-lesson-head">
+              <small>{item.moduleTitle}</small>
+              {state === 'IN_PROGRESS' && (
+                <span className="learning-path-lesson-state is-in-progress">
+                  <BilingualText vi="Đang học" en="In progress" />
+                </span>
+              )}
+              {state === 'COMPLETED' && (
+                <span className="learning-path-lesson-state is-completed">
+                  <Check size={12} />
+                  <BilingualText vi="Hoàn thành" en="Completed" />
+                </span>
+              )}
+            </div>
             <strong>{titleOf(item, language)}</strong>
             <p>{descriptionOf(item, language)}</p>
           </div>
@@ -233,10 +260,15 @@ function Roadmap({ stages, courseId, course, language, onLockedClick }) {
             <div>
               {canAccess
                 ? <Link to={`/courses/${courseId}/lessons/${item.id}`}>{content}</Link>
-                : <button type="button" className="learning-path-locked-action"
-                    onClick={() => onLockedClick(item.lockReason || (course?.pathLocked ? 'PATH_COURSE_LOCKED' : 'LESSON_LOCKED'))}>
+                : (
+                  <button
+                    type="button"
+                    className="learning-path-locked-action"
+                    onClick={() => onLockedClick(item.lockReason || defaultLockReason)}
+                  >
                     {content}
-                  </button>}
+                  </button>
+                )}
             </div>
           </li>
         );
@@ -940,28 +972,49 @@ export function LearningPathPage() {
             )}
             {roadmapCourse?.pathLocked && (
               <div className="learning-path-locked-note" role="status">
-                <Lock size={15} />
-                <BilingualText
-                  vi={`Khóa học này sẽ mở khi bạn hoàn thành “${roadmapCourse.unlockAfterTitleVi || roadmapCourse.unlockAfterTitle || 'khóa học trước'}” (học hết bài và qua bài kiểm tra cuối khóa).`}
-                  en={`This course opens once you complete “${roadmapCourse.unlockAfterTitle || 'the previous course'}” (all lessons and its final assessment).`}
-                />
+                <div className="learning-path-locked-note__lead">
+                  <span className="learning-path-locked-note__icon" aria-hidden="true">
+                    <Lock size={15} />
+                  </span>
+                  <span className="learning-path-locked-note__text">
+                    <BilingualText
+                      vi={`Khóa học này sẽ mở khi bạn hoàn thành “${roadmapCourse.unlockAfterTitleVi || roadmapCourse.unlockAfterTitle || 'khóa học trước'}” (học hết bài và qua bài kiểm tra cuối khóa).`}
+                      en={`This course opens once you complete “${roadmapCourse.unlockAfterTitle || 'the previous course'}” (all lessons and its final assessment).`}
+                    />
+                  </span>
+                </div>
               </div>
             )}
             {roadmapCourse && !roadmapCourse.isEnrolled && (
-              <div className="learning-path-locked-note" role="status">
-                <Lock size={15} />
-                <span><BilingualText
-                  vi="Bạn chưa đăng ký khóa học này. Hãy áp dụng lộ trình hoặc đăng ký khóa học để bắt đầu học."
-                  en="You have not enrolled in this course yet. Apply the learning path or enroll in the course to start learning."
-                /></span>
-                {recommendedPath.some(item => courseIdOf(item) === roadmapCourse.id) && (
-                  <button type="button" onClick={() => setPickingPath(true)}>
-                    <BilingualText vi="Áp dụng lộ trình" en="Apply learning path" />
-                  </button>
-                )}
-                <Link to={`/courses/${roadmapCourse.id}`}>
-                  <BilingualText vi="Đăng ký khóa học" en="Enroll in course" />
-                </Link>
+              <div className="learning-path-locked-note learning-path-locked-note--enrollment" role="status">
+                <div className="learning-path-locked-note__lead">
+                  <span className="learning-path-locked-note__icon" aria-hidden="true">
+                    <Lock size={15} />
+                  </span>
+                  <span className="learning-path-locked-note__text">
+                    <BilingualText
+                      vi="Bạn chưa đăng ký khóa học này. Hãy áp dụng lộ trình hoặc đăng ký khóa học để bắt đầu học."
+                      en="You have not enrolled in this course yet. Apply the learning path or enroll in the course to start learning."
+                    />
+                  </span>
+                </div>
+                <div className="learning-path-locked-note__actions">
+                  {recommendedPath.some(item => courseIdOf(item) === roadmapCourse.id) && (
+                    <button
+                      type="button"
+                      className="learning-path-locked-note__apply-btn"
+                      onClick={() => setPickingPath(true)}
+                    >
+                      <BilingualText vi="Áp dụng lộ trình" en="Apply learning path" />
+                    </button>
+                  )}
+                  <Link
+                    to={`/courses/${roadmapCourse.id}`}
+                    className="learning-path-locked-note__enroll-btn"
+                  >
+                    <BilingualText vi="Đăng ký khóa học" en="Enroll in course" />
+                  </Link>
+                </div>
               </div>
             )}
             <Roadmap stages={roadmapStages} courseId={roadmapCourse?.id} course={roadmapCourse}
