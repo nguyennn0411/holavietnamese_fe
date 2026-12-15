@@ -84,8 +84,8 @@ textarea {
   transition: border-color .2s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease, opacity .2s ease
 }
 
-button:not(:disabled):not([class*="vocab-action-"]):not(.learning-path-locked-action):not([class*="learning-path-locked-note__"]):not(.learning-path-module__toggle):not([class*="learning-path-row-btn"]):not(.learning-path-primary-cta):not(.learning-path-customize-btn):not([class*="path-assessment-"]):active,
-.button:not([aria-disabled=true]):not([class*="vocab-action-"]):not(.learning-path-locked-action):not([class*="learning-path-locked-note__"]):not(.learning-path-module__toggle):not([class*="learning-path-row-btn"]):not(.learning-path-primary-cta):not(.learning-path-customize-btn):not([class*="path-assessment-"]):active {
+button:not(:disabled):not([class*="vocab-action-"]):not(.learning-path-locked-action):not([class*="learning-path-locked-note__"]):not(.learning-path-module__toggle):not([class*="learning-path-row-btn"]):not(.learning-path-primary-cta):not(.learning-path-customize-btn):not([class*="path-assessment-"]):not(.learning-path-hero-level__btn):active,
+.button:not([aria-disabled=true]):not([class*="vocab-action-"]):not(.learning-path-locked-action):not([class*="learning-path-locked-note__"]):not(.learning-path-module__toggle):not([class*="learning-path-row-btn"]):not(.learning-path-primary-cta):not(.learning-path-customize-btn):not([class*="path-assessment-"]):not(.learning-path-hero-level__btn):active {
   transform: translateY(1px) scale(.985)
 }
 
@@ -776,8 +776,8 @@ button,
   box-shadow: none
 }
 
-button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="settings-"]):not([class*="achieve-"]):not(.learning-path-locked-action):not([class*="learning-path-locked-note__"]):not(.learning-path-module__toggle):not([class*="learning-path-row-btn"]):not(.learning-path-primary-cta):not(.learning-path-customize-btn):not([class*="path-assessment-"]):not(.speak-button):not([class*="vocab-action-"]):hover,
-.button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="settings-"]):not([class*="achieve-"]):not(.learning-path-locked-action):not([class*="learning-path-locked-note__"]):not(.learning-path-module__toggle):not([class*="learning-path-row-btn"]):not(.learning-path-primary-cta):not(.learning-path-customize-btn):not([class*="path-assessment-"]):not(.speak-button):not([class*="vocab-action-"]):hover {
+button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="settings-"]):not([class*="achieve-"]):not(.learning-path-locked-action):not([class*="learning-path-locked-note__"]):not(.learning-path-module__toggle):not([class*="learning-path-row-btn"]):not(.learning-path-primary-cta):not(.learning-path-customize-btn):not([class*="path-assessment-"]):not(.learning-path-hero-level__btn):not(.speak-button):not([class*="vocab-action-"]):hover,
+.button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="settings-"]):not([class*="achieve-"]):not(.learning-path-locked-action):not([class*="learning-path-locked-note__"]):not(.learning-path-module__toggle):not([class*="learning-path-row-btn"]):not(.learning-path-primary-cta):not(.learning-path-customize-btn):not([class*="path-assessment-"]):not(.learning-path-hero-level__btn):not(.speak-button):not([class*="vocab-action-"]):hover {
   background: var(--color-red-hover)
 }
 

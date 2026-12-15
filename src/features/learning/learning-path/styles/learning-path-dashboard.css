@@ -106,61 +106,144 @@
   justify-content: center;
 }
 
-/* Compact A1-C2 Proficiency Progression Bar inside Hero */
+/* Compact A1-C2 Proficiency Navigation Bar inside Hero */
 .learning-path-hero-levels {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   list-style: none;
   margin: 16px 0 0;
-  padding: 14px 0 0;
-  border-top: 1px solid rgba(232, 229, 223, 0.85);
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #E8E5DF;
+  background: #FFFFFF;
 }
 
 .learning-path-hero-level {
+  position: relative;
   display: flex;
+  align-items: stretch;
+  border-radius: 10px;
+  border: 1.5px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #94A3B8;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.learning-path-hero-levels button.learning-path-hero-level__btn,
+.learning-path-hero-levels .learning-path-hero-level__static {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 7px 10px;
-  border-radius: 10px;
-  border: 1px solid #E8E5DF;
-  background: #FFFFFF;
-  color: #94A3B8;
-  font-size: 12.5px;
-  font-weight: 700;
+  gap: 6px;
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 8px;
+  border: none !important;
+  border-radius: inherit;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font: inherit;
+  text-align: center;
+  transform: none !important;
+}
+
+.learning-path-hero-levels button.learning-path-hero-level__btn {
+  cursor: pointer;
+}
+
+.learning-path-hero-levels button.learning-path-hero-level__btn:hover,
+.learning-path-hero-levels button.learning-path-hero-level__btn:active,
+.learning-path-hero-levels button.learning-path-hero-level__btn:focus {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  transform: none !important;
+}
+
+.learning-path-hero-levels button.learning-path-hero-level__btn:focus-visible {
+  outline: 2px solid #253044;
+  outline-offset: 2px;
+}
+
+.learning-path-hero-level__top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.learning-path-hero-level__top strong {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.1;
 }
 
 .learning-path-hero-level__dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
-  background: #F1F5F9;
+  background: #EDF0F3;
   color: #94A3B8;
-  font-size: 10px;
-  font-weight: 800;
   flex-shrink: 0;
 }
 
+.learning-path-hero-level__label {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .learning-path-hero-level.is-completed {
-  border-color: #BBF7D0;
-  background: #F0FDF4;
+  border-color: #86C9AC;
+  background: #EDF8F3;
   color: #07835E;
 }
 
 .learning-path-hero-level.is-completed .learning-path-hero-level__dot {
-  background: #07835E;
-  color: #FFFFFF;
+  background: #DDF4E7;
+  color: #07835E;
+}
+
+.learning-path-hero-level.is-completed.is-clickable:hover {
+  background: #E2F4EC;
+  border-color: #07835E;
+}
+
+.learning-path-hero-level.is-review {
+  border-color: #BFDBFE;
+  background: #EAF4FF;
+  color: #2563EB;
+}
+
+.learning-path-hero-level.is-review .learning-path-hero-level__dot {
+  background: #FFFFFF;
+  color: #2563EB;
+}
+
+.learning-path-hero-level.is-review .learning-path-hero-level__label {
+  color: #2563EB;
+}
+
+.learning-path-hero-level.is-review.is-clickable:hover {
+  background: #DCEBFF;
+  border-color: #3B82F6;
 }
 
 .learning-path-hero-level.is-current {
   border-color: #F97316;
   background: #FFF7ED;
   color: #C2410C;
-  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.12);
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.25);
 }
 
 .learning-path-hero-level.is-current .learning-path-hero-level__dot {
@@ -168,16 +251,86 @@
   color: #FFFFFF;
 }
 
-.learning-path-hero-level.is-current.is-completed {
-  border-color: #07835E;
-  background: #EDF9F2;
-  color: #07835E;
-  box-shadow: none;
+.learning-path-hero-level.is-current.is-clickable:hover {
+  background: #FFEDD5;
 }
 
-.learning-path-hero-level.is-current.is-completed .learning-path-hero-level__dot {
-  background: #07835E;
-  color: #FFFFFF;
+.learning-path-hero-level.is-locked {
+  border-color: #E2E8F0;
+  background: #F8FAFC;
+  color: #94A3B8;
+}
+
+.learning-path-hero-level.is-locked .learning-path-hero-level__dot {
+  background: #EDF0F3;
+  color: #94A3B8;
+}
+
+.learning-path-hero-level.is-selected {
+  box-shadow: 0 0 0 2px rgba(37, 48, 68, 0.22);
+}
+
+.learning-path-hero-level.is-completed.is-selected {
+  border-color: #07835E;
+  background: #EDF8F3;
+  box-shadow: 0 0 0 2px rgba(7, 131, 94, 0.24);
+}
+
+.learning-path-hero-level.is-review.is-selected {
+  border-color: #2563EB;
+  background: #EAF4FF;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.24);
+}
+
+.learning-path-hero-level.is-current.is-selected {
+  border-color: #F97316;
+  background: #FFF7ED;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.28);
+}
+
+.learning-path-hero-level.is-selected::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 4px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.learning-path-hero-viewing-bar {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #E8E5DF;
+  background: #FAFAF9;
+}
+
+.learning-path-hero-viewing-bar__badge {
+  font-size: 12.5px;
+  font-weight: 750;
+  color: #253044;
+}
+
+button.learning-path-hero-viewing-bar__back {
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1px solid #FDBA74;
+  background: #FFFFFF;
+  color: #EA580C;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.learning-path-hero-viewing-bar__back:hover {
+  background: #FFF7ED;
 }
 
 /* 2. Learning Progress Statistics (3 Equal-Width Cards) */
@@ -2200,58 +2353,29 @@
   margin-top: 16px;
 }
 
+@media (max-width: 520px) {
+  .learning-path-hero-levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .learning-path-hero-level,
   .path-assessment-summary__ring-arc,
   .learning-path-roadmap li.is-milestone .learning-path-milestone-box {
     transition: none;
   }
 }
 
-/* Interactive CEFR Hero Indicator & Historical Review View */
-.learning-path-hero-level.is-clickable {
-  padding: 0;
-  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
-}
-
-.learning-path-hero-level__btn {
-  appearance: none;
+.course-path-row-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding: 9px 10px;
-  border: none;
-  border-radius: inherit;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
-.learning-path-hero-level__btn:hover,
-.learning-path-hero-level__btn:focus-visible {
-  background: transparent;
-  color: inherit;
-  outline: none;
-}
-
-.learning-path-hero-level.is-clickable:hover {
-  border-color: #CBD5E1;
-  box-shadow: 0 2px 8px rgba(37, 48, 68, 0.06);
-}
-
-.learning-path-hero-level.is-completed.is-selected {
-  border-color: #07835E;
-  box-shadow: 0 0 0 2px rgba(7, 131, 94, 0.22);
-}
-
-.learning-path-hero-level.is-current.is-selected {
-  border-color: #F97316;
-  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.22);
-}
-
+/* Historical Review View */
 .learning-path-history-view {
   display: flex;
   flex-direction: column;
@@ -2267,6 +2391,16 @@
   border: 1px solid #86C9AC;
   border-radius: 14px;
   background: #EDF8F3;
+}
+
+.learning-path-history-banner.is-review-mode {
+  border-color: #BFDBFE;
+  background: #EFF6FF;
+}
+
+.learning-path-history-banner.is-review-mode .learning-path-history-banner__icon {
+  border-color: #BFDBFE;
+  color: #1D4ED8;
 }
 
 .learning-path-history-banner__copy {
@@ -2395,6 +2529,13 @@
     grid-column: 1 / -1;
     justify-content: flex-start;
     padding-top: 10px;
+    border-top: 1px solid #F1ECE4;
+  }
+
+  .course-path-row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-top: 8px;
     border-top: 1px solid #F1ECE4;
   }
 

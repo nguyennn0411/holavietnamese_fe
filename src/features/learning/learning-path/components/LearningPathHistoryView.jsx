@@ -79,8 +79,10 @@ const titleOf = (item, language) => (
 export function LearningPathHistoryView({
   viewLevel,
   currentLevel,
+  isCompletedLevel = true,
   completedAssessment,
   courses = [],
+  catalogCourses = [],
   loading = false,
   error = '',
   onRetryFetch,
@@ -88,6 +90,7 @@ export function LearningPathHistoryView({
   language = 'vi',
 }) {
   const isVi = language === 'vi';
+  const displayCourses = isCompletedLevel ? courses : catalogCourses;
   const completedCoursesCount = courses.filter(c => c.status === 'COMPLETED').length;
   const totalCompletedLessons = courses.reduce((sum, c) => sum + (Number(c.completedLessons) || 0), 0);
   const totalLessons = courses.reduce((sum, c) => sum + (Number(c.totalLessons) || 0), 0);
@@ -106,22 +109,30 @@ export function LearningPathHistoryView({
   return (
     <div className="learning-path-history-view" aria-live="polite">
       {/* Compact Read-Only Review Banner */}
-      <div className="learning-path-history-banner" role="status">
+      <div className={`learning-path-history-banner ${isCompletedLevel ? 'is-completed-mode' : 'is-review-mode'}`} role="status">
         <div className="learning-path-history-banner__copy">
           <span className="learning-path-history-banner__icon" aria-hidden="true">
-            <History size={18} />
+            {isCompletedLevel ? <History size={18} /> : <BookOpen size={18} />}
           </span>
           <div>
             <strong>
               <BilingualText
-                vi={`Bạn đang xem lại trình độ ${viewLevel}. Trình độ hiện tại của bạn vẫn là ${currentLevel}.`}
-                en={`You are reviewing level ${viewLevel}. Your current proficiency remains ${currentLevel}.`}
+                vi={isCompletedLevel
+                  ? `Bạn đang xem lại trình độ ${viewLevel}. Trình độ hiện tại của bạn vẫn là ${currentLevel}.`
+                  : `Bạn đang xem kiến thức ôn tập trình độ ${viewLevel}. Trình độ hiện tại của bạn vẫn là ${currentLevel}.`}
+                en={isCompletedLevel
+                  ? `You are reviewing level ${viewLevel}. Your current proficiency remains ${currentLevel}.`
+                  : `You are reviewing study materials for level ${viewLevel}. Your current proficiency remains ${currentLevel}.`}
               />
             </strong>
             <p>
               <BilingualText
-                vi="Chế độ chỉ đọc: việc xem lại lịch sử không làm thay đổi tiến độ hay lộ trình hiện tại."
-                en="Read-only view: reviewing a past level does not change your current progress or active path."
+                vi={isCompletedLevel
+                  ? 'Chế độ chỉ đọc: việc xem lại lịch sử không làm thay đổi tiến độ hay lộ trình hiện tại.'
+                  : `Bạn chưa có bản ghi hoàn thành bài kiểm tra tổng kết cho trình độ ${viewLevel}. Bạn có thể xem và ôn tập các khóa học phù hợp bên dưới mà không ảnh hưởng đến lộ trình ${currentLevel}.`}
+                en={isCompletedLevel
+                  ? 'Read-only view: reviewing a past level does not change your current progress or active path.'
+                  : `You do not have a verified final assessment completion record for level ${viewLevel}. You can browse and review available ${viewLevel} courses below without affecting your ${currentLevel} path.`}
               />
             </p>
           </div>
@@ -136,86 +147,88 @@ export function LearningPathHistoryView({
         </button>
       </div>
 
-      {/* Section A — Learning Achievements */}
-      <section className="learning-path-kpi-grid" aria-label={bilingualLabel(`Thành tích ở trình độ ${viewLevel}`, `Achievements at level ${viewLevel}`)}>
-        <article className="learning-path-kpi-card">
-          <div className="learning-path-kpi-card__head">
-            <span className="learning-path-kpi-card__icon is-green" aria-hidden="true">
-              <CheckCircle2 size={17} />
-            </span>
-            <span className="learning-path-kpi-card__label">
-              <BilingualText vi={`Khóa học đã hoàn thành (${viewLevel})`} en={`Completed courses (${viewLevel})`} />
-            </span>
-          </div>
-          <strong className="learning-path-kpi-card__value">
-            {loading ? '—' : courses.length > 0 ? `${completedCoursesCount}/${courses.length}` : completedCoursesCount}
-          </strong>
-          <small>
-            <BilingualText
-              vi={courses.length > 0 ? `${courses.length} khóa học đã ghi danh` : 'Dựa trên dữ liệu ghi danh hiện có'}
-              en={courses.length > 0 ? `${courses.length} enrolled course(s)` : 'Based on recorded enrollments'}
-            />
-          </small>
-        </article>
+      {/* Section A — Learning Achievements (only for verified completed levels) */}
+      {isCompletedLevel && (
+        <section className="learning-path-kpi-grid" aria-label={bilingualLabel(`Thành tích ở trình độ ${viewLevel}`, `Achievements at level ${viewLevel}`)}>
+          <article className="learning-path-kpi-card">
+            <div className="learning-path-kpi-card__head">
+              <span className="learning-path-kpi-card__icon is-green" aria-hidden="true">
+                <CheckCircle2 size={17} />
+              </span>
+              <span className="learning-path-kpi-card__label">
+                <BilingualText vi={`Khóa học đã hoàn thành (${viewLevel})`} en={`Completed courses (${viewLevel})`} />
+              </span>
+            </div>
+            <strong className="learning-path-kpi-card__value">
+              {loading ? '—' : courses.length > 0 ? `${completedCoursesCount}/${courses.length}` : completedCoursesCount}
+            </strong>
+            <small>
+              <BilingualText
+                vi={courses.length > 0 ? `${courses.length} khóa học đã ghi danh` : 'Dựa trên dữ liệu ghi danh hiện có'}
+                en={courses.length > 0 ? `${courses.length} enrolled course(s)` : 'Based on recorded enrollments'}
+              />
+            </small>
+          </article>
 
-        <article className="learning-path-kpi-card">
-          <div className="learning-path-kpi-card__head">
-            <span className="learning-path-kpi-card__icon is-orange" aria-hidden="true">
-              <BookOpen size={17} />
-            </span>
-            <span className="learning-path-kpi-card__label">
-              <BilingualText vi="Bài học đã hoàn thành" en="Completed lessons" />
-            </span>
-          </div>
-          <strong className="learning-path-kpi-card__value">
-            {loading ? '—' : totalLessons > 0 ? `${totalCompletedLessons}/${totalLessons}` : totalCompletedLessons}
-          </strong>
-          <small>
-            <BilingualText
-              vi={`Tổng hợp từ các khóa học ${viewLevel} đã tham gia`}
-              en={`Aggregated across enrolled ${viewLevel} courses`}
-            />
-          </small>
-        </article>
+          <article className="learning-path-kpi-card">
+            <div className="learning-path-kpi-card__head">
+              <span className="learning-path-kpi-card__icon is-orange" aria-hidden="true">
+                <BookOpen size={17} />
+              </span>
+              <span className="learning-path-kpi-card__label">
+                <BilingualText vi="Bài học đã hoàn thành" en="Completed lessons" />
+              </span>
+            </div>
+            <strong className="learning-path-kpi-card__value">
+              {loading ? '—' : totalLessons > 0 ? `${totalCompletedLessons}/${totalLessons}` : totalCompletedLessons}
+            </strong>
+            <small>
+              <BilingualText
+                vi={`Tổng hợp từ các khóa học ${viewLevel} đã tham gia`}
+                en={`Aggregated across enrolled ${viewLevel} courses`}
+              />
+            </small>
+          </article>
 
-        <article className="learning-path-kpi-card">
-          <div className="learning-path-kpi-card__head">
-            <span className="learning-path-kpi-card__icon is-green" aria-hidden="true">
-              <Trophy size={17} />
-            </span>
-            <span className="learning-path-kpi-card__label">
-              <BilingualText vi={`Đánh giá trình độ ${viewLevel}`} en={`${viewLevel} assessment`} />
-            </span>
-          </div>
-          <strong className="learning-path-kpi-card__value">
-            {scoreValue != null ? `${scoreValue}%` : (isVi ? 'Đã đạt' : 'Passed')}
-          </strong>
-          <small>
-            <BilingualText vi="Đã xác nhận vượt qua bài tổng kết" en="Verified final assessment passed" />
-          </small>
-        </article>
-      </section>
+          <article className="learning-path-kpi-card">
+            <div className="learning-path-kpi-card__head">
+              <span className="learning-path-kpi-card__icon is-green" aria-hidden="true">
+                <Trophy size={17} />
+              </span>
+              <span className="learning-path-kpi-card__label">
+                <BilingualText vi={`Đánh giá trình độ ${viewLevel}`} en={`${viewLevel} assessment`} />
+              </span>
+            </div>
+            <strong className="learning-path-kpi-card__value">
+              {scoreValue != null ? `${scoreValue}%` : (isVi ? 'Đã đạt' : 'Passed')}
+            </strong>
+            <small>
+              <BilingualText vi="Đã xác nhận vượt qua bài tổng kết" en="Verified final assessment passed" />
+            </small>
+          </article>
+        </section>
+      )}
 
       {/* Unified Historical Courses & Assessment Container */}
       <section className="learning-path-unified-card" aria-labelledby="learning-path-history-heading">
         <header className="learning-path-unified-card__header">
           <h2 id="learning-path-history-heading">
             <BilingualText
-              vi={`Tổng quan học tập trình độ ${viewLevel}`}
-              en={`Level ${viewLevel} Learning Summary`}
+              vi={isCompletedLevel ? `Tổng quan học tập trình độ ${viewLevel}` : `Kiến thức ôn tập trình độ ${viewLevel}`}
+              en={isCompletedLevel ? `Level ${viewLevel} Learning Summary` : `Level ${viewLevel} Review Materials`}
             />
           </h2>
         </header>
 
-        {/* Section B — Previously Enrolled Courses */}
+        {/* Section B — Previously Enrolled or Published Courses */}
         <div className="learning-path-progression learning-path-progression--checklist">
           <div className="learning-path-active-checklist">
             <div className="learning-path-subhead">
               <h3>
                 <BookOpen size={15} />
                 <BilingualText
-                  vi={`Các khóa học đã học ở trình độ ${viewLevel}`}
-                  en={`Courses studied at level ${viewLevel}`}
+                  vi={isCompletedLevel ? `Các khóa học đã học ở trình độ ${viewLevel}` : `Các khóa học trình độ ${viewLevel}`}
+                  en={isCompletedLevel ? `Courses studied at level ${viewLevel}` : `Courses for level ${viewLevel}`}
                 />
               </h3>
             </div>
@@ -246,19 +259,24 @@ export function LearningPathHistoryView({
                   )}
                 </div>
               </div>
-            ) : courses.length === 0 ? (
+            ) : displayCourses.length === 0 ? (
               <div className="learning-path-history-state">
                 <p>
                   <BilingualText
-                    vi={`Chưa tìm thấy khóa học đã ghi danh thuộc trình độ ${viewLevel}.`}
-                    en={`No enrolled courses were found for level ${viewLevel}.`}
+                    vi={isCompletedLevel
+                      ? `Chưa tìm thấy khóa học đã ghi danh thuộc trình độ ${viewLevel}.`
+                      : `Hiện chưa có khóa học được xuất bản cho trình độ ${viewLevel}.`}
+                    en={isCompletedLevel
+                      ? `No enrolled courses were found for level ${viewLevel}.`
+                      : `No published courses were found for level ${viewLevel}.`}
                   />
                 </p>
               </div>
             ) : (
               <ol className="learning-path-active-course-grid">
-                {courses.map((course, index) => {
+                {displayCourses.map((course, index) => {
                   const completed = course.status === 'COMPLETED';
+                  const enrolled = course.isEnrolled !== false;
                   const progressPct = Math.min(100, Math.max(0, Math.round(Number(course.progressPercentage) || 0)));
                   const totalCourseLessons = Number(course.totalLessons) || 0;
                   const doneCourseLessons = Number(course.completedLessons) || 0;
@@ -277,37 +295,41 @@ export function LearningPathHistoryView({
                         <div className="active-course-title-wrap">
                           <div className="active-course-badges">
                             {course.level && <span className="active-course-level">{course.level}</span>}
-                            <span className={`active-course-pill ${completed ? 'is-done' : 'is-progress'}`}>
+                            <span className={`active-course-pill ${completed ? 'is-done' : enrolled ? 'is-progress' : 'is-locked'}`}>
                               {completed ? (
                                 <>
                                   <CheckCircle2 size={12} />
                                   <BilingualText vi="Hoàn thành" en="Completed" />
                                 </>
-                              ) : (
+                              ) : enrolled ? (
                                 <BilingualText vi="Đã ghi danh" en="Enrolled" />
+                              ) : (
+                                <BilingualText vi="Chưa đăng ký" en="Not enrolled" />
                               )}
                             </span>
                           </div>
                           <strong>{titleOf(course, language)}</strong>
                         </div>
 
-                        <div className="active-course-progress-row">
-                          <div className="learning-path-progress active-course-bar">
-                            <span style={{ width: `${progressPct}%` }} />
+                        {enrolled && (
+                          <div className="active-course-progress-row">
+                            <div className="learning-path-progress active-course-bar">
+                              <span style={{ width: `${progressPct}%` }} />
+                            </div>
+                            <span className={`active-course-pct ${completed ? 'is-done' : 'is-progress'}`}>
+                              {progressPct}%
+                            </span>
                           </div>
-                          <span className={`active-course-pct ${completed ? 'is-done' : 'is-progress'}`}>
-                            {progressPct}%
-                          </span>
-                        </div>
+                        )}
 
                         {(totalCourseLessons > 0 || hasQuizInfo) && (
                           <div className="active-course-requirements">
                             {totalCourseLessons > 0 && (
-                              <span className={doneCourseLessons >= totalCourseLessons ? 'req-done' : 'req-pending'}>
+                              <span className={enrolled && doneCourseLessons >= totalCourseLessons ? 'req-done' : 'req-pending'}>
                                 <BookOpen size={12} />
                                 <BilingualText
-                                  vi={`Bài học: ${doneCourseLessons}/${totalCourseLessons}`}
-                                  en={`Lessons: ${doneCourseLessons}/${totalCourseLessons}`}
+                                  vi={enrolled ? `Bài học: ${doneCourseLessons}/${totalCourseLessons}` : `${totalCourseLessons} bài học`}
+                                  en={enrolled ? `Lessons: ${doneCourseLessons}/${totalCourseLessons}` : `${totalCourseLessons} lessons`}
                                 />
                               </span>
                             )}
@@ -326,7 +348,10 @@ export function LearningPathHistoryView({
 
                       <div className="active-course-actions">
                         <Link className="active-course-go-link is-review" to={`/courses/${course.id}`}>
-                          <BilingualText vi="Ôn lại khóa học" en="Review course" />
+                          <BilingualText
+                            vi={enrolled ? 'Ôn lại khóa học' : 'Xem khóa học'}
+                            en={enrolled ? 'Review course' : 'View course'}
+                          />
                           <ChevronRight size={13} />
                         </Link>
                       </div>
@@ -338,10 +363,10 @@ export function LearningPathHistoryView({
           </div>
         </div>
 
-        <hr className="learning-path-unified-divider" />
+        {isCompletedLevel && <hr className="learning-path-unified-divider" />}
 
-        {/* Section C — Previous-Level Assessment Result */}
-        {completedAssessment ? (
+        {/* Section C — Previous-Level Assessment Result (only for verified completed levels) */}
+        {isCompletedLevel && (completedAssessment ? (
           <section className="path-assessment-summary has-result is-passed" aria-labelledby="history-assessment-heading">
             <div
               className="path-assessment-summary__ring"
@@ -428,7 +453,7 @@ export function LearningPathHistoryView({
               />
             </p>
           </div>
-        )}
+        ))}
       </section>
     </div>
   );

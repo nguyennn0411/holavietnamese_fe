@@ -580,6 +580,7 @@ export function LearningPathPage() {
     loading: false,
     error: '',
     courses: [],
+    catalogCourses: [],
   });
   const historyRequestIdRef = useRef(0);
   const prevUserIdRef = useRef(user?.id ?? null);
@@ -597,6 +598,7 @@ export function LearningPathPage() {
         loading: false,
         error: '',
         courses: [],
+        catalogCourses: [],
       });
     }
   }, [user?.id]);
@@ -609,12 +611,21 @@ export function LearningPathPage() {
   }, [currentLevel]);
 
   const activeViewLevel = viewLevel || currentLevel;
+  const activeViewIndex = LEVELS.indexOf(activeViewLevel);
+  const currentLevelIndex = LEVELS.indexOf(currentLevel);
+  const isLowerReviewLevel = Boolean(
+    activeViewLevel
+    && currentLevel
+    && activeViewIndex >= 0
+    && currentLevelIndex > 0
+    && activeViewIndex < currentLevelIndex
+  );
   const isHistoricalView = Boolean(
     !assessmentOpen
     && activeViewLevel
     && currentLevel
     && activeViewLevel !== currentLevel
-    && verifiedCompletedLevels.has(activeViewLevel)
+    && (verifiedCompletedLevels.has(activeViewLevel) || isLowerReviewLevel)
   );
 
   const fetchHistoricalCourses = useCallback(async () => {
@@ -650,6 +661,7 @@ export function LearningPathPage() {
           'Could not load enrolled course history. Please try again.'
         ),
         courses: [],
+        catalogCourses: [],
       });
       return;
     }
@@ -715,12 +727,36 @@ export function LearningPathPage() {
       }
     });
 
+    const catalogCourses = catalogList
+      .filter(c => c?.id)
+      .map((c) => {
+        const key = String(c.id);
+        const enrolled = courseMap.get(key);
+        if (enrolled) {
+          return { ...enrolled, isEnrolled: true };
+        }
+        return {
+          id: c.id,
+          title: c.title,
+          titleVi: c.titleVi || c.title_vi || c.title,
+          titleEn: c.titleEn || c.title_en || c.title,
+          level: normalizeCourseLevel(c),
+          totalLessons: Number(c.lessonCount || c.lesson_count || c.totalLessons || 0),
+          completedLessons: 0,
+          progressPercentage: 0,
+          status: 'NOT_STARTED',
+          finalQuizPassed: null,
+          isEnrolled: false,
+        };
+      });
+
     setHistoryState({
       userId: activeUserId,
       loaded: true,
       loading: false,
       error: '',
       courses: Array.from(courseMap.values()),
+      catalogCourses,
     });
   }, [user?.id]);
 
@@ -738,6 +774,11 @@ export function LearningPathPage() {
   const historicalCourses = useMemo(
     () => (isHistoricalView ? historyState.courses.filter(c => c.level === activeViewLevel) : []),
     [isHistoricalView, historyState.courses, activeViewLevel]
+  );
+
+  const historicalCatalogCourses = useMemo(
+    () => (isHistoricalView ? historyState.catalogCourses.filter(c => c.level === activeViewLevel) : []),
+    [isHistoricalView, historyState.catalogCourses, activeViewLevel]
   );
 
   useEffect(() => {
@@ -1073,18 +1114,32 @@ export function LearningPathPage() {
                 {heroLevels.map((lvl, idx) => {
                   const isCurrent = lvl === currentLevel;
                   const isCompleted = verifiedCompletedLevels.has(lvl);
+                  const currentIdx = heroLevels.indexOf(currentLevel);
+                  const isReviewable = !isCurrent && !isCompleted && currentIdx > 0 && idx < currentIdx;
                   const isSelected = lvl === activeViewLevel;
-                  const canSelect = isCurrent || isCompleted;
-                  const stateCls = isCurrent
-                    ? (isCompleted ? 'is-current is-completed' : 'is-current')
-                    : isCompleted
-                      ? 'is-completed'
-                      : 'is-future';
-                  const dot = isCompleted
-                    ? <Check size={12} />
+                  const canSelect = isCurrent || isCompleted || isReviewable;
+
+                  const stateCls = isCompleted
+                    ? 'is-completed'
                     : isCurrent
-                      ? <Circle size={8} fill="currentColor" />
-                      : idx + 1;
+                      ? 'is-current'
+                      : isReviewable
+                        ? 'is-review'
+                        : 'is-locked';
+
+                  const icon = isCompleted
+                    ? <CheckCircle2 size={14} />
+                    : isCurrent || isReviewable
+                      ? <BookOpen size={14} />
+                      : <Lock size={13} />;
+
+                  const statusText = isCompleted
+                    ? (isVi ? 'Hoàn thành' : 'Completed')
+                    : isCurrent
+                      ? (isVi ? 'Đang học' : 'Current level')
+                      : isReviewable
+                        ? (isVi ? 'Ôn tập' : 'Review')
+                        : (isVi ? 'Chưa mở khóa' : 'Locked');
 
                   return (
                     <li
@@ -1099,23 +1154,52 @@ export function LearningPathPage() {
                           onClick={() => setViewLevel(lvl)}
                           title={
                             isCurrent
-                              ? bilingualLabel(`Xem lộ trình hiện tại (${lvl})`, `View current path (${lvl})`)
-                              : bilingualLabel(`Xem lại trình độ đã hoàn thành (${lvl})`, `Review completed level (${lvl})`)
+                              ? bilingualLabel(`Lộ trình hiện tại (${lvl})`, `Current level (${lvl})`)
+                              : isCompleted
+                                ? bilingualLabel(`Xem lại trình độ đã hoàn thành (${lvl})`, `Review completed level (${lvl})`)
+                                : bilingualLabel(`Ôn tập kiến thức trình độ ${lvl}`, `Review level ${lvl} materials`)
                           }
                         >
-                          <span className="learning-path-hero-level__dot" aria-hidden="true">{dot}</span>
-                          <strong>{lvl}</strong>
+                          <span className="learning-path-hero-level__top">
+                            <span className="learning-path-hero-level__dot" aria-hidden="true">{icon}</span>
+                            <strong>{lvl}</strong>
+                          </span>
+                          <span className="learning-path-hero-level__label">{statusText}</span>
                         </button>
                       ) : (
-                        <>
-                          <span className="learning-path-hero-level__dot" aria-hidden="true">{dot}</span>
-                          <strong>{lvl}</strong>
-                        </>
+                        <div className="learning-path-hero-level__static" aria-disabled="true">
+                          <span className="learning-path-hero-level__top">
+                            <span className="learning-path-hero-level__dot" aria-hidden="true">{icon}</span>
+                            <strong>{lvl}</strong>
+                          </span>
+                          <span className="learning-path-hero-level__label">{statusText}</span>
+                        </div>
                       )}
                     </li>
                   );
                 })}
               </ol>
+
+              {isHistoricalView && (
+                <div className="learning-path-hero-viewing-bar" role="status">
+                  <span className="learning-path-hero-viewing-bar__badge">
+                    <BilingualText
+                      vi={`Đang xem: ${activeViewLevel}`}
+                      en={`Viewing: ${activeViewLevel}`}
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    className="learning-path-hero-viewing-bar__back"
+                    onClick={() => setViewLevel(currentLevel)}
+                  >
+                    <BilingualText
+                      vi={`Quay về ${currentLevel}`}
+                      en={`Back to ${currentLevel}`}
+                    />
+                  </button>
+                </div>
+              )}
             </section>
           )}
 
@@ -1124,8 +1208,10 @@ export function LearningPathPage() {
             <LearningPathHistoryView
               viewLevel={activeViewLevel}
               currentLevel={currentLevel}
+              isCompletedLevel={verifiedCompletedLevels.has(activeViewLevel)}
               completedAssessment={historicalAssessment}
               courses={historicalCourses}
+              catalogCourses={historicalCatalogCourses}
               loading={historyState.loading}
               error={historyState.error}
               onRetryFetch={fetchHistoricalCourses}
@@ -1202,8 +1288,8 @@ export function LearningPathPage() {
             </div>
           )}
 
-          {/* 4. Contextual Next-Action Card */}
-          {!assessmentOpen && !isHistoricalView && (
+          {/* 4. Contextual Next-Action Card (hidden when initial recommendedPath selector is shown) */}
+          {!assessmentOpen && !isHistoricalView && (activePath.length > 0 || recommendedPath.length === 0) && (
             <section className="learning-path-action-card" aria-label={bilingualLabel('Bước tiếp theo', 'Next action')}>
               {activePath.length === 0 ? (
                 <div className="learning-path-action-card__inner">
@@ -1220,33 +1306,16 @@ export function LearningPathPage() {
                     </h2>
                     <p>
                       <BilingualText
-                        vi={recommendedPath.length > 0
-                          ? `Hệ thống đã chọn ${recommendedPath.length} khóa học phù hợp với mục tiêu của bạn. Chọn khóa học và áp dụng để bắt đầu học ngay.`
-                          : 'Khám phá danh mục khóa học để chọn khóa học phù hợp với trình độ hiện tại của bạn.'}
-                        en={recommendedPath.length > 0
-                          ? `We selected ${recommendedPath.length} courses matched to your goals. Choose your courses and apply the path to start learning.`
-                          : 'Browse the Course Catalog to pick a course that matches your current level.'}
+                        vi="Khám phá danh mục khóa học để chọn khóa học phù hợp với trình độ hiện tại của bạn."
+                        en="Browse the Course Catalog to pick a course that matches your current level."
                       />
                     </p>
                   </div>
                   <div className="learning-path-action-card__cta-wrap">
-                    {recommendedPath.length > 0 ? (
-                      <button
-                        type="button"
-                        className="learning-path-primary-cta"
-                        disabled={path.saving}
-                        onClick={applyRecommendedPath}
-                      >
-                        <Compass size={16} aria-hidden="true" />
-                        <BilingualText vi="Chọn khóa học & áp dụng lộ trình" en="Choose & apply learning path" />
-                        <ArrowRight size={15} aria-hidden="true" />
-                      </button>
-                    ) : (
-                      <Link className="learning-path-primary-cta" to={catalogPath}>
-                        <BilingualText vi="Mở Course Catalog" en="Open Course Catalog" />
-                        <ArrowRight size={15} aria-hidden="true" />
-                      </Link>
-                    )}
+                    <Link className="learning-path-primary-cta" to={catalogPath}>
+                      <BilingualText vi="Mở Course Catalog" en="Open Course Catalog" />
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </Link>
                   </div>
                 </div>
               ) : canAdvanceNextLevel ? (
@@ -1442,10 +1511,17 @@ export function LearningPathPage() {
             {!assessmentOpen && (
               <header className="learning-path-unified-card__header">
                 <h2 id="learning-path-unified-heading">
-                  <BilingualText
-                    vi={currentLevel ? `Tiến độ và đánh giá lộ trình ${currentLevel}` : 'Tiến độ và đánh giá lộ trình'}
-                    en={currentLevel ? `${currentLevel} Learning Path Progress & Assessment` : 'Learning Path Progress & Assessment'}
-                  />
+                  {activePath.length === 0 ? (
+                    <BilingualText
+                      vi={currentLevel ? `Lộ trình đề xuất cho trình độ ${currentLevel}` : 'Lộ trình đề xuất'}
+                      en={currentLevel ? `Recommended learning path for ${currentLevel}` : 'Recommended learning path'}
+                    />
+                  ) : (
+                    <BilingualText
+                      vi={currentLevel ? `Tiến độ và đánh giá lộ trình ${currentLevel}` : 'Tiến độ và đánh giá lộ trình'}
+                      en={currentLevel ? `${currentLevel} Learning Path Progress & Assessment` : 'Learning Path Progress & Assessment'}
+                    />
+                  )}
                 </h2>
               </header>
             )}
@@ -1467,10 +1543,7 @@ export function LearningPathPage() {
                 <section className="learning-path-course-path" aria-labelledby="recommended-sequence-heading">
                 <div className="learning-path-section-heading">
                   <div>
-                    <h2 id="recommended-sequence-heading">
-                      <BilingualText vi="Lộ trình khóa học đề xuất" en="Recommended course sequence" />
-                    </h2>
-                    <p>
+                    <p id="recommended-sequence-heading">
                       <BilingualText
                         vi="Chọn các khóa học bạn muốn đưa vào lộ trình. Bạn sẽ học lần lượt theo thứ tự: hoàn thành khóa trước để mở khóa tiếp theo."
                         en="Choose which courses to include in your path. Courses unlock sequentially once the preceding course is completed."
@@ -1501,6 +1574,7 @@ export function LearningPathPage() {
                     const id = courseIdOf(course);
                     const checked = selectedRecommendedIds.includes(id);
                     const selectedOrder = checked ? selectedRecommendedCourses.indexOf(course) + 1 : null;
+                    const isPreviewingRoadmap = roadmapCourse?.id === id;
                     return (
                       <li key={id} className={checked ? 'is-selected' : 'is-off'}>
                         <label className="course-path-select-label">
@@ -1524,12 +1598,28 @@ export function LearningPathPage() {
                           <strong>{titleOf(course, language)}</strong>
                           {descriptionOf(course, language) && <p>{descriptionOf(course, language)}</p>}
                         </div>
-                        <Link
-                          to={`/courses/${id}`}
-                          aria-label={bilingualLabel(`Xem ${titleOf(course, 'vi')}`, `View ${titleOf(course, 'en')}`)}
-                        >
-                          <ChevronRight size={18} />
-                        </Link>
+                        <div className="course-path-row-actions">
+                          <button
+                            type="button"
+                            className={`active-course-focus-btn secondary ${isPreviewingRoadmap ? 'is-active' : ''}`}
+                            disabled={path.saving || isPreviewingRoadmap}
+                            aria-pressed={isPreviewingRoadmap}
+                            onClick={() => selectRoadmapCourseAndScroll(id)}
+                          >
+                            <BilingualText
+                              vi={isPreviewingRoadmap ? 'Đang xem roadmap' : 'Xem roadmap'}
+                              en={isPreviewingRoadmap ? 'Viewing roadmap' : 'View roadmap'}
+                            />
+                          </button>
+                          <Link
+                            className="active-course-go-link"
+                            to={`/courses/${id}`}
+                            aria-label={bilingualLabel(`Xem chi tiết ${titleOf(course, 'vi')}`, `View details for ${titleOf(course, 'en')}`)}
+                          >
+                            <BilingualText vi="Chi tiết" en="Details" />
+                            <ChevronRight size={14} />
+                          </Link>
+                        </div>
                       </li>
                     );
                   })}
@@ -1543,8 +1633,8 @@ export function LearningPathPage() {
                   >
                     <Compass size={15} aria-hidden="true" />
                     <BilingualText
-                      vi={`Áp dụng lộ trình đã chọn (${selectedRecommendedCourses.length} khóa học)`}
-                      en={`Apply selected path (${selectedRecommendedCourses.length} ${selectedRecommendedCourses.length === 1 ? 'course' : 'courses'})`}
+                      vi={`Áp dụng lộ trình (${selectedRecommendedCourses.length} khóa học)`}
+                      en={`Apply learning path (${selectedRecommendedCourses.length} ${selectedRecommendedCourses.length === 1 ? 'course' : 'courses'})`}
                     />
                     <ArrowRight size={14} aria-hidden="true" />
                   </button>
@@ -1662,28 +1752,34 @@ export function LearningPathPage() {
                         </span>
                         <span className="learning-path-locked-note__text">
                           <BilingualText
-                            vi="Bạn chưa đăng ký khóa học này. Hãy áp dụng lộ trình hoặc đăng ký khóa học để bắt đầu học."
-                            en="You have not enrolled in this course yet. Apply the learning path or enroll in the course to start learning."
+                            vi={activePath.length === 0
+                              ? 'Bạn đang xem trước lộ trình bài học. Áp dụng lộ trình đã chọn để bắt đầu học.'
+                              : 'Bạn chưa đăng ký khóa học này. Hãy áp dụng lộ trình hoặc đăng ký khóa học để bắt đầu học.'}
+                            en={activePath.length === 0
+                              ? 'You are previewing this course roadmap. Apply your selected learning path to start learning.'
+                              : 'You have not enrolled in this course yet. Apply the learning path or enroll in the course to start learning.'}
                           />
                         </span>
                       </div>
-                      <div className="learning-path-locked-note__actions">
-                        {recommendedPath.some(item => courseIdOf(item) === roadmapCourse.id) && (
-                          <button
-                            type="button"
-                            className="learning-path-locked-note__apply-btn"
-                            onClick={() => setPickingPath(true)}
+                      {activePath.length > 0 && (
+                        <div className="learning-path-locked-note__actions">
+                          {recommendedPath.some(item => courseIdOf(item) === roadmapCourse.id) && (
+                            <button
+                              type="button"
+                              className="learning-path-locked-note__apply-btn"
+                              onClick={() => setPickingPath(true)}
+                            >
+                              <BilingualText vi="Áp dụng lộ trình" en="Apply learning path" />
+                            </button>
+                          )}
+                          <Link
+                            to={`/courses/${roadmapCourse.id}`}
+                            className="learning-path-locked-note__enroll-btn"
                           >
-                            <BilingualText vi="Áp dụng lộ trình" en="Apply learning path" />
-                          </button>
-                        )}
-                        <Link
-                          to={`/courses/${roadmapCourse.id}`}
-                          className="learning-path-locked-note__enroll-btn"
-                        >
-                          <BilingualText vi="Đăng ký khóa học" en="Enroll in course" />
-                        </Link>
-                      </div>
+                            <BilingualText vi="Đăng ký khóa học" en="Enroll in course" />
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   )}
 
