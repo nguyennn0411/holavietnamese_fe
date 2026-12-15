@@ -18,7 +18,9 @@ import {
   Settings2,
 } from 'lucide-react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { PageHeader } from '@/shared/components/common/Ui';
 import { EmailNotificationPreferencesCard } from '@/features/account/components/EmailNotificationPreferencesCard';
+import '@/features/account/styles/account-redesign.css';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { learnerService } from '@/features/learning/api/learnerService';
@@ -338,27 +340,22 @@ export function SettingsPage() {
   const dailyGoalOptions = getDailyGoalOptions();
 
   return (
-    <div className="account-page settings-page !w-full !max-w-none !px-0 !py-2 space-y-8">
-      <header className="settings-hero">
-        <div className="settings-hero__copy">
-          <span className="settings-hero__eyebrow">
-            <Settings2 size={13} />
-            <BilingualText vi="Tùy biến trải nghiệm" en="Customize Experience" />
-          </span>
-          <h1>
-            <BilingualText vi="Cài đặt ứng dụng" en="App Settings" />
-          </h1>
-          <p>
+    <section className="account-page settings-page mx-auto w-full max-w-none px-0 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <div className="settings-hero">
+        <PageHeader
+          eyebrow={<BilingualText vi="Tùy chỉnh học tập" en="Learning Preferences" />}
+          title={<BilingualText vi="Cài đặt học tập" en="Learning Settings" />}
+          description={
             <BilingualText
-              vi="Điều chỉnh trải nghiệm học tập theo nhịp độ, mục tiêu và thói quen riêng của bạn."
-              en="Shape your learning experience around your own pace, goals, and daily habits."
+              vi="Điều chỉnh mục tiêu, tốc độ phát âm, hỗ trợ học tập và tùy chọn thông báo theo thói quen của bạn."
+              en="Customize your daily goals, audio speed, study assistance, and notification preferences around your routine."
             />
-          </p>
+          }
+        />
+        <div className="settings-hero__mark" aria-hidden="true">
+          <Settings2 size={34} strokeWidth={1.8} />
         </div>
-        <div className="settings-hero__visual" aria-hidden="true">
-          <div><Settings2 size={40} strokeWidth={1.8} /></div>
-        </div>
-      </header>
+      </div>
 
       {state.error && (
         <div className="auth-message auth-message-error">
@@ -371,274 +368,324 @@ export function SettingsPage() {
         </div>
       )}
 
-      <form className="settings-list" onSubmit={handleManualSave}>
+      <form className="settings-sections" onSubmit={handleManualSave}>
         {/* ========================================================
-            1. TỐC ĐỘ PHÁT ÂM (AUDIO SPEED)
+            SECTION 1: TRẢI NGHIỆM HỌC TẬP (LEARNING EXPERIENCE)
             ======================================================== */}
-        <div className="settings-card">
-          <div className="settings-card-header">
-            <div className="settings-card-info">
-              <b>
-                <Volume2 size={18} className="text-[#ea580c]" />
-                <BilingualText vi="Tốc độ phát âm (Audio Speed)" en="Audio Speed" />
-              </b>
-              <small>
-                <BilingualText
-                  vi="Điều chỉnh tốc độ đọc các đoạn hội thoại mẫu"
-                  en="Adjust the playback speed of dialogue audio across all lessons"
-                />
-              </small>
-            </div>
-            <div className="settings-card-action">
-              <HolaSelect
-                value={form.audioSpeed || 1}
-                onChange={(val) => updateField('audioSpeed', Number(val))}
-                options={audioSpeedOptions}
-                ariaLabel={bilingualLabel("Tốc độ phát âm", "Audio Speed")}
-                minWidth="260px"
-                align="right"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#f1f5f9]">
-            <span className="text-xs text-[#64748b]">
-              <BilingualText
-                vi={`Tốc độ hiện tại: ${form.audioSpeed || 1}× · Áp dụng cho hội thoại bài học, bảng chữ cái và sổ từ vựng.`}
-                en={`Current speed: ${form.audioSpeed || 1}× · Applied across dialogues, alphabet chart, and vocabulary.`}
-              />
-            </span>
-            <button
-              type="button"
-              className={`settings-pill-btn ${isPlayingAudioSample ? 'active-pulse primary' : ''}`}
-              onClick={handleTestAudioSpeed}
-              title={bilingualLabel("Bấm để nghe thử tốc độ này", "Play a sample at this speed")}
-            >
-              {isPlayingAudioSample ? <Square size={13} /> : <Volume2 size={13} />}
-              <span>{isPlayingAudioSample ? (isVi ? 'Dừng đọc' : 'Stop') : `${isVi ? 'Nghe thử' : 'Play sample'} (${form.audioSpeed || 1}×)`}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* ========================================================
-            2. MỤC TIÊU THỜI GIAN MỖI NGÀY (DAILY LEARNING GOAL)
-            ======================================================== */}
-        <div className="settings-card">
-          <div className="settings-card-header">
-            <div className="settings-card-info">
-              <b>
-                <Clock size={18} className="text-[#ea580c]" />
-                <BilingualText vi="Mục tiêu thời gian mỗi ngày" en="Daily Learning Goal" />
-              </b>
-              <small>
-                <BilingualText
-                  vi="Thời lượng học kỳ vọng để hệ thống thông báo nhắc nhở"
-                  en="Target daily study duration for progress tracking and reminders"
-                />
-              </small>
-            </div>
-            <div className="settings-card-action">
-              <HolaSelect
-                value={form.dailyLearningGoalMinutes || 15}
-                onChange={(val) => updateField('dailyLearningGoalMinutes', Number(val))}
-                options={dailyGoalOptions}
-                ariaLabel={bilingualLabel("Mục tiêu thời gian mỗi ngày", "Daily Learning Goal")}
-                minWidth="280px"
-                align="right"
-              />
-            </div>
-          </div>
-
-          <div className="settings-preview-panel">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="font-semibold text-[#1e293b]">
-                🎯 <BilingualText vi={`Kế hoạch tuần: ~${weeklyHours} giờ học (${dailyMinutes * 7} phút)`} en={`Weekly target: ~${weeklyHours} hrs (${dailyMinutes * 7} mins)`} />
+        <section className="settings-section-card">
+          <header className="settings-section-head">
+            <div className="settings-section-head__title">
+              <span className="settings-section-icon">
+                <BookOpen size={18} />
               </span>
-              <span className="text-xs bg-[#ffedd5] text-[#c2410c] px-2.5 py-0.5 rounded-full font-bold">
-                {dailyMinutes <= 15
-                  ? (isVi ? 'Khuyên dùng cho người bận rộn' : 'Recommended for busy learners')
-                  : (isVi ? 'Lộ trình bứt phá nhanh' : 'Fast-track plan')}
-              </span>
-            </div>
-            <p className="text-xs text-[#64748b] m-0">
-              <BilingualText
-                vi={`Hệ thống sẽ nhắc nhở và tối ưu các nhiệm vụ hàng ngày (Daily Quests) theo hạn mức ${dailyMinutes} phút này.`}
-                en={`Daily quests and reminder notifications will calibrate to your ${dailyMinutes}-minute daily quota.`}
-              />
-            </p>
-          </div>
-        </div>
-
-        {/* ========================================================
-            3. GỢI Ý PHÁT ÂM & KHẨU HÌNH (PRONUNCIATION HINTS)
-            ======================================================== */}
-        <div className="settings-card">
-          <div className="settings-card-header">
-            <div className="settings-card-info">
-              <b>
-                <Sparkles size={18} className="text-[#ea580c]" />
-                <BilingualText vi="Gợi ý phát âm & khẩu hình" en="Pronunciation & Mouth Shape Hints" />
-              </b>
-              <small>
-                <BilingualText
-                  vi="Hiển thị mẹo đặt lưỡi và lấy hơi cho 6 thanh điệu tiếng Việt"
-                  en="Show tongue placement and breath tips for the 6 Vietnamese tones"
-                />
-              </small>
-            </div>
-            <div className="settings-card-action">
-              <label className="hola-switch" aria-label={bilingualLabel("Bật gợi ý phát âm & khẩu hình", "Toggle pronunciation & mouth shape hints")}>
-                <input
-                  type="checkbox"
-                  checked={!!form.pronunciationHintsEnabled}
-                  onChange={() => toggleField('pronunciationHintsEnabled')}
-                />
-                <span className="hola-switch-track">
-                  <span className="hola-switch-thumb" />
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <span className="text-xs font-semibold text-[#475569]">
-              {form.pronunciationHintsEnabled ? (
-                <span className="text-emerald-700 flex items-center gap-1.5">
-                  <Check size={14} />
-                  <BilingualText vi="Đang bật: Hiện mẹo đặt lưỡi và khẩu hình trong bài học" en="Active: Showing tongue & breath tips in lessons" />
-                </span>
-              ) : (
-                <span className="text-stone-500">
-                  <BilingualText vi="Đang tắt: Ẩn mẹo gợi ý khẩu hình" en="Inactive: Pronunciation tips hidden" />
-                </span>
-              )}
-            </span>
-
-            <button
-              type="button"
-              className="settings-pill-btn"
-              onClick={() => setShowToneGuide((v) => !v)}
-            >
-              <BookOpen size={13} />
-              <span>{showToneGuide
-                ? (isVi ? 'Thu gọn cẩm nang' : 'Hide tone guide')
-                : (isVi ? 'Xem cẩm nang 6 thanh điệu' : 'View the 6-tone guide')}</span>
-              {showToneGuide ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            </button>
-          </div>
-
-          {/* Interactive Tone Guide Accordion */}
-          {showToneGuide && (
-            <div className="mt-2 pt-3 border-t border-[#f1f5f9]">
-              <div className="flex items-center gap-2 mb-2 text-xs font-bold text-[#1e293b]">
-                <Info size={14} className="text-[#ea580c]" />
-                <BilingualText
-                  vi="Hướng dẫn vị trí đặt lưỡi & khẩu hình 6 thanh điệu tiếng Việt (Bấm để nghe âm mẫu):"
-                  en="Guide to tongue placement & mouth shape for 6 Vietnamese tones (Click to listen):"
-                />
-              </div>
-
-              <div className="settings-tones-grid">
-                {VIETNAMESE_TONES_GUIDE.map((tone) => (
-                  <div key={tone.id} className="settings-tone-item">
-                    <div className="settings-tone-head">
-                      <span className="settings-tone-name">
-                        <BilingualText vi={tone.nameVi} en={tone.nameEn} />
-                      </span>
-                      <span className="settings-tone-symbol">{tone.symbol}</span>
-                    </div>
-                    <div className="text-[11px] font-semibold text-[#c2410c]">{isVi ? tone.pitch : tone.pitchEn}</div>
-                    <p className="settings-tone-guide m-0">
-                      <BilingualText vi={tone.mouthGuideVi} en={tone.mouthGuideEn} />
-                    </p>
-                    <div className="pt-1 mt-auto">
-                      <button
-                        type="button"
-                        className="settings-pill-btn text-[11px] py-1 px-2.5 w-full justify-center"
-                        onClick={() => handlePlayToneSample(tone)}
-                      >
-                        <Volume2 size={12} />
-                        <span>{activeTonePlaying === tone.id
-                          ? (isVi ? 'Đang phát...' : 'Playing...')
-                          : `${isVi ? 'Nghe mẫu' : 'Listen'}: “${tone.sampleWord}”`}</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ========================================================
-            4. TỰ ĐỘNG DỊCH NGHĨA SONG NGỮ (AUTO TRANSLATE)
-            ======================================================== */}
-        <div className="settings-card">
-          <div className="settings-card-header">
-            <div className="settings-card-info">
-              <b>
-                <Languages size={18} className="text-[#ea580c]" />
-                <BilingualText vi="Tự động dịch nghĩa song ngữ" en="Bilingual Auto-Translate" />
-              </b>
-              <small>
-                <BilingualText
-                  vi="Hiển thị nghĩa tiếng Anh bên dưới các cụm từ mới"
-                  en="Show English translations underneath new Vietnamese phrases in dialogues and exercises"
-                />
-              </small>
-            </div>
-            <div className="settings-card-action">
-              <label className="hola-switch" aria-label={bilingualLabel("Bật tự động dịch nghĩa song ngữ", "Toggle bilingual auto-translate")}>
-                <input
-                  type="checkbox"
-                  checked={!!form.autoTranslateEnabled}
-                  onChange={() => toggleField('autoTranslateEnabled')}
-                />
-                <span className="hola-switch-track">
-                  <span className="hola-switch-thumb" />
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <div className="settings-preview-panel">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#1e293b]">
-                {form.autoTranslateEnabled ? (
-                  <span className="text-emerald-700 flex items-center gap-1.5">
-                    <Check size={13} />
-                    <BilingualText vi="Chế độ Song ngữ Việt - Anh (Khuyên dùng)" en="Bilingual Mode (Recommended for beginners)" />
-                  </span>
-                ) : (
-                  <span className="text-amber-800 flex items-center gap-1.5">
-                    <Sparkles size={13} />
-                    <BilingualText vi="Chế độ Đắm chìm tiếng Việt (Immersion Mode)" en="Immersion Mode (Pure Vietnamese practice)" />
-                  </span>
-                )}
-              </span>
-              <span className="text-[11px] text-[#64748b]"><BilingualText vi="Minh họa trực tiếp" en="Live preview" /></span>
-            </div>
-
-            <div className="p-3 bg-white rounded-lg border border-[#e2e8f0] text-xs space-y-1">
-              <div className="font-bold text-[#1e293b]">“Hôm nay thời tiết ở Hà Nội rất đẹp.”</div>
-              {form.autoTranslateEnabled ? (
-                <div className="text-[#64748b] italic text-[11.5px]">
-                  Today the weather in Hanoi is very beautiful.
-                </div>
-              ) : (
-                <div className="text-[#94a3b8] italic text-[11px]">
+              <div>
+                <h2>
+                  <BilingualText vi="Trải nghiệm học tập" en="Learning Experience" />
+                </h2>
+                <p>
                   <BilingualText
-                    vi="(Bản dịch tiếng Anh đang được ẩn để bạn luyện phản xạ hiểu tiếng Việt trực tiếp)"
-                    en="(The English translation is hidden so you practice understanding Vietnamese directly)"
+                    vi="Thiết lập nhịp học hằng ngày, âm thanh mẫu và công cụ hỗ trợ trong bài học."
+                    en="Configure your daily study target, audio playback speed, and in-lesson learning aids."
+                  />
+                </p>
+              </div>
+            </div>
+            {savingPrefs && (
+              <span className="settings-sync-pill">
+                <BilingualText vi="Đang lưu…" en="Saving…" />
+              </span>
+            )}
+          </header>
+
+          <div className="settings-rows">
+            {/* 1. Daily Learning Goal */}
+            <div className="settings-row-block">
+              <div className="settings-row">
+                <div className="settings-row__meta">
+                  <span className="settings-row__icon">
+                    <Clock size={16} />
+                  </span>
+                  <div className="settings-row__copy">
+                    <strong className="settings-row__title">
+                      <BilingualText vi="Mục tiêu thời gian mỗi ngày" en="Daily Learning Goal" />
+                    </strong>
+                    <p className="settings-row__desc">
+                      <BilingualText
+                        vi="Thời lượng học kỳ vọng để theo dõi tiến độ và hiệu chỉnh nhiệm vụ hằng ngày."
+                        en="Target daily study duration for progress tracking and daily reminders."
+                      />
+                    </p>
+                  </div>
+                </div>
+                <div className="settings-row__control settings-row__control--select">
+                  <HolaSelect
+                    value={form.dailyLearningGoalMinutes || 15}
+                    onChange={(val) => updateField('dailyLearningGoalMinutes', Number(val))}
+                    options={dailyGoalOptions}
+                    ariaLabel={bilingualLabel("Mục tiêu thời gian mỗi ngày", "Daily Learning Goal")}
+                    minWidth="min(260px, 100%)"
+                    align="right"
                   />
                 </div>
+              </div>
+
+              <div className="settings-inline-preview">
+                <div className="settings-inline-preview__row">
+                  <span className="settings-inline-preview__title">
+                    <BilingualText
+                      vi={`Kế hoạch tuần: ~${weeklyHours} giờ học (${dailyMinutes * 7} phút)`}
+                      en={`Weekly target: ~${weeklyHours} hrs (${dailyMinutes * 7} mins)`}
+                    />
+                  </span>
+                  <span className="settings-badge-soft">
+                    {dailyMinutes <= 15
+                      ? (isVi ? 'Khuyên dùng cho người bận rộn' : 'Recommended for busy learners')
+                      : (isVi ? 'Lộ trình bứt phá nhanh' : 'Fast-track plan')}
+                  </span>
+                </div>
+                <p className="settings-inline-preview__note">
+                  <BilingualText
+                    vi={`Hệ thống sẽ nhắc nhở và tối ưu các nhiệm vụ hàng ngày theo hạn mức ${dailyMinutes} phút này.`}
+                    en={`Daily quests and reminder notifications will calibrate to your ${dailyMinutes}-minute daily quota.`}
+                  />
+                </p>
+              </div>
+            </div>
+
+            {/* 2. Audio Speed + Playback Preview */}
+            <div className="settings-row-block">
+              <div className="settings-row">
+                <div className="settings-row__meta">
+                  <span className="settings-row__icon">
+                    <Volume2 size={16} />
+                  </span>
+                  <div className="settings-row__copy">
+                    <strong className="settings-row__title">
+                      <BilingualText vi="Tốc độ phát âm" en="Audio Playback Speed" />
+                    </strong>
+                    <p className="settings-row__desc">
+                      <BilingualText
+                        vi="Điều chỉnh tốc độ đọc mẫu cho hội thoại bài học, bảng chữ cái và sổ từ vựng."
+                        en="Adjust playback speed for lesson dialogues, alphabet chart, and vocabulary."
+                      />
+                    </p>
+                  </div>
+                </div>
+                <div className="settings-row__control settings-row__control--select">
+                  <HolaSelect
+                    value={form.audioSpeed || 1}
+                    onChange={(val) => updateField('audioSpeed', Number(val))}
+                    options={audioSpeedOptions}
+                    ariaLabel={bilingualLabel("Tốc độ phát âm", "Audio Speed")}
+                    minWidth="min(260px, 100%)"
+                    align="right"
+                  />
+                </div>
+              </div>
+
+              <div className="settings-inline-bar">
+                <span className="settings-inline-bar__note">
+                  <BilingualText
+                    vi={`Tốc độ hiện tại: ${form.audioSpeed || 1}× · Áp dụng đồng bộ trên toàn bộ bài học.`}
+                    en={`Current speed: ${form.audioSpeed || 1}× · Applied across all learning audio.`}
+                  />
+                </span>
+                <button
+                  type="button"
+                  className={`settings-pill-btn ${isPlayingAudioSample ? 'active-pulse primary' : ''}`}
+                  onClick={handleTestAudioSpeed}
+                  title={bilingualLabel("Bấm để nghe thử tốc độ này", "Play a sample at this speed")}
+                >
+                  {isPlayingAudioSample ? <Square size={13} /> : <Volume2 size={13} />}
+                  <span>
+                    {isPlayingAudioSample
+                      ? (isVi ? 'Dừng đọc' : 'Stop')
+                      : `${isVi ? 'Nghe thử' : 'Play sample'} (${form.audioSpeed || 1}×)`}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Pronunciation & Mouth Shape Hints */}
+            <div className="settings-row-block">
+              <div className="settings-row">
+                <div className="settings-row__meta">
+                  <span className="settings-row__icon">
+                    <Sparkles size={16} />
+                  </span>
+                  <div className="settings-row__copy">
+                    <strong className="settings-row__title">
+                      <BilingualText vi="Gợi ý phát âm & khẩu hình" en="Pronunciation & Mouth Shape Hints" />
+                    </strong>
+                    <p className="settings-row__desc">
+                      <BilingualText
+                        vi="Hiển thị mẹo đặt lưỡi và lấy hơi cho 6 thanh điệu tiếng Việt trong bài học."
+                        en="Show tongue placement and breath tips for the 6 Vietnamese tones during lessons."
+                      />
+                    </p>
+                  </div>
+                </div>
+                <div className="settings-row__control">
+                  <label className="hola-switch" aria-label={bilingualLabel("Bật gợi ý phát âm & khẩu hình", "Toggle pronunciation & mouth shape hints")}>
+                    <input
+                      type="checkbox"
+                      checked={!!form.pronunciationHintsEnabled}
+                      onChange={() => toggleField('pronunciationHintsEnabled')}
+                    />
+                    <span className="hola-switch-track">
+                      <span className="hola-switch-thumb" />
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="settings-inline-bar">
+                <span className={`settings-status-tag ${form.pronunciationHintsEnabled ? 'is-on' : 'is-off'}`}>
+                  {form.pronunciationHintsEnabled ? (
+                    <>
+                      <Check size={13} />
+                      <BilingualText vi="Đang bật: Hiện mẹo đặt lưỡi và khẩu hình" en="Active: Showing tongue & breath tips" />
+                    </>
+                  ) : (
+                    <BilingualText vi="Đang tắt: Ẩn mẹo gợi ý khẩu hình" en="Inactive: Pronunciation tips hidden" />
+                  )}
+                </span>
+
+                <button
+                  type="button"
+                  className="settings-pill-btn"
+                  onClick={() => setShowToneGuide((v) => !v)}
+                  aria-expanded={showToneGuide}
+                >
+                  <BookOpen size={13} />
+                  <span>
+                    {showToneGuide
+                      ? (isVi ? 'Thu gọn cẩm nang' : 'Hide tone guide')
+                      : (isVi ? 'Xem cẩm nang 6 thanh điệu' : 'View the 6-tone guide')}
+                  </span>
+                  {showToneGuide ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                </button>
+              </div>
+
+              {showToneGuide && (
+                <div className="settings-tones-wrap">
+                  <div className="settings-tones-intro">
+                    <Info size={14} />
+                    <BilingualText
+                      vi="Hướng dẫn vị trí đặt lưỡi & khẩu hình 6 thanh điệu tiếng Việt (bấm để nghe âm mẫu):"
+                      en="Guide to tongue placement & mouth shape for the 6 Vietnamese tones (click to listen):"
+                    />
+                  </div>
+
+                  <div className="settings-tones-grid">
+                    {VIETNAMESE_TONES_GUIDE.map((tone) => (
+                      <div key={tone.id} className="settings-tone-item">
+                        <div className="settings-tone-head">
+                          <span className="settings-tone-name">
+                            <BilingualText vi={tone.nameVi} en={tone.nameEn} />
+                          </span>
+                          <span className="settings-tone-symbol">{tone.symbol}</span>
+                        </div>
+                        <div className="settings-tone-pitch">{isVi ? tone.pitch : tone.pitchEn}</div>
+                        <p className="settings-tone-guide m-0">
+                          <BilingualText vi={tone.mouthGuideVi} en={tone.mouthGuideEn} />
+                        </p>
+                        <div className="pt-1 mt-auto">
+                          <button
+                            type="button"
+                            className="settings-pill-btn settings-tone-play-btn"
+                            onClick={() => handlePlayToneSample(tone)}
+                          >
+                            <Volume2 size={12} />
+                            <span>
+                              {activeTonePlaying === tone.id
+                                ? (isVi ? 'Đang phát...' : 'Playing...')
+                                : `${isVi ? 'Nghe mẫu' : 'Listen'}: “${tone.sampleWord}”`}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
+
+            {/* 4. Bilingual Auto-Translate */}
+            <div className="settings-row-block">
+              <div className="settings-row">
+                <div className="settings-row__meta">
+                  <span className="settings-row__icon">
+                    <Languages size={16} />
+                  </span>
+                  <div className="settings-row__copy">
+                    <strong className="settings-row__title">
+                      <BilingualText vi="Tự động dịch nghĩa song ngữ" en="Bilingual Auto-Translate" />
+                    </strong>
+                    <p className="settings-row__desc">
+                      <BilingualText
+                        vi="Hiển thị nghĩa tiếng Anh bên dưới các cụm từ mới trong hội thoại và bài tập."
+                        en="Show English translations underneath new Vietnamese phrases in dialogues and exercises."
+                      />
+                    </p>
+                  </div>
+                </div>
+                <div className="settings-row__control">
+                  <label className="hola-switch" aria-label={bilingualLabel("Bật tự động dịch nghĩa song ngữ", "Toggle bilingual auto-translate")}>
+                    <input
+                      type="checkbox"
+                      checked={!!form.autoTranslateEnabled}
+                      onChange={() => toggleField('autoTranslateEnabled')}
+                    />
+                    <span className="hola-switch-track">
+                      <span className="hola-switch-thumb" />
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="settings-inline-preview">
+                <div className="settings-inline-preview__row">
+                  <span className={`settings-status-tag ${form.autoTranslateEnabled ? 'is-on' : 'is-immersion'}`}>
+                    {form.autoTranslateEnabled ? (
+                      <>
+                        <Check size={13} />
+                        <BilingualText vi="Chế độ Song ngữ Việt - Anh (Khuyên dùng)" en="Bilingual Mode (Recommended)" />
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={13} />
+                        <BilingualText vi="Chế độ Đắm chìm tiếng Việt (Immersion)" en="Immersion Mode (Vietnamese only)" />
+                      </>
+                    )}
+                  </span>
+                  <span className="settings-inline-preview__label">
+                    <BilingualText vi="Minh họa trực tiếp" en="Live preview" />
+                  </span>
+                </div>
+
+                <div className="settings-translation-sample">
+                  <div className="settings-translation-sample__vi">“Hôm nay thời tiết ở Hà Nội rất đẹp.”</div>
+                  {form.autoTranslateEnabled ? (
+                    <div className="settings-translation-sample__en">
+                      Today the weather in Hanoi is very beautiful.
+                    </div>
+                  ) : (
+                    <div className="settings-translation-sample__muted">
+                      <BilingualText
+                        vi="(Bản dịch tiếng Anh đang được ẩn để bạn luyện phản xạ hiểu tiếng Việt trực tiếp)"
+                        en="(The English translation is hidden so you practice understanding Vietnamese directly)"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
         {/* ========================================================
-            5. TÙY CHỌN THÔNG BÁO & EMAIL CHI TIẾT
+            SECTION 2: TÙY CHỌN THÔNG BÁO & EMAIL
             ======================================================== */}
         <EmailNotificationPreferencesCard
           form={form}
@@ -657,7 +704,7 @@ export function SettingsPage() {
           <div className="settings-auto-status">
             {autoSavedTime ? (
               <>
-                <CheckCircle2 size={16} className="text-emerald-600" />
+                <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                 <span>
                   <BilingualText
                     vi={`Đã tự động lưu thiết lập lúc ${autoSavedTime}`}
@@ -666,10 +713,10 @@ export function SettingsPage() {
                 </span>
               </>
             ) : (
-              <span className="text-xs text-[#64748b]">
+              <span className="settings-auto-status__muted">
                 <BilingualText
-                  vi="Mọi thay đổi được tự động ghi nhớ ngay lập tức."
-                  en="All changes are automatically saved as you configure."
+                  vi="Mọi thay đổi được tự động đồng bộ ngay khi bạn chỉnh sửa."
+                  en="All changes are automatically synced as you configure them."
                 />
               </span>
             )}
@@ -681,6 +728,6 @@ export function SettingsPage() {
           </button>
         </div>
       </form>
-    </div>
+    </section>
   );
 }

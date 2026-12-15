@@ -16,14 +16,11 @@ import {
   Lock,
   SlidersHorizontal,
   Sparkles,
-  TrendingUp,
   Trophy,
 } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
 import { inCourseOrder, withSequentialPathLocks } from '../utils/courseOrder';
-
-const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 // Tiêu đề / mô tả / nhãn cấp độ theo ngôn ngữ.
 const titleOf = (item, language = 'vi') => (language === 'vi'
@@ -49,6 +46,7 @@ export function NextLevelProgressionCard({
   onCustomizePath,
   onAdvance,
   onJumpToAssessment,
+  section = 'all',
 }) {
   const orderedActivePath = useMemo(() => withSequentialPathLocks(activePath), [activePath]);
   const nextCourses = useMemo(
@@ -60,8 +58,6 @@ export function NextLevelProgressionCard({
     [progression?.nearestNextCourses]
   );
   const remainingCourses = progression?.remainingCourses || [];
-  const completedAssessments = progression?.completedAssessments || [];
-  const levels = progression?.levels?.length ? progression.levels : LEVELS;
   const currentLevel = progression?.currentLevel || '';
   const nextLevel = progression?.nextLevel || null;
   const state = progression?.state || 'NOT_STARTED';
@@ -78,17 +74,8 @@ export function NextLevelProgressionCard({
     setSelectedNextIds(nextCourses.map(item => item.id));
   }, [nextCourseKey, progression?.revision]);
 
-  const completedLevelMap = useMemo(() => {
-    const map = new Map();
-    completedAssessments.forEach(item => {
-      if (item?.level) map.set(item.level, item);
-    });
-    return map;
-  }, [completedAssessments]);
-
   if (!progression || !currentLevel) return null;
 
-  const currentIdx = levels.indexOf(currentLevel);
   const selectedNextCourses = nextCourses.filter(course => selectedNextIds.includes(course.id));
 
   const toggleNextCourse = courseId => {
@@ -104,94 +91,28 @@ export function NextLevelProgressionCard({
     onAdvance(progression.revision, selectedNextCourses);
   };
 
+  const showChecklist = (section === 'all' || section === 'checklist') && orderedActivePath.length > 0;
+  const hasNextLevelBlock = Boolean(
+    (state === 'READY_TO_ADVANCE' && nextLevel)
+    || (state === 'READY_FOR_ASSESSMENT' && nextLevel)
+    || (state === 'IN_PROGRESS' && nextLevel)
+    || (state === 'NEXT_LEVEL_UNAVAILABLE' && nextLevel)
+    || state === 'MAX_LEVEL_COMPLETED'
+  );
+  const showNextLevel = (section === 'all' || section === 'next-level') && hasNextLevelBlock;
+
+  if (!showChecklist && !showNextLevel) return null;
+
   return (
-    <section className="learning-path-progression" aria-labelledby="learning-path-progression-heading">
-      {/* Section Header */}
-      <div className="learning-path-section-heading">
-        <div>
-          <span className="learning-path-progression-kicker">
-            <TrendingUp size={13} />
-            <BilingualText vi="Lộ trình thăng cấp CEFR" en="CEFR Level Progression" />
-          </span>
-          <h2 id="learning-path-progression-heading">
-            {nextLevel ? (
-              <BilingualText
-                vi={`Hành trình từ ${currentLevel} lên ${nextLevel}`}
-                en={`Journey from ${currentLevel} to ${nextLevel}`}
-              />
-            ) : (
-              <BilingualText
-                vi={`Hành trình cấp độ cao nhất (${currentLevel})`}
-                en={`Highest proficiency level (${currentLevel})`}
-              />
-            )}
-          </h2>
-          <p>
-            <BilingualText
-              vi="Hoàn thành toàn bộ bài học, quiz cuối khóa và bài tổng kết lộ trình để hệ thống đề xuất lộ trình cấp độ tiếp theo."
-              en="Finish all lessons, course quizzes, and the path assessment to unlock the next-level learning path."
-            />
-          </p>
-        </div>
-        {nextLevel && (
-          <div className={`learning-path-level-transition ${canAdvance ? 'is-unlocked' : ''}`}>
-            <span>{currentLevel}</span>
-            <ArrowRight size={14} />
-            <strong>{nextLevel}</strong>
-          </div>
-        )}
-      </div>
-
-      {/* CEFR Level Stepper */}
-      <ol className="learning-path-cefr-stepper" aria-label={bilingualLabel('Các bậc trình độ tiếng Việt', 'Vietnamese proficiency levels')}>
-        {levels.map((lvl, index) => {
-          const achieved = completedLevelMap.get(lvl);
-          const isCurrent = lvl === currentLevel;
-          const isNext = lvl === nextLevel;
-          const isPast = Boolean(achieved) || (currentIdx > index && currentIdx >= 0);
-          const stepClass = [
-            isPast ? 'is-completed' : '',
-            isCurrent ? 'is-current' : '',
-            isNext ? (canAdvance ? 'is-next-ready' : 'is-next') : '',
-          ].filter(Boolean).join(' ');
-
-          return (
-            <li key={lvl} className={stepClass}>
-              <span className="cefr-step-dot">
-                {achieved || (isCurrent && (state === 'READY_TO_ADVANCE' || state === 'MAX_LEVEL_COMPLETED' || state === 'NEXT_LEVEL_UNAVAILABLE'))
-                  ? <Check size={13} />
-                  : isNext && !canAdvance
-                    ? <Lock size={12} />
-                    : lvl}
-              </span>
-              <strong>{lvl}</strong>
-              <small>
-                {achieved?.score != null ? (
-                  <BilingualText vi={`Đạt ${achieved.score}%`} en={`Passed ${achieved.score}%`} />
-                ) : isCurrent ? (
-                  state === 'READY_TO_ADVANCE' || state === 'MAX_LEVEL_COMPLETED' || state === 'NEXT_LEVEL_UNAVAILABLE'
-                    ? <BilingualText vi="Hoàn thành" en="Completed" />
-                    : <BilingualText vi="Hiện tại" en="Current" />
-                ) : isNext ? (
-                  canAdvance
-                    ? <BilingualText vi="Đã mở khóa" en="Unlocked" />
-                    : <BilingualText vi="Tiếp theo" en="Next up" />
-                ) : isPast ? (
-                  <BilingualText vi="Đã qua" en="Passed" />
-                ) : (
-                  <BilingualText vi="Sắp tới" en="Upcoming" />
-                )}
-              </small>
-            </li>
-          );
-        })}
-      </ol>
-
+    <section
+      className={`learning-path-progression ${section === 'checklist' ? 'learning-path-progression--checklist' : ''} ${section === 'next-level' ? 'learning-path-progression--next-level' : ''}`}
+      aria-labelledby={showChecklist ? 'learning-path-active-checklist-heading' : undefined}
+    >
       {/* Active Path Course & Quiz Checklist */}
-      {orderedActivePath.length > 0 && (
+      {showChecklist && (
         <div className="learning-path-active-checklist" id="learning-path-active-checklist">
           <div className="learning-path-subhead">
-            <h3>
+            <h3 id="learning-path-active-checklist-heading">
               <BookOpen size={15} />
               <BilingualText
                 vi={`Tiến độ các khóa học trong lộ trình ${currentLevel} (${orderedActivePath.filter(c => c.courseCompleted).length}/${orderedActivePath.length} khóa)`}
@@ -218,6 +139,7 @@ export function NextLevelProgressionCard({
               const hasQuiz = course.finalQuizId != null;
               const quizPassed = Boolean(course.finalQuizPassed);
               const lessonsDone = Boolean(course.allLessonsCompleted);
+              const progressPct = Math.min(100, Math.max(0, Math.round(Number(course.progressPercentage) || 0)));
               const unlockTitle = language === 'vi'
                 ? (course.unlockAfterTitleVi || course.unlockAfterTitle)
                 : (course.unlockAfterTitle || course.unlockAfterTitleVi);
@@ -227,10 +149,11 @@ export function NextLevelProgressionCard({
                   key={course.id}
                   className={`learning-path-active-course-item ${completed ? 'is-completed' : ''} ${locked ? 'is-locked' : ''} ${isSelectedForRoadmap ? 'is-focused' : ''}`}
                 >
-                  <div className="active-course-top">
-                    <span className="active-course-order">
-                      {completed ? <Check size={14} /> : locked ? <Lock size={13} /> : index + 1}
-                    </span>
+                  <span className="active-course-order" aria-hidden="true">
+                    {completed ? <Check size={15} /> : locked ? <Lock size={14} /> : index + 1}
+                  </span>
+
+                  <div className="active-course-main">
                     <div className="active-course-title-wrap">
                       <div className="active-course-badges">
                         <span className="active-course-level">{levelBadgeOf(course)}</span>
@@ -246,53 +169,59 @@ export function NextLevelProgressionCard({
                           </span>
                         ) : (
                           <span className="active-course-pill is-progress">
-                            {course.progressPercentage || 0}%
+                            <BilingualText vi="Đang học" en="In progress" />
                           </span>
                         )}
                       </div>
                       <strong>{titleOf(course, language)}</strong>
                     </div>
-                  </div>
 
-                  <div className="learning-path-progress active-course-bar">
-                    <span style={{ width: `${course.progressPercentage || 0}%` }} />
-                  </div>
+                    <div className="active-course-progress-row">
+                      <div className="learning-path-progress active-course-bar">
+                        <span style={{ width: `${progressPct}%` }} />
+                      </div>
+                      <span className={`active-course-pct ${completed ? 'is-done' : locked ? 'is-locked' : 'is-progress'}`}>
+                        {progressPct}%
+                      </span>
+                    </div>
 
-                  <div className="active-course-requirements">
-                    <span className={lessonsDone ? 'req-done' : 'req-pending'}>
-                      {lessonsDone ? <Check size={12} /> : <BookOpen size={12} />}
-                      <BilingualText
-                        vi={`Bài học: ${course.completedLessons || 0}/${course.totalLessons || 0}`}
-                        en={`Lessons: ${course.completedLessons || 0}/${course.totalLessons || 0}`}
-                      />
-                    </span>
-                    {hasQuiz && (
-                      <span className={quizPassed ? 'req-done' : 'req-pending'}>
-                        {quizPassed ? <Check size={12} /> : <FileCheck2 size={12} />}
+                    <div className="active-course-requirements">
+                      <span className={lessonsDone ? 'req-done' : 'req-pending'}>
+                        {lessonsDone ? <Check size={12} /> : <BookOpen size={12} />}
                         <BilingualText
-                          vi={quizPassed ? 'Quiz cuối khóa: Đạt' : 'Quiz cuối khóa: Chưa đạt'}
-                          en={quizPassed ? 'Course quiz: Passed' : 'Course quiz: Pending'}
+                          vi={`Bài học: ${course.completedLessons || 0}/${course.totalLessons || 0}`}
+                          en={`Lessons: ${course.completedLessons || 0}/${course.totalLessons || 0}`}
                         />
                       </span>
+                      {hasQuiz && (
+                        <span className={quizPassed ? 'req-done' : 'req-pending'}>
+                          {quizPassed ? <Check size={12} /> : <FileCheck2 size={12} />}
+                          <BilingualText
+                            vi={quizPassed ? 'Quiz cuối khóa: Đạt' : 'Quiz cuối khóa: Chưa đạt'}
+                            en={quizPassed ? 'Course quiz: Passed' : 'Course quiz: Pending'}
+                          />
+                        </span>
+                      )}
+                    </div>
+
+                    {locked && (
+                      <p className="active-course-unlock-hint">
+                        <Lock size={12} />
+                        <BilingualText
+                          vi={`Mở khi hoàn thành “${unlockTitle || 'khóa học trước'}”`}
+                          en={`Opens after completing “${unlockTitle || 'the previous course'}”`}
+                        />
+                      </p>
                     )}
                   </div>
-
-                  {locked && (
-                    <p className="active-course-unlock-hint">
-                      <Lock size={12} />
-                      <BilingualText
-                        vi={`Mở khi hoàn thành “${unlockTitle || 'khóa học trước'}”`}
-                        en={`Opens after completing “${unlockTitle || 'the previous course'}”`}
-                      />
-                    </p>
-                  )}
 
                   <div className="active-course-actions">
                     {onSelectCourse && orderedActivePath.length > 1 && (
                       <button
                         type="button"
-                        className={`active-course-focus-btn secondary ${isSelectedForRoadmap ? 'is-active' : ''}`}
+                        className={`active-course-focus-btn secondary ${isSelectedForRoadmap ? 'is-active' : ''} ${locked ? 'is-locked' : ''}`}
                         disabled={saving || isSelectedForRoadmap}
+                        aria-pressed={isSelectedForRoadmap}
                         onClick={() => onSelectCourse(course.id)}
                       >
                         <BilingualText
@@ -333,7 +262,7 @@ export function NextLevelProgressionCard({
       )}
 
       {/* Next-Level Recommendation Block */}
-      {state === 'READY_TO_ADVANCE' && nextLevel && (
+      {showNextLevel && state === 'READY_TO_ADVANCE' && nextLevel && (
         <div id="learning-path-next-path" className="learning-path-next-panel is-ready" role="status" tabIndex={-1}>
           <div className="learning-path-next-banner">
             <div className="learning-path-next-banner-copy">
@@ -428,7 +357,7 @@ export function NextLevelProgressionCard({
         </div>
       )}
 
-      {state === 'READY_FOR_ASSESSMENT' && nextLevel && (
+      {showNextLevel && state === 'READY_FOR_ASSESSMENT' && nextLevel && (
         <div className="learning-path-next-panel is-assessment-ready" role="status">
           <div className="learning-path-next-banner">
             <div className="learning-path-next-banner-copy">
@@ -445,11 +374,11 @@ export function NextLevelProgressionCard({
               <p>
                 <BilingualText
                   vi={nextCourses.length > 0
-                    ? `Vượt qua bài kiểm tra tổng kết bên dưới để nhận ngay lộ trình đề xuất ${nextLevel} gồm ${nextCourses.length} khóa học.`
-                    : `Vượt qua bài kiểm tra tổng kết bên dưới để xác nhận hoàn thành trình độ ${currentLevel}.`}
+                    ? `Vượt qua bài kiểm tra tổng kết lộ trình để nhận ngay lộ trình đề xuất ${nextLevel} gồm ${nextCourses.length} khóa học.`
+                    : `Vượt qua bài kiểm tra tổng kết lộ trình để xác nhận hoàn thành trình độ ${currentLevel}.`}
                   en={nextCourses.length > 0
-                    ? `Pass the final assessment below to immediately unlock your recommended ${nextLevel} path (${nextCourses.length} courses).`
-                    : `Pass the final assessment below to confirm completion of ${currentLevel}.`}
+                    ? `Pass the path final assessment to immediately unlock your recommended ${nextLevel} path (${nextCourses.length} courses).`
+                    : `Pass the path final assessment to confirm completion of ${currentLevel}.`}
                 />
               </p>
             </div>
@@ -480,7 +409,7 @@ export function NextLevelProgressionCard({
         </div>
       )}
 
-      {state === 'IN_PROGRESS' && nextLevel && (
+      {showNextLevel && state === 'IN_PROGRESS' && nextLevel && (
         <div className="learning-path-next-panel is-preview">
           <div className="learning-path-preview-head">
             <div>
@@ -529,7 +458,7 @@ export function NextLevelProgressionCard({
         </div>
       )}
 
-      {state === 'NEXT_LEVEL_UNAVAILABLE' && nextLevel && (
+      {showNextLevel && state === 'NEXT_LEVEL_UNAVAILABLE' && nextLevel && (
         <div className="learning-path-next-panel is-ready" role="status">
           <div className="learning-path-next-banner">
             <div className="learning-path-next-banner-copy">
@@ -575,7 +504,7 @@ export function NextLevelProgressionCard({
         </div>
       )}
 
-      {state === 'MAX_LEVEL_COMPLETED' && (
+      {showNextLevel && state === 'MAX_LEVEL_COMPLETED' && (
         <div className="learning-path-next-panel is-ready" role="status">
           <div className="learning-path-next-banner">
             <div className="learning-path-next-banner-copy">

@@ -44,6 +44,14 @@ const continueLearnerFlow = (navigate, user, from) => {
     return;
   }
   if (user?.onboardingCompleted !== true) {
+    try {
+      const guest = JSON.parse(localStorage.getItem('hola:onboarding:guest') || 'null');
+      if (guest?.placementTestCompleted && guest?.placementResult
+          && guest.updatedAt === sessionStorage.getItem('hola:onboarding:guest-session')) {
+        navigate('/onboarding/completed', { replace: true, state: { mode: 'placement' } });
+        return;
+      }
+    } catch { /* A malformed guest draft cannot change login routing. */ }
     navigate('/onboarding/reason', {
       replace: true,
       state: requestedPath ? { from: requestedPath, onboardingGate: true } : undefined,

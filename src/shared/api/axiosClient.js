@@ -3,6 +3,7 @@
  * chuẩn hóa thông báo lỗi và xử lý chế độ bảo trì.
  */
 import axios from 'axios';
+import { isLearningAccessError } from '@/features/learning/shared/utils/learningAccessErrors';
 
 const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) || 'http://localhost:8080';
 
@@ -127,7 +128,8 @@ axiosClient.interceptors.response.use(
         const returnTo = `${path}${window.location.search}`;
         window.location.assign(`/login?from=${encodeURIComponent(returnTo)}`);
       }
-    } else if (status === 403 && !isPublicApiRequest(error.config?.url) && window.location.pathname !== '/forbidden') {
+    } else if (status === 403 && !isLearningAccessError({ status, code: responseBody?.code })
+        && !isPublicApiRequest(error.config?.url) && window.location.pathname !== '/forbidden') {
       window.location.assign('/forbidden');
     }
 

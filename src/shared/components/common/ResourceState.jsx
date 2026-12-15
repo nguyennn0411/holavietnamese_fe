@@ -5,10 +5,32 @@
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Link, useLocation } from 'react-router-dom';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { isLearningAccessError, learningAccessMessage } from '@/features/learning/shared/utils/learningAccessErrors';
 
-export function ResourceState({ resource, children, skeletonRows = 3 }) {
+export function ResourceState({ resource, children, skeletonRows = 3, accessCourseId }) {
   useTextLanguage();
   const location = useLocation();
+
+  // A lesson start can fail after its course metadata loaded. Never show that
+  // stale content when enrollment or a prerequisite has since changed.
+  if (isLearningAccessError(resource.error)) {
+    return (
+      <div className="state resource-error" role="alert">
+        <span className="state-symbol" aria-hidden="true"><AlertCircle size={28} /></span>
+        <h2><BilingualText vi="Nội dung chưa mở" en="Content is not available yet" /></h2>
+        <p>{learningAccessMessage(resource.error.code)}</p>
+        {accessCourseId && <Link className="button" to={`/courses/${accessCourseId}`}>
+          <BilingualText vi="Xem khóa học" en="View course" />
+        </Link>}
+        <Link className="button" to="/learning-path">
+          <BilingualText vi="Về lộ trình học" en="Back to learning path" />
+        </Link>
+        {resource.reload && <button onClick={resource.reload}>
+          <RefreshCw size={16} /><BilingualText vi="Thử lại" en="Try again" />
+        </button>}
+      </div>
+    );
+  }
 
   if (resource.loading && !resource.data) {
     return (
@@ -31,7 +53,9 @@ export function ResourceState({ resource, children, skeletonRows = 3 }) {
           <BilingualText>{"Không thể tải nội dung"}</BilingualText>
         </h2>
         <p>
-          <BilingualText>{resource.error.message}</BilingualText>
+          {!resource.error.status || resource.error.status >= 500
+            ? <BilingualText vi="Không thể tải nội dung lúc này. Vui lòng thử lại." en="Content could not be loaded. Please try again." />
+            : <BilingualText>{resource.error.message}</BilingualText>}
         </p>
         {resource.error.status === 401 ? (
           <Link
@@ -49,6 +73,12 @@ export function ResourceState({ resource, children, skeletonRows = 3 }) {
             </button>
           )
         )}
+        {accessCourseId && <Link className="button" to={`/courses/${accessCourseId}`}>
+          <BilingualText vi="Xem khóa học" en="View course" />
+        </Link>}
+        {accessCourseId && <Link className="button" to="/learning-path">
+          <BilingualText vi="Về lộ trình học" en="Back to learning path" />
+        </Link>}
       </div>
     );
   }

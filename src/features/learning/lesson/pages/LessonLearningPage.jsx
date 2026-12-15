@@ -223,7 +223,7 @@ function LessonScreen({ courseId, lessonId }) {
   }, [courseId, resource]);
 
   return (
-    <ResourceState resource={resource}>
+    <ResourceState resource={resource} accessCourseId={courseId}>
       {({ course, lesson, lessons, progress, locked, requiredLesson }) => {
         if (locked) {
           const requiredLessonUrl = requiredLesson
