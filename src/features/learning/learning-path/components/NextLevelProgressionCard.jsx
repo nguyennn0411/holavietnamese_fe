@@ -219,8 +219,9 @@ export function NextLevelProgressionCard({
                     {onSelectCourse && orderedActivePath.length > 1 && (
                       <button
                         type="button"
-                        className={`active-course-focus-btn secondary ${isSelectedForRoadmap ? 'is-active' : ''}`}
+                        className={`active-course-focus-btn secondary ${isSelectedForRoadmap ? 'is-active' : ''} ${locked ? 'is-locked' : ''}`}
                         disabled={saving || isSelectedForRoadmap}
+                        aria-pressed={isSelectedForRoadmap}
                         onClick={() => onSelectCourse(course.id)}
                       >
                         <BilingualText

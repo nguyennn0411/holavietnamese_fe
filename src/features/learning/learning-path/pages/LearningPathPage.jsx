@@ -38,7 +38,14 @@ import { clearActiveTest, readActiveTest } from '@/features/learning/shared/util
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import { ApplyPathDialog } from '../components/ApplyPathDialog';
+import {
+  LearningPathHistoryView,
+  normalizeCourseLevel,
+  selectLatestCompletedAssessment,
+} from '../components/LearningPathHistoryView';
 import { CourseCard } from '@/features/learning/course/components/CourseCard';
+import { courseService } from '@/features/learning/course/api/courseService';
+import { learnerService } from '@/features/learning/api/learnerService';
 import { courseIdOf, inCourseOrder, lockRoadmapStages, withSequentialPathLocks } from '../utils/courseOrder';
 import { needsLearningPathOnboarding } from '../utils/onboardingGate';
 import { onboardingService } from '@/features/onboarding/services/onboardingService';
@@ -478,6 +485,13 @@ export function LearningPathPage() {
     return path.selectCourse(courseId);
   };
 
+  const roadmapSectionRef = useRef(null);
+  const pendingRoadmapScrollCourseIdRef = useRef(null);
+  const selectRoadmapCourseAndScroll = (courseId) => {
+    pendingRoadmapScrollCourseIdRef.current = courseId;
+    return selectRoadmapCourse(courseId);
+  };
+
   const explainRoadmapLock = (reason) => {
     if (reason === 'ENROLLMENT_REQUIRED' || !roadmapCourse?.isEnrolled) {
       toast.info(bilingualLabel(
@@ -557,6 +571,189 @@ export function LearningPathPage() {
     if (firstGoal) query.set('goal', firstGoal);
     return `/courses?${query}`;
   }, [preferences]);
+
+  const currentLevel = preferences.level || progression?.currentLevel || '';
+  const [viewLevel, setViewLevel] = useState(null);
+  const [historyState, setHistoryState] = useState({
+    userId: null,
+    loaded: false,
+    loading: false,
+    error: '',
+    courses: [],
+  });
+  const historyRequestIdRef = useRef(0);
+  const prevUserIdRef = useRef(user?.id ?? null);
+  const prevCurrentLevelRef = useRef(currentLevel);
+
+  useEffect(() => {
+    const activeUserId = user?.id ?? null;
+    if (prevUserIdRef.current !== activeUserId) {
+      prevUserIdRef.current = activeUserId;
+      historyRequestIdRef.current += 1;
+      setViewLevel(null);
+      setHistoryState({
+        userId: activeUserId,
+        loaded: false,
+        loading: false,
+        error: '',
+        courses: [],
+      });
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (currentLevel && prevCurrentLevelRef.current !== currentLevel) {
+      prevCurrentLevelRef.current = currentLevel;
+      setViewLevel(currentLevel);
+    }
+  }, [currentLevel]);
+
+  const activeViewLevel = viewLevel || currentLevel;
+  const isHistoricalView = Boolean(
+    !assessmentOpen
+    && activeViewLevel
+    && currentLevel
+    && activeViewLevel !== currentLevel
+    && verifiedCompletedLevels.has(activeViewLevel)
+  );
+
+  const fetchHistoricalCourses = useCallback(async () => {
+    const activeUserId = user?.id ?? null;
+    const reqId = historyRequestIdRef.current + 1;
+    historyRequestIdRef.current = reqId;
+    setHistoryState(prev => ({
+      ...prev,
+      userId: activeUserId,
+      loading: true,
+      error: '',
+    }));
+
+    const [overviewRes, myCoursesRes, catalogRes] = await Promise.allSettled([
+      learnerService.getMyLearningOverview(),
+      courseService.myCourses(),
+      courseService.list(),
+    ]);
+
+    if (historyRequestIdRef.current !== reqId || (user?.id ?? null) !== activeUserId) {
+      return;
+    }
+
+    const overviewOk = overviewRes.status === 'fulfilled';
+    const myCoursesOk = myCoursesRes.status === 'fulfilled';
+    if (!overviewOk && !myCoursesOk) {
+      setHistoryState({
+        userId: activeUserId,
+        loaded: false,
+        loading: false,
+        error: bilingualLabel(
+          'Không thể tải dữ liệu khóa học đã học. Vui lòng thử lại.',
+          'Could not load enrolled course history. Please try again.'
+        ),
+        courses: [],
+      });
+      return;
+    }
+
+    const overview = overviewOk ? overviewRes.value : {};
+    const myCoursesRaw = myCoursesOk ? myCoursesRes.value : [];
+    const catalogRaw = catalogRes.status === 'fulfilled' ? catalogRes.value : [];
+    const myCoursesList = Array.isArray(myCoursesRaw) ? myCoursesRaw : (myCoursesRaw?.content || []);
+    const overviewCourses = Array.isArray(overview?.enrolledCourses) ? overview.enrolledCourses : [];
+    const catalogList = Array.isArray(catalogRaw) ? catalogRaw : (catalogRaw?.content || []);
+
+    const catalogMap = new Map();
+    catalogList.forEach((c) => {
+      if (c?.id) catalogMap.set(String(c.id), c);
+    });
+
+    const courseMap = new Map();
+    myCoursesList.forEach((c) => {
+      const id = c.courseId || c.id;
+      if (!id) return;
+      const key = String(id);
+      const cat = catalogMap.get(key);
+      const progressPercentage = Number(c.progressPercentage) || 0;
+      const completedLessons = Number(c.completedLessons) || 0;
+      const totalLessons = Number(c.totalLessons || cat?.lessonCount || cat?.lesson_count || 0);
+      const isCompleted = c.status === 'COMPLETED';
+      const verifiedLevel = normalizeCourseLevel(cat) || normalizeCourseLevel(c);
+      courseMap.set(key, {
+        id,
+        title: cat?.title || c.title,
+        titleVi: cat?.titleVi || cat?.title_vi || c.titleVi || c.title,
+        titleEn: cat?.titleEn || cat?.title_en || c.titleEn || c.title,
+        level: verifiedLevel,
+        totalLessons,
+        completedLessons,
+        progressPercentage,
+        status: isCompleted ? 'COMPLETED' : (progressPercentage > 0 || c.lastAccessedLessonId ? 'IN_PROGRESS' : 'NOT_STARTED'),
+        finalQuizPassed: c.finalQuizPassed ?? null,
+      });
+    });
+
+    overviewCourses.forEach((c) => {
+      const id = c.id || c.courseId;
+      if (!id) return;
+      const key = String(id);
+      const cat = catalogMap.get(key);
+      const progressPercentage = Number(c.progress || c.progressPercentage) || 0;
+      const isCompleted = c.status === 'COMPLETED';
+      const verifiedLevel = normalizeCourseLevel(cat) || normalizeCourseLevel(c);
+      if (!courseMap.has(key)) {
+        courseMap.set(key, {
+          id,
+          title: cat?.title || c.title,
+          titleVi: cat?.titleVi || cat?.title_vi || c.titleVi || c.title,
+          titleEn: cat?.titleEn || cat?.title_en || c.titleEn || c.title,
+          level: verifiedLevel,
+          totalLessons: Number(c.totalLessons || cat?.lessonCount || 0),
+          completedLessons: Number(c.completedLessons) || 0,
+          progressPercentage,
+          status: isCompleted ? 'COMPLETED' : (progressPercentage > 0 || c.lastAccessedLessonId ? 'IN_PROGRESS' : 'NOT_STARTED'),
+          finalQuizPassed: c.finalQuizPassed ?? null,
+        });
+      }
+    });
+
+    setHistoryState({
+      userId: activeUserId,
+      loaded: true,
+      loading: false,
+      error: '',
+      courses: Array.from(courseMap.values()),
+    });
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!isHistoricalView) return;
+    if (historyState.loaded || historyState.loading || historyState.error) return;
+    fetchHistoricalCourses();
+  }, [isHistoricalView, historyState.loaded, historyState.loading, historyState.error, fetchHistoricalCourses]);
+
+  const historicalAssessment = useMemo(
+    () => (isHistoricalView ? selectLatestCompletedAssessment(progression?.completedAssessments, activeViewLevel) : null),
+    [isHistoricalView, progression?.completedAssessments, activeViewLevel]
+  );
+
+  const historicalCourses = useMemo(
+    () => (isHistoricalView ? historyState.courses.filter(c => c.level === activeViewLevel) : []),
+    [isHistoricalView, historyState.courses, activeViewLevel]
+  );
+
+  useEffect(() => {
+    const targetCourseId = pendingRoadmapScrollCourseIdRef.current;
+    if (!targetCourseId || assessmentOpen || isHistoricalView) return;
+    if (!roadmapCourse || courseIdOf(roadmapCourse) !== targetCourseId) return;
+    pendingRoadmapScrollCourseIdRef.current = null;
+    const prefersReducedMotion = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.requestAnimationFrame(() => {
+      roadmapSectionRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+  }, [roadmapCourse, assessmentOpen, isHistoricalView]);
 
   if (path.error && !path.data) {
     return (
@@ -781,7 +978,6 @@ export function LearningPathPage() {
   };
 
   const isVi = language === 'vi';
-  const currentLevel = preferences.level || progression?.currentLevel || '';
   const heroLevels = progression?.levels?.length ? progression.levels : LEVELS;
   const canTakeAssessment = Boolean(
     assessment
@@ -877,21 +1073,45 @@ export function LearningPathPage() {
                 {heroLevels.map((lvl, idx) => {
                   const isCurrent = lvl === currentLevel;
                   const isCompleted = verifiedCompletedLevels.has(lvl);
+                  const isSelected = lvl === activeViewLevel;
+                  const canSelect = isCurrent || isCompleted;
                   const stateCls = isCurrent
                     ? (isCompleted ? 'is-current is-completed' : 'is-current')
                     : isCompleted
                       ? 'is-completed'
                       : 'is-future';
+                  const dot = isCompleted
+                    ? <Check size={12} />
+                    : isCurrent
+                      ? <Circle size={8} fill="currentColor" />
+                      : idx + 1;
+
                   return (
-                    <li key={lvl} className={`learning-path-hero-level ${stateCls}`}>
-                      <span className="learning-path-hero-level__dot" aria-hidden="true">
-                        {isCompleted
-                          ? <Check size={12} />
-                          : isCurrent
-                            ? <Circle size={8} fill="currentColor" />
-                            : idx + 1}
-                      </span>
-                      <strong>{lvl}</strong>
+                    <li
+                      key={lvl}
+                      className={`learning-path-hero-level ${stateCls} ${isSelected ? 'is-selected' : ''} ${canSelect ? 'is-clickable' : ''}`}
+                    >
+                      {canSelect ? (
+                        <button
+                          type="button"
+                          className="learning-path-hero-level__btn"
+                          aria-pressed={isSelected}
+                          onClick={() => setViewLevel(lvl)}
+                          title={
+                            isCurrent
+                              ? bilingualLabel(`Xem lộ trình hiện tại (${lvl})`, `View current path (${lvl})`)
+                              : bilingualLabel(`Xem lại trình độ đã hoàn thành (${lvl})`, `Review completed level (${lvl})`)
+                          }
+                        >
+                          <span className="learning-path-hero-level__dot" aria-hidden="true">{dot}</span>
+                          <strong>{lvl}</strong>
+                        </button>
+                      ) : (
+                        <>
+                          <span className="learning-path-hero-level__dot" aria-hidden="true">{dot}</span>
+                          <strong>{lvl}</strong>
+                        </>
+                      )}
                     </li>
                   );
                 })}
@@ -899,8 +1119,23 @@ export function LearningPathPage() {
             </section>
           )}
 
+          {/* Read-only Historical Level Review */}
+          {!assessmentOpen && isHistoricalView && (
+            <LearningPathHistoryView
+              viewLevel={activeViewLevel}
+              currentLevel={currentLevel}
+              completedAssessment={historicalAssessment}
+              courses={historicalCourses}
+              loading={historyState.loading}
+              error={historyState.error}
+              onRetryFetch={fetchHistoricalCourses}
+              onReturnToCurrent={() => setViewLevel(currentLevel)}
+              language={language}
+            />
+          )}
+
           {/* 3. Three Equal-Width Progress Statistic Cards */}
-          {!assessmentOpen && (
+          {!assessmentOpen && !isHistoricalView && (
             <section className="learning-path-kpi-grid" aria-label={bilingualLabel('Thống kê tiến độ lộ trình', 'Learning path progress statistics')}>
               <article className="learning-path-kpi-card">
                 <div className="learning-path-kpi-card__head">
@@ -968,7 +1203,7 @@ export function LearningPathPage() {
           )}
 
           {/* 4. Contextual Next-Action Card */}
-          {!assessmentOpen && (
+          {!assessmentOpen && !isHistoricalView && (
             <section className="learning-path-action-card" aria-label={bilingualLabel('Bước tiếp theo', 'Next action')}>
               {activePath.length === 0 ? (
                 <div className="learning-path-action-card__inner">
@@ -1199,10 +1434,11 @@ export function LearningPathPage() {
           )}
 
           {/* 5. Unified Progress, Assessment & Next-Level Container */}
-          <section
-            className={`learning-path-unified-card ${assessmentOpen ? 'is-assessment-open' : ''}`}
-            aria-labelledby={!assessmentOpen ? 'learning-path-unified-heading' : undefined}
-          >
+          {!isHistoricalView && (
+            <section
+              className={`learning-path-unified-card ${assessmentOpen ? 'is-assessment-open' : ''}`}
+              aria-labelledby={!assessmentOpen ? 'learning-path-unified-heading' : undefined}
+            >
             {!assessmentOpen && (
               <header className="learning-path-unified-card__header">
                 <h2 id="learning-path-unified-heading">
@@ -1225,7 +1461,7 @@ export function LearningPathPage() {
                   saving={path.saving}
                   section="checklist"
                   catalogPath={catalogPath}
-                  onSelectCourse={selectRoadmapCourse}
+                  onSelectCourse={selectRoadmapCourseAndScroll}
                 />
               ) : recommendedPath.length > 0 ? (
                 <section className="learning-path-course-path" aria-labelledby="recommended-sequence-heading">
@@ -1351,13 +1587,14 @@ export function LearningPathPage() {
                 />
               </>
             )}
-          </section>
+            </section>
+          )}
 
           {/* 6. Detailed Lesson Roadmap (full-width) */}
-          {!assessmentOpen && (
+          {!assessmentOpen && !isHistoricalView && (
             <div className="learning-path-detail-grid is-single-column">
               <div className="learning-path-main-column">
-                <section className="learning-path-roadmap" aria-labelledby="learning-path-roadmap-heading">
+                <section ref={roadmapSectionRef} className="learning-path-roadmap" aria-labelledby="learning-path-roadmap-heading">
                   <div className="learning-path-section-heading">
                     <div>
                       <h2 id="learning-path-roadmap-heading">
@@ -1463,7 +1700,7 @@ export function LearningPathPage() {
           )}
 
           {/* 7. Recommended Courses for Current Proficiency Level */}
-          {!assessmentOpen && exactCourses.length > 0 && (
+          {!assessmentOpen && !isHistoricalView && exactCourses.length > 0 && (
             <section className="learning-path-courses" aria-labelledby="learning-path-recommended-heading">
               <div className="learning-path-section-heading">
                 <div>
@@ -1522,7 +1759,7 @@ export function LearningPathPage() {
           )}
 
           {/* 8. Additional Recommended Courses (when no exact path or nearest alternatives exist) */}
-          {!assessmentOpen && exactCourses.length === 0 && nearestCourses.length > 0 && (
+          {!assessmentOpen && !isHistoricalView && exactCourses.length === 0 && nearestCourses.length > 0 && (
             <section className="learning-path-courses">
               <div className="learning-path-section-heading">
                 <div>

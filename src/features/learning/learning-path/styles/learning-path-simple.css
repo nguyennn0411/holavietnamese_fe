@@ -1960,20 +1960,45 @@ button.learning-path-customize-btn.secondary:hover:not(:disabled) {
 }
 
 .active-course-focus-btn {
-  min-height: 32px !important;
-  padding: 4px 10px !important;
-  border-radius: 8px !important;
-  border: 1px solid #E8E5DF !important;
+  min-height: 34px !important;
+  padding: 5px 12px !important;
+  border-radius: 9px !important;
+  border: 1px solid #FDBA74 !important;
   background: #FFFFFF !important;
-  color: #475569 !important;
-  font-size: 11px !important;
+  color: #EA580C !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
 }
 
-.active-course-focus-btn.is-active {
-  border-color: #FED7AA !important;
+.active-course-focus-btn:hover:not(:disabled) {
   background: #FFF7ED !important;
-  color: #C2410C !important;
+  border-color: #FB923C !important;
+}
+
+.active-course-focus-btn.is-locked:not(.is-active) {
+  border-color: #CBD5E1 !important;
+  background: #F8FAFC !important;
+  color: #475569 !important;
+}
+
+.active-course-focus-btn.is-locked:not(.is-active):hover:not(:disabled) {
+  background: #F1F5F9 !important;
+  border-color: #94A3B8 !important;
+}
+
+.active-course-focus-btn.is-active,
+.active-course-focus-btn.is-active:disabled {
+  border-color: #F97316 !important;
+  background: #F97316 !important;
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+  cursor: default !important;
+}
+
+.active-course-focus-btn:disabled:not(.is-active) {
+  opacity: 0.6 !important;
+  cursor: wait !important;
 }
 
 .active-course-go-link {
@@ -2342,10 +2367,12 @@ button.learning-path-customize-btn.secondary:hover:not(:disabled) {
   color: #FFFFFF;
 }
 
-.roadmap-course-tab.is-selected {
+.roadmap-course-tab.is-selected,
+.roadmap-course-tab.is-selected:disabled {
   border-color: #F97316 !important;
   background: #FFF7ED !important;
   color: #C2410C !important;
+  opacity: 1 !important;
 }
 
 /* ==========================================================================
@@ -2663,10 +2690,21 @@ button.learning-path-customize-btn.secondary:hover:not(:disabled) {
   color: #94A3B8;
 }
 
-.roadmap-course-tab.is-locked.is-selected {
-  border-color: #CBD5E1 !important;
-  background: #F8FAFC !important;
-  color: #64748B !important;
+.roadmap-course-tab.is-locked.is-selected,
+.roadmap-course-tab.is-locked.is-selected:disabled {
+  border-color: #F97316 !important;
+  background: #FFF7ED !important;
+  color: #C2410C !important;
+  opacity: 1 !important;
+}
+
+.roadmap-course-tab.is-locked.is-selected > span {
+  background: #FED7AA;
+  color: #C2410C;
+}
+
+.learning-path-roadmap {
+  scroll-margin-top: 88px;
 }
 
 .learning-path-locked-note {
