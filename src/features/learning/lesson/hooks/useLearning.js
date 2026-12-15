@@ -117,10 +117,7 @@ export function useLearning(courseId, lessonId) {
       },
       (error) => {
         if (cancelled || startSeqRef.current !== seq) return;
-        // Only surface fatal access/auth errors; preserve workspace for transient failures
-        if (error?.status === 401 || error?.status === 403) {
-          setLessonError(error);
-        }
+        setLessonError(error);
       }
     );
 
@@ -164,6 +161,7 @@ export function useLearning(courseId, lessonId) {
     }
 
     const started = startedLessonsById[String(lessonId)];
+    if (!started || lessonError) return null;
     const activeLesson = started
       ? { ...requestedLesson, ...started, isLocked: false }
       : { ...requestedLesson, isLocked: false };
@@ -191,6 +189,7 @@ export function useLearning(courseId, lessonId) {
     requestedLesson,
     sequencedLessons,
     startedLessonsById,
+    lessonError,
   ]);
 
   const notFoundError = useMemo(() => {
@@ -202,7 +201,7 @@ export function useLearning(courseId, lessonId) {
 
   return {
     data,
-    loading: courseState.loading && !data,
+    loading: !data && (courseState.loading || (Boolean(requestedLesson) && !isLocked && !lessonError)),
     error: courseState.error || lessonError || notFoundError,
     isValidating: courseState.loading,
     reload,

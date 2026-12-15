@@ -1017,6 +1017,29 @@
   text-decoration: none;
 }
 
+.learning-path-roadmap li button.learning-path-locked-action {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.learning-path-roadmap li button.learning-path-locked-action:hover,
+.learning-path-roadmap li button.learning-path-locked-action:active {
+  background: transparent !important;
+  transform: none !important;
+}
+
+.learning-path-roadmap li button.learning-path-locked-action:focus-visible {
+  outline: 2px solid #F97316;
+  outline-offset: 3px;
+}
+
 .learning-path-roadmap li a:hover .learning-path-lesson-box {
   background: #FFFDF9 !important;
   border-color: #FED7AA;
@@ -2549,4 +2572,22 @@ button.learning-path-customize-btn.secondary:hover:not(:disabled) {
   flex-shrink: 0;
   margin-top: 2px;
   color: #94A3B8;
+}
+
+.learning-path-locked-note button,
+.learning-path-locked-note a {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none !important;
+  color: #C2410C;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .learning-path-locked-note {
+    flex-wrap: wrap;
+  }
 }

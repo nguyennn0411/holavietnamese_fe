@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
+import '@/features/account/styles/account-redesign.css';
 
 // Danh sách loại email có thể bật/tắt.
 const EMAIL_PREFERENCE_ITEMS = [
@@ -94,40 +95,42 @@ export function EmailNotificationPreferencesCard({
   );
 
   return (
-    <div className="settings-card" style={{ gridColumn: '1 / -1' }}>
-      <div className="settings-card-header">
-        <div className="settings-card-info">
-          <b>
-            <Bell size={18} className="text-[#ea580c]" />
-            <BilingualText vi="Tùy chọn thông báo & Email" en="Notification & Email Preferences" />
-          </b>
-          <small>
-            <BilingualText
-              vi="Kiểm soát riêng thông báo trong ứng dụng và từng nhóm email bạn muốn nhận"
-              en="Independently control in-app notifications and the email categories you want to receive"
-            />
-          </small>
+    <section className="settings-section-card">
+      <header className="settings-section-head">
+        <div className="settings-section-head__title">
+          <span className="settings-section-icon">
+            <Bell size={18} />
+          </span>
+          <div>
+            <h2>
+              <BilingualText vi="Thông báo & Email" en="Notifications & Email" />
+            </h2>
+            <p>
+              <BilingualText
+                vi="Kiểm soát riêng thông báo trong ứng dụng và từng nhóm email bạn muốn nhận."
+                en="Independently control in-app notifications and the email categories you want to receive."
+              />
+            </p>
+          </div>
         </div>
 
-        <div className="settings-card-action flex items-center gap-2">
-          {pending && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#c2410c] bg-[#fff7ed] border border-[#fed7aa] px-2.5 py-1 rounded-full">
-              <Loader2 size={12} className="animate-spin" />
-              <BilingualText vi="Đang lưu…" en="Saving…" />
-            </span>
-          )}
-        </div>
-      </div>
+        {pending && (
+          <span className="settings-sync-pill">
+            <Loader2 size={12} className="animate-spin" />
+            <BilingualText vi="Đang lưu…" en="Saving…" />
+          </span>
+        )}
+      </header>
 
       {syncError && (
-        <div className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#991b1b]">
+        <div className="settings-sync-error" role="alert">
           <span>{syncError}</span>
           {onRetrySync && (
             <button
               type="button"
               onClick={onRetrySync}
               disabled={pending}
-              className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-semibold border border-[#fca5a5] text-[#991b1b] hover:bg-[#fee2e2] cursor-pointer"
+              className="settings-retry-btn"
             >
               <RotateCcw size={12} />
               <BilingualText vi="Thử lại" en="Retry" />
@@ -137,22 +140,22 @@ export function EmailNotificationPreferencesCard({
       )}
 
       {/* Essential security & verification notice (locked ON) */}
-      <div className="rounded-xl border border-[#e8e5df] bg-[#fffcf7] px-3.5 sm:px-4 py-3 flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-lg bg-[#fff7ed] border border-[#fed7aa] flex items-center justify-center shrink-0 mt-0.5">
-            <ShieldCheck size={16} className="text-[#ea580c]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="text-sm font-bold text-[#1e293b]">
+      <div className="settings-security-row">
+        <div className="settings-row__meta">
+          <span className="settings-row__icon">
+            <ShieldCheck size={16} />
+          </span>
+          <div className="settings-row__copy">
+            <div className="settings-row__title-wrap">
+              <strong className="settings-row__title">
                 <BilingualText vi="Email xác thực & bảo mật tài khoản" en="Account Verification & Security Emails" />
-              </span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0]">
+              </strong>
+              <span className="settings-essential-pill">
                 <Lock size={10} className="shrink-0" />
                 <BilingualText vi="Thiết yếu · Luôn bật" en="Essential · Always On" />
               </span>
             </div>
-            <p className="text-xs text-[#64748b] m-0 mt-1 leading-relaxed">
+            <p className="settings-row__desc">
               <BilingualText
                 vi="Mã OTP xác minh, đặt lại mật khẩu và cảnh báo thay đổi bảo mật luôn được gửi để bảo vệ tài khoản của bạn."
                 en="Verification OTPs, password resets, and critical security alerts are always sent to protect your account."
@@ -160,7 +163,7 @@ export function EmailNotificationPreferencesCard({
             </p>
           </div>
         </div>
-        <div className="shrink-0 flex items-center pt-0.5 sm:pt-0">
+        <div className="settings-row__control">
           <label
             className="hola-switch opacity-65 cursor-not-allowed"
             aria-label={bilingualLabel('Email bảo mật luôn bật', 'Security emails are always enabled')}
@@ -174,37 +177,41 @@ export function EmailNotificationPreferencesCard({
       </div>
 
       {/* Granular toggles: In-App + Email categories */}
-      <div className="divide-y divide-[#f1f5f9] border border-[#e8e5df] rounded-xl bg-white px-3.5 sm:px-4">
-        <div className="py-3.5 flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-          <div className="flex items-start gap-3 min-w-0 flex-1">
-            <Bell size={16} className="text-[#ea580c] shrink-0 mt-1" />
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-bold text-[#1e293b]">
-                <BilingualText vi="Thông báo trong ứng dụng" en="In-App Notifications" />
-              </div>
-              <div className="text-xs text-[#64748b] mt-0.5 leading-relaxed">
-                <BilingualText
-                  vi="Hiển thị thông báo chuông realtime cho bài học, thành tích, nhắc học và tin nhắn hệ thống."
-                  en="Receive realtime bell notifications inside HolaVietnamese for lessons, badges, reminders, and announcements."
-                />
+      <div className="settings-rows">
+        <div className="settings-row-block">
+          <div className="settings-row">
+            <div className="settings-row__meta">
+              <span className="settings-row__icon">
+                <Bell size={16} />
+              </span>
+              <div className="settings-row__copy">
+                <strong className="settings-row__title">
+                  <BilingualText vi="Thông báo trong ứng dụng" en="In-App Notifications" />
+                </strong>
+                <p className="settings-row__desc">
+                  <BilingualText
+                    vi="Hiển thị thông báo chuông realtime cho bài học, thành tích, nhắc học và tin nhắn hệ thống."
+                    en="Receive realtime bell notifications inside HolaVietnamese for lessons, badges, reminders, and announcements."
+                  />
+                </p>
               </div>
             </div>
-          </div>
-          <div className="shrink-0 flex items-center pt-0.5 sm:pt-0">
-            <label
-              className={`hola-switch ${pending ? 'opacity-60 pointer-events-none' : ''}`}
-              aria-label={bilingualLabel('Bật thông báo trong ứng dụng', 'Toggle in-app notifications')}
-            >
-              <input
-                type="checkbox"
-                checked={!!form.notificationsEnabled}
-                disabled={pending}
-                onChange={() => onToggle('notificationsEnabled')}
-              />
-              <span className="hola-switch-track">
-                <span className="hola-switch-thumb" />
-              </span>
-            </label>
+            <div className="settings-row__control">
+              <label
+                className={`hola-switch ${pending ? 'opacity-60 pointer-events-none' : ''}`}
+                aria-label={bilingualLabel('Bật thông báo trong ứng dụng', 'Toggle in-app notifications')}
+              >
+                <input
+                  type="checkbox"
+                  checked={!!form.notificationsEnabled}
+                  disabled={pending}
+                  onChange={() => onToggle('notificationsEnabled')}
+                />
+                <span className="hola-switch-track">
+                  <span className="hola-switch-thumb" />
+                </span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -212,41 +219,45 @@ export function EmailNotificationPreferencesCard({
           const IconComponent = item.icon;
           const label = bilingualLabel(item.titleVi, item.titleEn);
           return (
-            <div key={item.key} className="py-3.5 flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-              <div className="flex items-start gap-3 min-w-0 flex-1">
-                <IconComponent size={16} className="text-[#ea580c] shrink-0 mt-1" />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold text-[#1e293b]">
-                    <BilingualText vi={item.titleVi} en={item.titleEn} />
-                  </div>
-                  <div className="text-xs text-[#64748b] mt-0.5 leading-relaxed">
-                    <BilingualText vi={item.descVi} en={item.descEn} />
+            <div key={item.key} className="settings-row-block">
+              <div className="settings-row">
+                <div className="settings-row__meta">
+                  <span className="settings-row__icon">
+                    <IconComponent size={16} />
+                  </span>
+                  <div className="settings-row__copy">
+                    <strong className="settings-row__title">
+                      <BilingualText vi={item.titleVi} en={item.titleEn} />
+                    </strong>
+                    <p className="settings-row__desc">
+                      <BilingualText vi={item.descVi} en={item.descEn} />
+                    </p>
                   </div>
                 </div>
-              </div>
-              <div className="shrink-0 flex items-center pt-0.5 sm:pt-0">
-                <label
-                  className={`hola-switch ${pending ? 'opacity-60 pointer-events-none' : ''}`}
-                  aria-label={label}
-                >
-                  <input
-                    type="checkbox"
-                    checked={!!form[item.key]}
-                    disabled={pending}
-                    onChange={() => onToggle(item.key)}
-                  />
-                  <span className="hola-switch-track">
-                    <span className="hola-switch-thumb" />
-                  </span>
-                </label>
+                <div className="settings-row__control">
+                  <label
+                    className={`hola-switch ${pending ? 'opacity-60 pointer-events-none' : ''}`}
+                    aria-label={label}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={!!form[item.key]}
+                      disabled={pending}
+                      onChange={() => onToggle(item.key)}
+                    />
+                    <span className="hola-switch-track">
+                      <span className="hola-switch-thumb" />
+                    </span>
+                  </label>
+                </div>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <span className="text-xs text-[#64748b]">
+      <div className="settings-inline-bar settings-inline-bar--footer">
+        <span className="settings-inline-bar__note">
           <BilingualText
             vi="Tùy chọn email độc lập với thông báo trong ứng dụng — bạn có thể nhận email ngay cả khi tắt chuông web."
             en="Email preferences work independently from in-app alerts — you can still receive selected emails even if in-app notifications are muted."
@@ -264,6 +275,6 @@ export function EmailNotificationPreferencesCard({
           </button>
         )}
       </div>
-    </div>
+    </section>
   );
 }

@@ -14,6 +14,7 @@ import { PageHeader, Notice, EmptyState, Artwork } from '@/shared/components/com
 import { ProgressBar } from '@/shared/components/common/ProgressBar';
 import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
 import { answerLabel, answerPresent } from '@/features/learning/shared/utils/answerUtils';
+import { isLearningAccessError, learningAccessMessage } from '@/features/learning/shared/utils/learningAccessErrors';
 import { Modal } from '@/shared/components/common/Modal';
 import { Award, Clock, RotateCcw, BookOpen, CheckCircle2, ArrowRight, ArrowLeft, Check, AlertCircle, Play, Infinity } from 'lucide-react';
 import {
@@ -46,6 +47,7 @@ export function QuizPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [accessError, setAccessError] = useState(null);
 
   const prefetchedQuiz = state?.prefetchedQuiz && String(state.prefetchedQuiz.id) === String(quizId)
     ? state.prefetchedQuiz
@@ -74,6 +76,7 @@ export function QuizPage() {
   async function start(restart = false) {
     setBusy(true);
     setError('');
+    setAccessError(null);
     try {
       const attempt = await contentService.startQuiz(quizId, restart);
       const cId = courseId || attempt.courseId || resource.data?.courseId;
@@ -85,14 +88,20 @@ export function QuizPage() {
         : `/quiz-attempts/${attempt.id}`;
       navigate(attemptUrl);
     } catch (err) {
-      setError(err.message);
+      if (isLearningAccessError(err)) {
+        setAccessError(err);
+        setError(learningAccessMessage(err.code));
+      } else {
+        setError(bilingualLabel('Không thể bắt đầu bài kiểm tra. Vui lòng thử lại.',
+          'Could not start the quiz. Please try again.'));
+      }
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <ResourceState resource={effectiveResource}>
+    <ResourceState resource={effectiveResource} accessCourseId={courseId}>
       {(quiz) => {
         const cId = courseId || quiz.courseId;
         const lId = lessonId || quiz.lessonId;
@@ -226,6 +235,14 @@ export function QuizPage() {
               {error && (
                 <Notice kind="error">
                   <BilingualText>{error}</BilingualText>
+                  {accessError && <div className="flex flex-wrap gap-3 mt-3">
+                    {cId && <Link to={`/courses/${cId}`}>
+                      <BilingualText vi="Xem khóa học" en="View course" />
+                    </Link>}
+                    <Link to="/learning-path">
+                      <BilingualText vi="Về lộ trình học" en="Back to learning path" />
+                    </Link>
+                  </div>}
                 </Notice>
               )}
 

@@ -47,6 +47,7 @@ export async function httpClient(path, options = {}) {
     const body = await response.json().catch(() => null)
     const error = new Error(body?.message || `Request failed (${response.status}). Please try again.`)
     error.status = response.status
+    error.code = body?.code
     if (response.status === 401 || response.status === 403) resetCsrf()
     throw error
   }

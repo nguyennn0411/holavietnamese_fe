@@ -129,7 +129,7 @@ function LevelRequired({ saving, onSave }) {
 }
 
 // Sơ đồ các chặng của lộ trình.
-function Roadmap({ stages, courseId, language }) {
+function Roadmap({ stages, courseId, course, language, onLockedClick }) {
   if (!stages?.length) {
     return (
       <div className="learning-path-empty">
@@ -154,6 +154,8 @@ function Roadmap({ stages, courseId, language }) {
         },
       ]).map(item => {
         const state = item.state || 'LOCKED';
+        const canAccess = Boolean(course?.isEnrolled) && !course?.pathLocked
+          && item.canAccess !== false && state !== 'LOCKED';
         let icon;
         if (item.milestone) {
           icon = state === 'COMPLETED' ? <Award size={18} /> : <Trophy size={16} />;
@@ -189,7 +191,7 @@ function Roadmap({ stages, courseId, language }) {
                   en="Complete this stage's lessons to unlock its assessment."
                 />
               </p>
-              {item.assessment && state === 'AVAILABLE' && (
+              {item.assessment && state === 'AVAILABLE' && canAccess && (
                 <span className="learning-path-milestone-cta">
                   <BilingualText vi="Làm bài đánh giá ngay" en="Take assessment now" />
                   <ChevronRight size={14} />
@@ -202,8 +204,13 @@ function Roadmap({ stages, courseId, language }) {
             <li key={item.id} className={`is-${state.toLowerCase().replace('_', '-')} is-milestone`}>
               <span>{icon}</span>
               <div>
-                {item.assessment && state === 'AVAILABLE' ? (
+                {item.assessment && canAccess && state === 'AVAILABLE' ? (
                   <Link to={`/quizzes/${item.assessment.id}`}>{milestone}</Link>
+                ) : item.assessment && state !== 'COMPLETED' ? (
+                  <button type="button" className="learning-path-locked-action"
+                    onClick={() => onLockedClick(item.assessment.lockReason || 'FINAL_ASSESSMENT_LOCKED')}>
+                    {milestone}
+                  </button>
                 ) : (
                   milestone
                 )}
@@ -224,7 +231,12 @@ function Roadmap({ stages, courseId, language }) {
           <li key={item.id} className={`is-${state.toLowerCase().replace('_', '-')}`}>
             <span>{icon}</span>
             <div>
-              {state === 'LOCKED' ? content : <Link to={`/courses/${courseId}/lessons/${item.id}`}>{content}</Link>}
+              {canAccess
+                ? <Link to={`/courses/${courseId}/lessons/${item.id}`}>{content}</Link>
+                : <button type="button" className="learning-path-locked-action"
+                    onClick={() => onLockedClick(item.lockReason || (course?.pathLocked ? 'PATH_COURSE_LOCKED' : 'LESSON_LOCKED'))}>
+                    {content}
+                  </button>}
             </div>
           </li>
         );
@@ -286,6 +298,30 @@ export function LearningPathPage() {
   const selectRoadmapCourse = (courseId) => {
     userSelectedCourseRef.current = courseId;
     return path.selectCourse(courseId);
+  };
+
+  const explainRoadmapLock = (reason) => {
+    if (reason === 'ENROLLMENT_REQUIRED' || !roadmapCourse?.isEnrolled) {
+      toast.info(bilingualLabel(
+        'Bạn chưa đăng ký khóa học này. Hãy áp dụng lộ trình hoặc đăng ký khóa học để bắt đầu học.',
+        'You have not enrolled in this course yet. Apply the learning path or enroll in the course to start learning.'
+      ));
+    } else if (reason === 'PATH_COURSE_LOCKED' || roadmapCourse?.pathLocked) {
+      toast.info(bilingualLabel(
+        `Hãy hoàn thành “${roadmapCourse?.unlockAfterTitleVi || roadmapCourse?.unlockAfterTitle || 'khóa học trước'}” để mở khóa khóa học này.`,
+        `Complete “${roadmapCourse?.unlockAfterTitle || 'the previous course'}” to unlock this course.`
+      ));
+    } else if (reason === 'FINAL_ASSESSMENT_LOCKED') {
+      toast.info(bilingualLabel(
+        'Hãy hoàn thành các hoạt động học bắt buộc trước khi làm bài kiểm tra cuối khóa.',
+        'Complete the required course activities before taking the final assessment.'
+      ));
+    } else {
+      toast.info(bilingualLabel(
+        'Hãy hoàn thành các bài học trước để mở khóa bài này.',
+        'Complete the preceding lessons to unlock this lesson.'
+      ));
+    }
   };
 
   const [selectedRecommendedIds, setSelectedRecommendedIds] = useState([]);
@@ -911,7 +947,25 @@ export function LearningPathPage() {
                 />
               </div>
             )}
-            <Roadmap stages={roadmapStages} courseId={roadmapCourse?.id} language={language} />
+            {roadmapCourse && !roadmapCourse.isEnrolled && (
+              <div className="learning-path-locked-note" role="status">
+                <Lock size={15} />
+                <span><BilingualText
+                  vi="Bạn chưa đăng ký khóa học này. Hãy áp dụng lộ trình hoặc đăng ký khóa học để bắt đầu học."
+                  en="You have not enrolled in this course yet. Apply the learning path or enroll in the course to start learning."
+                /></span>
+                {recommendedPath.some(item => courseIdOf(item) === roadmapCourse.id) && (
+                  <button type="button" onClick={() => setPickingPath(true)}>
+                    <BilingualText vi="Áp dụng lộ trình" en="Apply learning path" />
+                  </button>
+                )}
+                <Link to={`/courses/${roadmapCourse.id}`}>
+                  <BilingualText vi="Đăng ký khóa học" en="Enroll in course" />
+                </Link>
+              </div>
+            )}
+            <Roadmap stages={roadmapStages} courseId={roadmapCourse?.id} course={roadmapCourse}
+              language={language} onLockedClick={explainRoadmapLock} />
           </section>
 
           {/* Recommended Courses Catalog List */}

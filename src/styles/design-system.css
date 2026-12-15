@@ -776,8 +776,8 @@ button,
   box-shadow: none
 }
 
-button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not(.speak-button):not([class*="vocab-action-"]):hover,
-.button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not(.speak-button):not([class*="vocab-action-"]):hover {
+button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="settings-"]):not([class*="achieve-"]):not(.speak-button):not([class*="vocab-action-"]):hover,
+.button:not(.ob-selection):not(.ob-path-card):not(.ob-outline):not(.question-option):not(.answer-card):not(.secondary):not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="settings-"]):not([class*="achieve-"]):not(.speak-button):not([class*="vocab-action-"]):hover {
   background: var(--color-red-hover)
 }
 
@@ -788,8 +788,8 @@ button.secondary,
   border-color: var(--color-border)
 }
 
-button.secondary:not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="vocab-action-"]):hover,
-.button.secondary:not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="vocab-action-"]):hover {
+button.secondary:not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="settings-"]):not([class*="achieve-"]):not([class*="vocab-action-"]):hover,
+.button.secondary:not([class*="lesson-reorder-"]):not([class*="ob-pt-"]):not([class*="settings-"]):not([class*="achieve-"]):not([class*="vocab-action-"]):hover {
   background: var(--color-sand)
 }
 
