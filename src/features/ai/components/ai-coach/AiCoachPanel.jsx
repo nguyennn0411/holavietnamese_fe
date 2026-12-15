@@ -238,10 +238,12 @@ export function AiCoachPanel({
 
     setInput('');
     setLoading(true);
+    // Hiện tin nhắn ngay khi gửi, không chờ tải phiên hay AI trả lời.
+    setMessages(prev => [...prev, userMsg]);
     try {
       const dailySession = await aiCourseCoachService.getOrCreateSession({ courseId, lessonId, lessonTitle });
       setSession(dailySession);
-      setMessages([...(dailySession.messages || []), userMsg]);
+      if (session?.id !== dailySession.id) setMessages([...(dailySession.messages || []), userMsg]);
       const aiMsg = await aiCourseCoachService.sendMessage({
         sessionId: dailySession.id,
         text: text.trim(),
