@@ -128,7 +128,7 @@ axiosClient.interceptors.response.use(
         const returnTo = `${path}${window.location.search}`;
         window.location.assign(`/login?from=${encodeURIComponent(returnTo)}`);
       }
-    } else if (status === 403 && !isLearningAccessError({ status, code: responseBody?.code })
+    } else if (status === 403 && !originalRequest?.handleRoleplayAccessError && !isLearningAccessError({ status, code: responseBody?.code })
         && !isPublicApiRequest(error.config?.url) && window.location.pathname !== '/forbidden') {
       window.location.assign('/forbidden');
     }
