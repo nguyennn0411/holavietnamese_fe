@@ -14,6 +14,11 @@ const axiosClient = axios.create({
   },
 });
 
+// Phiên trò chuyện AI không còn hoặc thuộc tài khoản khác cũng trả 403. Đó không phải là thiếu quyền vào
+// trang, nên để màn chat tự xử lý thay vì chuyển sang trang "Không có quyền truy cập".
+const AI_CHAT_PREFIXES = ['/api/ai/sessions', '/api/ai/roleplay', '/api/ai/coach'];
+const isAiChatRequest = (url = '') => AI_CHAT_PREFIXES.some((prefix) => url.startsWith(prefix));
+
 // Public API endpoints that don't need a Bearer token
 const PUBLIC_API_PREFIXES = [
   '/api/auth/token',
@@ -128,7 +133,7 @@ axiosClient.interceptors.response.use(
         const returnTo = `${path}${window.location.search}`;
         window.location.assign(`/login?from=${encodeURIComponent(returnTo)}`);
       }
-    } else if (status === 403 && !isLearningAccessError({ status, code: responseBody?.code })
+    } else if (status === 403 && !isAiChatRequest(error.config?.url) && !isLearningAccessError({ status, code: responseBody?.code })
         && !isPublicApiRequest(error.config?.url) && window.location.pathname !== '/forbidden') {
       window.location.assign('/forbidden');
     }

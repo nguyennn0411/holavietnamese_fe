@@ -2677,8 +2677,14 @@ button.rp-cta-btn {
   transition: all 0.2s cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
-.rp-cta-btn:hover,
-button.rp-cta-btn:hover {
+.rp-cta-btn:disabled,
+button.rp-cta-btn:disabled {
+  opacity: 0.75 !important;
+  cursor: progress !important;
+}
+
+.rp-cta-btn:hover:not(:disabled),
+button.rp-cta-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;
   box-shadow: 0 6px 18px rgba(234, 88, 12, 0.35) !important;
   transform: translateY(-1px) !important;

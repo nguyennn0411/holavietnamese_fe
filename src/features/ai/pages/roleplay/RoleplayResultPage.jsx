@@ -20,7 +20,7 @@ export function RoleplayResultPage() {
   const bLabel = useBilingualLabel();
   const navigate = useNavigate();
   const [result, setResult] = useState(() => aiRoleplayService.getResult(id));
-  const [isReviewing, setIsReviewing] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(() => Boolean(result) && result.reviewed !== true);
   const [savingPhrases, setSavingPhrases] = useState(() => new Set());
   const [savedPhrases, setSavedPhrases] = useState(() => new Set());
   const savingRef = useRef(new Set());

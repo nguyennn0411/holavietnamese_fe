@@ -4,6 +4,7 @@
  */
 import axiosClient from '../../../shared/api/axiosClient.js';
 import { isAiTestBlockedError } from '../utils/aiTestBlock.js';
+import { tokenUserId } from '../../../shared/utils/authToken.js';
 
 // AI Tutor Service supporting 7 modes:
 // Tutor, Grammar, Translation, Conversation, Culture Guide, Travel, Regional Vietnamese
@@ -219,6 +220,9 @@ const MINI_DAILY_SESSION_KEY_PREFIX = 'hola_ai_tutor_mini_daily_v2_';
 // Khóa lưu trữ riêng cho người dùng hiện tại.
 export const getCurrentUserStorageKey = () => {
   try {
+    // Ưu tiên tài khoản trong token: request được gửi bằng token này, nên dữ liệu lưu máy phải cùng chủ.
+    const tokenOwner = tokenUserId(localStorage.getItem('token'));
+    if (tokenOwner) return tokenOwner;
     const rawUser = localStorage.getItem('user');
     if (rawUser) {
       const parsed = JSON.parse(rawUser);
@@ -1078,7 +1082,8 @@ export const aiTutorService = {
   },
 
   // Gửi tin nhắn và nhận trả lời.
-  async sendMessage(sessionId, text, currentMode = 'tutor', language = null) {
+  // userMsgId: id của tin nhắn đã hiện sẵn trên màn hình, để khi có trả lời tin đó không bị vẽ lại.
+  async sendMessage(sessionId, text, currentMode = 'tutor', language = null, userMsgId = null) {
     const detectedLanguage = language || detectInputLanguage(text);
     const sessions = this.getAllSessions();
     let session = sessions.find(s => s.id === sessionId);
@@ -1096,7 +1101,7 @@ export const aiTutorService = {
     await pendingSessionCreations.get(sessionId);
 
     const userMsg = {
-      id: `msg-${Date.now()}-u`,
+      id: userMsgId || `msg-${Date.now()}-u`,
       sender: 'user',
       mode: currentMode,
       text: text.trim(),

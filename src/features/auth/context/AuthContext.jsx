@@ -2,14 +2,20 @@
  * Quản lý trạng thái đăng nhập toàn app: người dùng hiện tại, token, đăng nhập, đăng xuất,
  * đăng ký, làm mới thông tin; lưu người dùng vào localStorage.
  */
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import authApi from '@/shared/api/authApi';
 import { markHasAccount } from '@/utils/userState';
 import { getRegistrationVerificationState } from '@/features/auth/emailVerificationFlow';
+import { bilingualLabel } from '@/shared/components/common/BilingualText';
+import { isDifferentAccount } from '@/shared/utils/authToken';
 import { normalizeCefrLevel, USER_LEVEL_CHANGED_EVENT } from '@/shared/utils/userLevel';
 
 const AuthContext = createContext(null);
+
+// Đánh dấu tab vừa tự tải lại do tài khoản bị đổi ở tab khác (để hiện thông báo sau khi tải lại).
+const ACCOUNT_SWITCHED_KEY = 'hola:account-switched';
 
 // Chuẩn hóa tên vai trò (bỏ tiền tố ROLE_, viết hoa).
 const normalizeRole = (role, fallback = '') => {
@@ -74,15 +80,30 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem('token'));
   const [user, setUser] = useState(loadPersistedUser);
   const [loading, setLoading] = useState(true);
+  // Token gần nhất mà tab này đang dùng, để biết tab khác có đăng nhập tài khoản khác không.
+  const lastTokenRef = useRef(accessToken);
 
   useEffect(() => {
     const syncToken = (event) => {
       const nextToken = event?.detail?.token ?? localStorage.getItem('token');
       setAccessToken(nextToken || null);
       setIsAuthenticated(Boolean(nextToken));
+      if (nextToken) lastTokenRef.current = nextToken;
     };
+    // Các tab dùng chung một phiên đăng nhập. Khi tab khác đăng nhập tài khoản khác, tab này vẫn giữ
+    // dữ liệu của người cũ nhưng gửi token của người mới (gây lỗi 403), nên phải tải lại trang.
     const syncStorageToken = (event) => {
-      if (event.key === 'token') syncToken();
+      if (event.key !== 'token') return;
+      if (isDifferentAccount(lastTokenRef.current, localStorage.getItem('token'))) {
+        try {
+          sessionStorage.setItem(ACCOUNT_SWITCHED_KEY, '1');
+        } catch {
+          // Không lưu được cờ thì chỉ mất thông báo, vẫn tải lại trang.
+        }
+        window.location.reload();
+        return;
+      }
+      syncToken();
     };
     window.addEventListener('hola:auth-token-changed', syncToken);
     window.addEventListener('storage', syncStorageToken);
@@ -90,6 +111,23 @@ export const AuthProvider = ({ children }) => {
       window.removeEventListener('hola:auth-token-changed', syncToken);
       window.removeEventListener('storage', syncStorageToken);
     };
+  }, []);
+
+  // Giải thích vì sao trang vừa tự tải lại.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        if (sessionStorage.getItem(ACCOUNT_SWITCHED_KEY) !== '1') return;
+        sessionStorage.removeItem(ACCOUNT_SWITCHED_KEY);
+      } catch {
+        return;
+      }
+      toast.info(bilingualLabel(
+        'Bạn vừa đăng nhập tài khoản khác ở tab khác, nên trang này đã chuyển sang tài khoản đó.',
+        'You signed in to another account in a different tab, so this page switched to that account.',
+      ));
+    }, 800);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
