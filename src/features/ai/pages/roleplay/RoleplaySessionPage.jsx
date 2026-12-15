@@ -75,7 +75,7 @@ export function RoleplaySessionPage() {
     setSession(currentSession);
     aiRoleplayService.initRoleplaySession(scenario.id).then(updated => {
       if (active && updated) setSession(updated);
-    }).catch(() => {});
+    }).catch(error => { if (active) showToast(error.message); });
     return () => { active = false; };
   }, [id, scenario?.id]);
 
@@ -173,16 +173,17 @@ export function RoleplaySessionPage() {
     if (!text || isSending || !id) return;
 
     setIsSending(true);
-    setInputText('');
+
 
     // Objectives are ticked from the reply (the backend AI judges them by meaning), not guessed here.
 
     try {
       const { session: updatedSession } = await aiRoleplayService.sendRoleplayMessage(id, text);
       setSession(updatedSession);
+      setInputText(current => current.trim() === text ? '' : current);
     } catch (e) {
       console.error(e);
-      showToast(bLabel('Lỗi khi gửi tin nhắn roleplay.', 'Error sending roleplay message.'));
+      showToast(e.message || bLabel('Lỗi khi gửi tin nhắn roleplay.', 'Error sending roleplay message.'));
     } finally {
       setIsSending(false);
     }
@@ -192,7 +193,8 @@ export function RoleplaySessionPage() {
     try {
       await aiRoleplayService.finishRoleplayAndGetResult(id);
     } catch (e) {
-      console.error('Error completing roleplay:', e);
+      showToast(e.message || bLabel('Không thể hoàn thành hội thoại.', 'Unable to complete conversation.'));
+      return;
     }
     navigate(`/ai-sessions/${id}/result`);
   };
