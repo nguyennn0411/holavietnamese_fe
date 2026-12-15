@@ -10,13 +10,22 @@ import {
   Award,
   BookOpen,
   Check,
+  CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Circle,
+  Clock,
   Compass,
+  FileCheck2,
+  Layers,
   Lock,
+  Play,
   RefreshCw,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Target,
+  TrendingUp,
   Trophy,
 } from 'lucide-react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
@@ -29,11 +38,13 @@ import { clearActiveTest, readActiveTest } from '@/features/learning/shared/util
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import { ApplyPathDialog } from '../components/ApplyPathDialog';
+import { CourseCard } from '@/features/learning/course/components/CourseCard';
 import { courseIdOf, inCourseOrder, lockRoadmapStages, withSequentialPathLocks } from '../utils/courseOrder';
 import { needsLearningPathOnboarding } from '../utils/onboardingGate';
 import { onboardingService } from '@/features/onboarding/services/onboardingService';
 import { goalOption } from '@/features/learning/learning-path/constants/goalOptions';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
+import '@/features/learning/learning-path/styles/learning-path-dashboard.css';
 
 /** Goal ids (travel, culture…) shown with their names. */
 const goalNames = (ids, lang) => (ids || [])
@@ -44,14 +55,7 @@ const goalNames = (ids, lang) => (ids || [])
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
-// Nhãn nguồn gợi ý và lý do gợi ý.
-const SOURCE_LABELS = {
-  USER_CONFIRMED: ['Người học xác nhận', 'Confirmed by learner'],
-  PLACEMENT: ['Bài kiểm tra đầu vào', 'Placement test'],
-  PROFILE: ['Hồ sơ cá nhân', 'User profile'],
-  ONBOARDING: ['Onboarding', 'Onboarding'],
-};
-
+// Nhãn lý do gợi ý.
 const REASON_LABELS = {
   LEVEL_AND_GOAL_MATCH: ['Khớp trình độ và mục tiêu', 'Matches level and goal'],
   LEVEL_MATCH: ['Khớp trình độ hiện tại', 'Matches current level'],
@@ -64,14 +68,6 @@ const titleOf = (item, language = 'vi') => language === 'vi'
 const descriptionOf = (item, language = 'vi') => language === 'vi'
   ? (item?.descriptionVi || item?.description || item?.descriptionEn || '')
   : (item?.descriptionEn || item?.description || item?.descriptionVi || '');
-
-// Nhãn trạng thái lộ trình.
-function pathStatusLabel(path) {
-  if (path?.pathStatus === 'COMPLETED') return ['Đã hoàn thành', 'Completed'];
-  if (path?.roadmapPreview) return ['Bản xem trước', 'Preview'];
-  if (path?.activeCourse) return ['Đang áp dụng', 'Active'];
-  return ['Chưa áp dụng lộ trình', 'No active path'];
-}
 
 // Khung chờ khi đang tải.
 function LearningPathSkeleton() {
@@ -171,8 +167,35 @@ function PlacementSyncRecovery({ data, user, fetchProfile, updateCurrentUser, re
   </main>;
 }
 
-// Sơ đồ các chặng của lộ trình.
+// Sơ đồ các chặng của lộ trình (nhóm theo module có thể đóng/mở).
 function Roadmap({ stages, courseId, course, language, onLockedClick }) {
+  const isVi = language === 'vi';
+  const [expandedModules, setExpandedModules] = useState({});
+
+  const defaultOpenModuleId = useMemo(() => {
+    if (!stages?.length) return null;
+    const activeModule = stages.find(mod => {
+      const lessons = mod.lessons || [];
+      const hasActiveLesson = lessons.some(lesson => {
+        const raw = lesson.state || 'LOCKED';
+        const accessible = Boolean(course?.isEnrolled) && !course?.pathLocked && lesson.canAccess !== false && raw !== 'LOCKED';
+        return accessible && (raw === 'IN_PROGRESS' || raw === 'AVAILABLE');
+      });
+      const milestoneRaw = mod.milestone?.state || 'LOCKED';
+      const hasActiveMilestone = Boolean(course?.isEnrolled) && !course?.pathLocked && milestoneRaw === 'AVAILABLE';
+      return hasActiveLesson || hasActiveMilestone;
+    });
+    return (activeModule || stages[0])?.id ?? null;
+  }, [stages, course?.isEnrolled, course?.pathLocked]);
+
+  useEffect(() => {
+    if (defaultOpenModuleId == null) {
+      setExpandedModules({});
+      return;
+    }
+    setExpandedModules({ [defaultOpenModuleId]: true });
+  }, [courseId, defaultOpenModuleId]);
+
   if (!stages?.length) {
     return (
       <div className="learning-path-empty">
@@ -184,139 +207,214 @@ function Roadmap({ stages, courseId, course, language, onLockedClick }) {
     );
   }
 
+  const toggleModule = (moduleId) => {
+    setExpandedModules(prev => ({ ...prev, [moduleId]: !prev[moduleId] }));
+  };
+
+  let runningLessonNumber = 0;
+
   return (
-    <ol>
-      {stages.flatMap(module => [
-        ...(module.lessons || []).map(lesson => ({ ...lesson, moduleTitle: titleOf(module, language) })),
-        {
-          id: `milestone-${module.id}`,
-          milestone: true,
-          moduleTitle: titleOf(module, language),
-          state: module.milestone?.state || 'LOCKED',
-          assessment: module.assessment,
-        },
-      ]).map(item => {
-        const rawState = item.state || 'LOCKED';
-        const canAccess = Boolean(course?.isEnrolled) && !course?.pathLocked
-          && item.canAccess !== false && rawState !== 'LOCKED';
-        const state = (!canAccess && rawState !== 'COMPLETED') ? 'LOCKED' : rawState;
-        const defaultLockReason = !course?.isEnrolled
-          ? 'ENROLLMENT_REQUIRED'
-          : course?.pathLocked
-            ? 'PATH_COURSE_LOCKED'
-            : (item.milestone ? 'FINAL_ASSESSMENT_LOCKED' : 'LESSON_LOCKED');
-
-        let icon;
-        if (item.milestone) {
-          icon = state === 'COMPLETED'
-            ? <Award size={18} />
-            : state === 'LOCKED'
-              ? <Lock size={14} />
-              : <Trophy size={16} />;
-        } else {
-          icon = state === 'COMPLETED'
-            ? <Check size={16} />
-            : state === 'LOCKED'
-              ? <Lock size={14} />
-              : state === 'IN_PROGRESS'
-                ? <Circle size={15} fill="currentColor" />
-                : <BookOpen size={15} />;
-        }
-
-        if (item.milestone) {
-          const milestone = (
-            <div className="learning-path-milestone-box">
-              <div className="learning-path-milestone-top">
-                <span className="learning-path-milestone-badge">
-                  <Trophy size={13} />
-                  <BilingualText vi="Cột mốc" en="Milestone" />
-                </span>
-                {state === 'COMPLETED' && (
-                  <span className="learning-path-milestone-done">
-                    <Check size={13} />
-                    <BilingualText vi="Đã đạt" en="Passed" />
-                  </span>
-                )}
-              </div>
-              <strong>{titleOf(item.assessment, language) || `${item.moduleTitle} · Checkpoint`}</strong>
-              <p>
-                <BilingualText
-                  vi="Hoàn thành các bài học trong giai đoạn để mở khóa đánh giá."
-                  en="Complete this stage's lessons to unlock its assessment."
-                />
-              </p>
-              {item.assessment && state === 'AVAILABLE' && canAccess && (
-                <span className="learning-path-milestone-cta">
-                  <BilingualText vi="Làm bài đánh giá ngay" en="Take assessment now" />
-                  <ChevronRight size={14} />
-                </span>
-              )}
-            </div>
-          );
-
-          return (
-            <li key={item.id} className={`is-${state.toLowerCase().replace('_', '-')} is-milestone`}>
-              <span>{icon}</span>
-              <div>
-                {item.assessment && canAccess && state === 'AVAILABLE' ? (
-                  <Link to={`/quizzes/${item.assessment.id}`}>{milestone}</Link>
-                ) : item.assessment && state !== 'COMPLETED' ? (
-                  <button
-                    type="button"
-                    className="learning-path-locked-action"
-                    onClick={() => onLockedClick(item.assessment.lockReason || defaultLockReason)}
-                  >
-                    {milestone}
-                  </button>
-                ) : (
-                  milestone
-                )}
-              </div>
-            </li>
-          );
-        }
-
-        const content = (
-          <div className="learning-path-lesson-box">
-            <div className="learning-path-lesson-head">
-              <small>{item.moduleTitle}</small>
-              {state === 'IN_PROGRESS' && (
-                <span className="learning-path-lesson-state is-in-progress">
-                  <BilingualText vi="Đang học" en="In progress" />
-                </span>
-              )}
-              {state === 'COMPLETED' && (
-                <span className="learning-path-lesson-state is-completed">
-                  <Check size={12} />
-                  <BilingualText vi="Hoàn thành" en="Completed" />
-                </span>
-              )}
-            </div>
-            <strong>{titleOf(item, language)}</strong>
-            <p>{descriptionOf(item, language)}</p>
-          </div>
+    <div className="learning-path-modules">
+      {stages.map((module, modIndex) => {
+        const lessons = module.lessons || [];
+        const completedLessons = lessons.filter(l => (l.state || 'LOCKED') === 'COMPLETED').length;
+        const milestoneStateRaw = module.milestone?.state || 'LOCKED';
+        const isCourseAccessible = Boolean(course?.isEnrolled) && !course?.pathLocked;
+        const allDone = lessons.length > 0
+          && completedLessons === lessons.length
+          && (!module.assessment || milestoneStateRaw === 'COMPLETED');
+        const hasActive = isCourseAccessible && (
+          lessons.some(l => ['IN_PROGRESS', 'AVAILABLE'].includes(l.state))
+          || milestoneStateRaw === 'AVAILABLE'
         );
+        const modStateClass = allDone ? 'is-completed' : hasActive ? 'is-active' : 'is-locked';
+        const isOpen = Boolean(expandedModules[module.id]);
+
+        const items = [
+          ...lessons.map(lesson => {
+            runningLessonNumber += 1;
+            return { ...lesson, lessonNumber: runningLessonNumber, moduleTitle: titleOf(module, language) };
+          }),
+          {
+            id: `milestone-${module.id}`,
+            milestone: true,
+            moduleTitle: titleOf(module, language),
+            state: milestoneStateRaw,
+            assessment: module.assessment,
+          },
+        ];
 
         return (
-          <li key={item.id} className={`is-${state.toLowerCase().replace('_', '-')}`}>
-            <span>{icon}</span>
-            <div>
-              {canAccess
-                ? <Link to={`/courses/${courseId}/lessons/${item.id}`}>{content}</Link>
-                : (
-                  <button
-                    type="button"
-                    className="learning-path-locked-action"
-                    onClick={() => onLockedClick(item.lockReason || defaultLockReason)}
-                  >
-                    {content}
-                  </button>
-                )}
-            </div>
-          </li>
+          <section key={module.id} className={`learning-path-module ${modStateClass} ${isOpen ? 'is-open' : ''}`}>
+            <button
+              type="button"
+              className="learning-path-module__toggle"
+              aria-expanded={isOpen}
+              onClick={() => toggleModule(module.id)}
+            >
+              <span className="learning-path-module__badge" aria-hidden="true">
+                {allDone ? <Check size={14} /> : modStateClass === 'is-locked' ? <Lock size={13} /> : modIndex + 1}
+              </span>
+              <span className="learning-path-module__info">
+                <small>
+                  {isVi ? `Học phần ${modIndex + 1}` : `Module ${modIndex + 1}`}
+                  {' · '}
+                  {isVi
+                    ? `${completedLessons}/${lessons.length} bài học`
+                    : `${completedLessons}/${lessons.length} lessons`}
+                </small>
+                <strong>{titleOf(module, language)}</strong>
+              </span>
+              <span className="learning-path-module__status-pill">
+                {allDone
+                  ? (isVi ? 'Hoàn thành' : 'Done')
+                  : hasActive
+                    ? (isVi ? 'Đang học' : 'Active')
+                    : (isVi ? 'Đã khóa' : 'Locked')}
+              </span>
+              <span className="learning-path-module__chevron" aria-hidden="true">
+                {isOpen ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
+              </span>
+            </button>
+
+            {isOpen && (
+              <div className="learning-path-module__body">
+                <ol>
+                  {items.map(item => {
+                    const rawState = item.state || 'LOCKED';
+                    const canAccess = Boolean(course?.isEnrolled) && !course?.pathLocked
+                      && item.canAccess !== false && rawState !== 'LOCKED';
+                    const state = (!canAccess && rawState !== 'COMPLETED') ? 'LOCKED' : rawState;
+                    const defaultLockReason = !course?.isEnrolled
+                      ? 'ENROLLMENT_REQUIRED'
+                      : course?.pathLocked
+                        ? 'PATH_COURSE_LOCKED'
+                        : (item.milestone ? 'FINAL_ASSESSMENT_LOCKED' : 'LESSON_LOCKED');
+
+                    let icon;
+                    if (item.milestone) {
+                      icon = state === 'COMPLETED'
+                        ? <Award size={17} />
+                        : state === 'LOCKED'
+                          ? <Lock size={14} />
+                          : <Trophy size={15} />;
+                    } else {
+                      icon = state === 'COMPLETED'
+                        ? <Check size={15} />
+                        : state === 'LOCKED'
+                          ? <Lock size={14} />
+                          : state === 'IN_PROGRESS'
+                            ? <Circle size={14} fill="currentColor" />
+                            : <BookOpen size={14} />;
+                    }
+
+                    if (item.milestone) {
+                      const milestone = (
+                        <div className="learning-path-milestone-box">
+                          <div className="learning-path-milestone-top">
+                            <span className="learning-path-milestone-badge">
+                              <Trophy size={13} aria-hidden="true" />
+                              <BilingualText vi="Cột mốc" en="Milestone" />
+                            </span>
+                            {state === 'COMPLETED' && (
+                              <span className="learning-path-milestone-done">
+                                <Check size={13} aria-hidden="true" />
+                                <BilingualText vi="Đã đạt" en="Passed" />
+                              </span>
+                            )}
+                          </div>
+                          <strong>{titleOf(item.assessment, language) || `${item.moduleTitle} · Checkpoint`}</strong>
+                          <p>
+                            <BilingualText
+                              vi="Hoàn thành các bài học trong học phần để mở khóa đánh giá."
+                              en="Complete this module's lessons to unlock its assessment."
+                            />
+                          </p>
+                          {item.assessment && state === 'AVAILABLE' && canAccess && (
+                            <span className="learning-path-milestone-cta">
+                              <BilingualText vi="Làm bài đánh giá ngay" en="Take assessment now" />
+                              <ChevronRight size={14} aria-hidden="true" />
+                            </span>
+                          )}
+                        </div>
+                      );
+
+                      return (
+                        <li key={item.id} className={`is-${state.toLowerCase().replace('_', '-')} is-milestone`}>
+                          <span>{icon}</span>
+                          <div>
+                            {item.assessment && canAccess && state === 'AVAILABLE' ? (
+                              <Link to={`/quizzes/${item.assessment.id}`}>{milestone}</Link>
+                            ) : item.assessment && state !== 'COMPLETED' ? (
+                              <button
+                                type="button"
+                                className="learning-path-locked-action"
+                                onClick={() => onLockedClick(item.assessment.lockReason || defaultLockReason)}
+                              >
+                                {milestone}
+                              </button>
+                            ) : (
+                              milestone
+                            )}
+                          </div>
+                        </li>
+                      );
+                    }
+
+                    const content = (
+                      <div className="learning-path-lesson-box">
+                        <div className="learning-path-lesson-head">
+                          <small>
+                            {isVi ? `Bài ${item.lessonNumber}` : `Lesson ${item.lessonNumber}`}
+                          </small>
+                          {state === 'IN_PROGRESS' && (
+                            <span className="learning-path-lesson-state is-in-progress">
+                              <BilingualText vi="Đang học" en="In progress" />
+                            </span>
+                          )}
+                          {state === 'COMPLETED' && (
+                            <span className="learning-path-lesson-state is-completed">
+                              <Check size={12} aria-hidden="true" />
+                              <BilingualText vi="Hoàn thành" en="Completed" />
+                            </span>
+                          )}
+                          {state === 'AVAILABLE' && (
+                            <span className="learning-path-lesson-state is-available">
+                              <BilingualText vi="Sẵn sàng" en="Available" />
+                            </span>
+                          )}
+                        </div>
+                        <strong>{titleOf(item, language)}</strong>
+                        {descriptionOf(item, language) && <p>{descriptionOf(item, language)}</p>}
+                      </div>
+                    );
+
+                    return (
+                      <li key={item.id} className={`is-${state.toLowerCase().replace('_', '-')}`}>
+                        <span>{icon}</span>
+                        <div>
+                          {canAccess
+                            ? <Link to={`/courses/${courseId}/lessons/${item.id}`}>{content}</Link>
+                            : (
+                              <button
+                                type="button"
+                                className="learning-path-locked-action"
+                                onClick={() => onLockedClick(item.lockReason || defaultLockReason)}
+                              >
+                                {content}
+                              </button>
+                            )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
+          </section>
         );
       })}
-    </ol>
+    </div>
   );
 }
 
@@ -348,6 +446,11 @@ export function LearningPathPage() {
     () => withSequentialPathLocks(path.data?.activePath || []),
     [path.data?.activePath],
   );
+  const activeCourseMap = useMemo(() => {
+    const map = new Map();
+    activePath.forEach(course => map.set(courseIdOf(course), course));
+    return map;
+  }, [activePath]);
   const rawRoadmapCourse = path.data?.roadmapCourse;
   const roadmapCourse = useMemo(() => {
     if (!rawRoadmapCourse) return null;
@@ -418,16 +521,34 @@ export function LearningPathPage() {
   const allRecommendedSelected = recommendedPath.length > 0
     && selectedRecommendedCourses.length === recommendedPath.length;
 
+  const [assessmentOpen, setAssessmentOpen] = useState(false);
+  const assessmentControlRef = useRef(null);
+
   const progress = path.data?.progress || {};
   const assessment = path.data?.finalAssessment;
   const progression = path.data?.progression;
-  const [statusVi, statusEn] = pathStatusLabel(path.data);
   const trialResult = path.data?.trialResult;
   // Path courses are learned one by one; courses waiting for an earlier one are not "in progress".
   const lockedPathIds = new Set(activePath.filter(course => course.pathLocked).map(course => course.id));
   const continueLearning = (path.data?.continueLearning || []).filter(item => !lockedPathIds.has(item.id));
-  const nextMilestone = roadmapStages?.find(module => module.milestone?.state !== 'COMPLETED');
-  const source = SOURCE_LABELS[preferences?.levelSource] || ['Chưa xác định', 'Not determined'];
+  const currentAccessibleCourse = activePath.find(course => !course.pathLocked && !course.courseCompleted)
+    || continueLearning[0]
+    || activePath.find(course => !course.pathLocked)
+    || null;
+  const completedCoursesCount = activePath.filter(course => Boolean(course.courseCompleted)).length;
+  const verifiedCompletedLevels = useMemo(() => {
+    const set = new Set();
+    (progression?.completedAssessments || []).forEach(item => {
+      if (item?.level) set.add(item.level);
+    });
+    if (
+      progression?.currentLevel
+      && ['READY_TO_ADVANCE', 'MAX_LEVEL_COMPLETED', 'NEXT_LEVEL_UNAVAILABLE'].includes(progression?.state)
+    ) {
+      set.add(progression.currentLevel);
+    }
+    return set;
+  }, [progression]);
 
   const catalogPath = useMemo(() => {
     const query = new URLSearchParams();
@@ -643,491 +764,796 @@ export function LearningPathPage() {
     fetchProfile?.().catch(() => {});
   };
 
-  const jumpToAssessment = () => {
-    document.getElementById('path-final-heading')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const focusNextLevelPanel = () => {
+    const target = document.getElementById('learning-path-next-path');
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
+
+  const triggerAssessmentStart = () => {
+    if (assessmentControlRef.current?.start) {
+      assessmentControlRef.current.start();
+    } else {
+      document.getElementById('path-final-heading')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const isVi = language === 'vi';
+  const currentLevel = preferences.level || progression?.currentLevel || '';
+  const heroLevels = progression?.levels?.length ? progression.levels : LEVELS;
+  const canTakeAssessment = Boolean(
+    assessment
+    && path.data.pathStatus !== 'NOT_STARTED'
+    && ['AVAILABLE', 'IN_PROGRESS', 'NEEDS_REVIEW'].includes(assessment.status)
+  );
+  const canAdvanceNextLevel = Boolean(
+    progression?.canAdvance
+    && progression?.nextCourses?.length > 0
+    && progression?.nextLevel
+  );
+  const assessmentInHeroAction = canTakeAssessment && !canAdvanceNextLevel;
+  const isMaxLevelDone = progression?.state === 'MAX_LEVEL_COMPLETED';
+  const isNextLevelUnavailable = progression?.state === 'NEXT_LEVEL_UNAVAILABLE';
+  const overallProgressPct = Math.min(100, Math.max(0, Number(progress.percentage) || 0));
+  const pathFullyCompleted = isMaxLevelDone || isNextLevelUnavailable || canAdvanceNextLevel;
 
   return (
     <>
-      <main className="learning-path-simple-page">
-        <section className="learning-path-simple-card">
-          {/* Header */}
-          <header className="learning-path-simple-header">
-            <div>
-              <strong>
-                <BookOpen size={18} className="learning-path-header-icon" />
-                Hola Vietnamese
-              </strong>
-              <span><BilingualText vi="Học tập cá nhân hóa" en="Personalized Learning" /></span>
-            </div>
-          </header>
+      <main className={`learning-path-simple-page ${assessmentOpen ? 'is-assessment-open' : ''}`}>
+        <div className="learning-path-dashboard-shell">
+          {!assessmentOpen && path.error && (
+            <div className="learning-path-inline-error" role="alert">{path.error}</div>
+          )}
 
-          {path.error && <div className="learning-path-inline-error" role="alert">{path.error}</div>}
-
-          {/* Intro */}
-          <div className="learning-path-simple-intro">
-            <span className="learning-path-simple-kicker">
-              <Sparkles size={12} />
-              <BilingualText vi="Lộ trình cá nhân hóa" en="Personalized path" />
-            </span>
-            <h1><BilingualText vi="Hành trình tiếng Việt của bạn" en="Your Vietnamese Journey" /></h1>
-            <p>
-              <BilingualText
-                vi="Lộ trình sử dụng khóa học, module, bài học và đánh giá đã xuất bản."
-                en="Your path uses published courses, modules, lessons, and assessments."
-              />
-            </p>
-          </div>
-
-          {/* Hero Section with Nghé Mascot & Level Showcase */}
-          <section className="learning-path-personalized-hero">
-            <div className="learning-path-hero-main">
-              <div className="learning-path-hero-badge-wrap">
-                <span className="learning-path-level-pill">
-                  <Sparkles size={13} />
-                  <strong>{preferences.level || '—'}</strong>
+          {/* 1. Page Heading & Customize Action */}
+          {!assessmentOpen && (
+            <header className="learning-path-page-topbar">
+              <div>
+                <span className="learning-path-simple-kicker">
+                  <Sparkles size={12} aria-hidden="true" />
+                  <BilingualText vi="Lộ trình học cá nhân hóa" en="Personalized Learning Path" />
                 </span>
-                <span className="learning-path-status-badge">
-                  <BilingualText vi={statusVi} en={statusEn} />
-                </span>
+                <h1>
+                  <BilingualText vi="Hành trình tiếng Việt của bạn" en="Your Vietnamese Journey" />
+                </h1>
               </div>
-
-              <h2>
-                {roadmapCourse
-                  ? titleOf(roadmapCourse, language)
-                  : <BilingualText vi="Chưa có khóa học phù hợp" en="No matching course yet" />}
-              </h2>
-
-              <p className="learning-path-hero-meta">
-                <BilingualText
-                  vi={`Mục tiêu: ${goalNames(preferences.learningGoals, 'vi') || 'Chưa cập nhật'} · ${preferences.dailyStudyMinutes || '—'} phút/ngày`}
-                  en={`Goals: ${goalNames(preferences.learningGoals, 'en') || 'Not set'} · ${preferences.dailyStudyMinutes || '—'} min/day`}
-                />
-              </p>
-
-              {progression?.canAdvance && progression?.nextCourses?.length > 0 ? (
+              {recommendedPath.length > 0 && (
                 <button
-                  className="learning-path-hero-cta is-level-up"
-                  disabled={path.saving}
-                  onClick={() => advanceToNextPath(progression.revision, progression.nextCourses)}
-                >
-                  <Trophy size={16} />
-                  <BilingualText
-                    vi={`Lên cấp ${progression.nextLevel} · Bắt đầu ${progression.nextCourses.length} khóa học mới`}
-                    en={`Advance to ${progression.nextLevel} · Start ${progression.nextCourses.length} new courses`}
-                  />
-                  <ArrowRight size={15} />
-                </button>
-              ) : recommendedPath.length > 0 && (
-                <button
-                  className="learning-path-hero-cta"
+                  type="button"
+                  className="learning-path-customize-btn"
                   disabled={path.saving}
                   onClick={applyRecommendedPath}
                 >
-                  {activePath.length > 0 ? <SlidersHorizontal size={16} /> : <Compass size={16} />}
-                  <BilingualText
-                    vi={activePath.length > 0
-                      ? `Tùy chọn khóa học lộ trình (${activePath.length}/${recommendedPath.length} khóa)`
-                      : `Chọn khóa học & áp dụng lộ trình (${recommendedPath.length} khóa)`}
-                    en={activePath.length > 0
-                      ? `Customize path courses (${activePath.length}/${recommendedPath.length})`
-                      : `Choose courses & apply path (${recommendedPath.length} courses)`}
-                  />
-                  <ArrowRight size={15} />
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <BilingualText vi="Tùy chỉnh lộ trình" en="Customize path" />
                 </button>
               )}
-            </div>
-
-            {/* Companion Mascot */}
-            <div className="learning-path-hero-mascot">
-              <BuffaloMascot variant="welcome" size="medium" />
-            </div>
-
-            {/* Quick Metrics */}
-            <dl className="learning-path-hero-dl">
-              <div>
-                <dt><BilingualText vi="Trình độ" en="Level" /></dt>
-                <dd>{preferences.level || '—'}</dd>
-              </div>
-              <div>
-                <dt><BilingualText vi="Nguồn xác định" en="Level source" /></dt>
-                <dd><BilingualText vi={source[0]} en={source[1]} /></dd>
-              </div>
-              <div>
-                <dt><BilingualText vi="Trạng thái" en="Status" /></dt>
-                <dd>
-                  <BilingualText vi={statusVi} en={statusEn} />
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          {/* Progress Card */}
-          <section className="learning-path-progress-card">
-            <div className="learning-path-section-heading">
-              <div>
-                <h2><BilingualText vi="Tiến độ Learning Path" en="Learning Path Progress" /></h2>
-                <p>
-                  <BilingualText
-                    vi={`${progress.completedLessons || 0}/${progress.totalLessons || 0} bài thực tế đã hoàn thành trong active path.`}
-                    en={`${progress.completedLessons || 0}/${progress.totalLessons || 0} real lessons completed in the active path.`}
-                  />
-                </p>
-              </div>
-              <strong className="learning-path-percent-badge">{progress.percentage || 0}%</strong>
-            </div>
-
-            <div className="learning-path-progress">
-              <span style={{ width: `${progress.percentage || 0}%` }} />
-            </div>
-
-            <dl className="learning-path-simple-stats">
-              <div>
-                <dt>{progress.completedLessons || 0}</dt>
-                <dd><BilingualText vi="Bài hoàn thành" en="Completed" /></dd>
-              </div>
-              <div>
-                <dt>{progress.inProgressLessons || 0}</dt>
-                <dd><BilingualText vi="Đang học" en="In progress" /></dd>
-              </div>
-              <div>
-                <dt className="is-text">{nextMilestone ? titleOf(nextMilestone, language) : '—'}</dt>
-                <dd><BilingualText vi="Cột mốc tiếp theo" en="Next milestone" /></dd>
-              </div>
-            </dl>
-          </section>
-
-          {trialResult && (
-            <section className="learning-path-progress-card" aria-label={bilingualLabel('Kết quả học thử', 'Trial course result')}>
-              <strong><BilingualText
-                vi={`Kết quả học thử đã lưu · ${trialResult.correctAnswers}/${trialResult.totalQuestions} câu đúng`}
-                en={`Saved trial course result · ${trialResult.correctAnswers}/${trialResult.totalQuestions} correct`}
-              /></strong>
-            </section>
+            </header>
           )}
 
-          {progression && (
-            <NextLevelProgressionCard
-              progression={progression}
-              activePath={activePath}
-              roadmapCourseId={roadmapCourse?.id}
-              language={language}
-              saving={path.saving}
-              onSelectCourse={selectRoadmapCourse}
-              onCustomizePath={recommendedPath.length > 0 ? applyRecommendedPath : undefined}
-              onAdvance={advanceToNextPath}
-              onJumpToAssessment={jumpToAssessment}
-            />
-          )}
+          {/* 2. Personalized Learning Hero */}
+          {!assessmentOpen && (
+            <section className="learning-path-hero-card" aria-label={bilingualLabel('Tổng quan lộ trình', 'Learning path overview')}>
+              <div className="learning-path-hero-card__top">
+                <div className="learning-path-hero-card__copy">
+                  <p className="learning-path-hero-card__desc">
+                    {isVi
+                      ? 'Theo dõi tiến độ thực tế, hoàn thành từng khóa học theo thứ tự và mở khóa cấp độ CEFR tiếp theo.'
+                      : 'Track real progress, complete courses in sequence, and unlock your next CEFR proficiency level.'}
+                  </p>
 
-          {assessment && path.data.pathStatus !== 'NOT_STARTED' && (
-            <PathFinalAssessment
-              key={assessment.revision}
-              assessment={assessment}
-              updatePath={path.updatePath}
-              onAdvance={advanceToNextPath}
-            />
-          )}
-
-          {/* Continue Learning */}
-          {continueLearning.length > 0 && (
-            <section className="learning-path-continue">
-              <div className="learning-path-section-heading">
-                <h2><BilingualText vi="Tiếp tục học" en="Continue Learning" /></h2>
-              </div>
-              <div className="learning-path-continue-list">
-                {continueLearning.map(item => (
-                  <article key={item.id}>
-                    <div>
-                      <span className="learning-path-status">
-                        <BilingualText vi="Đang học" en="In progress" />
+                  <div className="learning-path-hero-chips">
+                    <span className="learning-path-hero-chip is-level">
+                      <TrendingUp size={13} aria-hidden="true" />
+                      <strong>{currentLevel || '—'}</strong>
+                    </span>
+                    <span className="learning-path-hero-chip">
+                      <Target size={13} aria-hidden="true" />
+                      <span>{goalNames(preferences.learningGoals, language) || (isVi ? 'Chưa đặt mục tiêu' : 'No goal set')}</span>
+                    </span>
+                    <span className="learning-path-hero-chip">
+                      <Clock size={13} aria-hidden="true" />
+                      <span>
+                        {preferences.dailyStudyMinutes
+                          ? (isVi ? `${preferences.dailyStudyMinutes} phút/ngày` : `${preferences.dailyStudyMinutes} mins/day`)
+                          : (isVi ? 'Chưa đặt lịch học' : 'Daily goal not set')}
                       </span>
-                      <strong>{titleOf(item, language)}</strong>
-                      <p>
-                        {item.completedLessons}/{item.totalLessons}{' '}
-                        <BilingualText vi="bài đã hoàn thành" en="lessons completed" />
-                      </p>
-                    </div>
-                    <div className="learning-path-progress">
-                      <span style={{ width: `${item.progressPercentage || 0}%` }} />
-                    </div>
-                    {item.nextLesson ? (
-                      <Link to={`/courses/${item.id}/lessons/${item.nextLesson.id}`}>
-                        <BilingualText vi="Tiếp tục" en="Continue" />
-                        <ChevronRight size={14} />
-                      </Link>
-                    ) : (
-                      <Link to={`/courses/${item.id}`}>
-                        <BilingualText vi="Mở khóa học" en="Open course" />
-                      </Link>
-                    )}
-                  </article>
-                ))}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="learning-path-hero-card__mascot" aria-hidden="true">
+                  <BuffaloMascot variant="welcome" size="medium" />
+                </div>
               </div>
 
-              {recommendedPath.length > 0 && (
-                <div className="learning-path-suggestion">
-                  <strong><BilingualText vi="Lộ trình đề xuất" en="Recommended path" /></strong>
-                  <p>
-                    <BilingualText
-                      vi={`Gồm ${recommendedPath.length} khóa học theo thứ tự. Tiến độ các khóa cũ vẫn được giữ nguyên.`}
-                      en={`Includes ${recommendedPath.length} courses in sequence. Existing course progress will be preserved.`}
-                    />
-                  </p>
-                  <button disabled={path.saving} onClick={applyRecommendedPath}>
-                    <BilingualText vi="Chọn khóa học & áp dụng lộ trình" en="Choose courses & apply path" />
-                  </button>
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* Recommended Course Path (Sequence) */}
-          {recommendedPath.length > 0 && (
-            <section className="learning-path-course-path">
-              <div className="learning-path-section-heading">
-                <div>
-                  <h2><BilingualText vi="Lộ trình khóa học được đề xuất" en="Recommended course path" /></h2>
-                  <p>
-                    <BilingualText
-                      vi="Chọn các khóa học bạn muốn đưa vào lộ trình. Bạn sẽ học lần lượt theo thứ tự: hoàn thành khóa trước để mở khóa tiếp theo."
-                      en="Choose which courses to apply to your path. Courses unlock sequentially once the preceding course is completed."
-                    />
-                  </p>
-                </div>
-                <div className="learning-path-course-path-toolbar">
-                  <span>
-                    <BilingualText
-                      vi={`Đã chọn ${selectedRecommendedCourses.length}/${recommendedPath.length} khóa học`}
-                      en={`${selectedRecommendedCourses.length}/${recommendedPath.length} selected`}
-                    />
-                  </span>
-                  <button
-                    type="button"
-                    className="secondary learning-path-course-path-toggle"
-                    disabled={path.saving}
-                    onClick={toggleAllRecommendedCourses}
-                  >
-                    {allRecommendedSelected
-                      ? <BilingualText vi="Bỏ chọn tất cả" en="Clear all" />
-                      : <BilingualText vi="Chọn tất cả" en="Select all" />}
-                  </button>
-                </div>
-              </div>
-              <ol>
-                {recommendedPath.map((course) => {
-                  const id = courseIdOf(course);
-                  const checked = selectedRecommendedIds.includes(id);
-                  const selectedOrder = checked ? selectedRecommendedCourses.indexOf(course) + 1 : null;
-                  const inActivePath = activePath.some(activeCourse => courseIdOf(activeCourse) === id);
+              {/* Horizontal CEFR Progression Indicator (A1 -> C2, each label once) */}
+              <ol
+                className="learning-path-hero-levels"
+                aria-label={bilingualLabel('Tiến trình cấp độ A1 đến C2', 'CEFR level progression A1 to C2')}
+              >
+                {heroLevels.map((lvl, idx) => {
+                  const isCurrent = lvl === currentLevel;
+                  const isCompleted = verifiedCompletedLevels.has(lvl);
+                  const stateCls = isCurrent
+                    ? (isCompleted ? 'is-current is-completed' : 'is-current')
+                    : isCompleted
+                      ? 'is-completed'
+                      : 'is-future';
                   return (
-                    <li key={id} className={checked ? 'is-selected' : 'is-off'}>
-                      <label className="course-path-select-label">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={path.saving}
-                          onChange={() => toggleRecommendedCourse(id)}
-                        />
-                        <span className="course-path-check" aria-hidden="true">
-                          {checked ? <Check size={13} strokeWidth={3} /> : null}
-                        </span>
-                        <span className="course-path-order">{selectedOrder ?? '–'}</span>
-                      </label>
-                      <div>
-                        <div className="course-path-meta">
-                          <small>
-                            {course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}
-                          </small>
-                          {inActivePath && (
-                            <span className="course-path-active-tag">
-                              <BilingualText vi="Đang trong lộ trình" en="In active path" />
-                            </span>
-                          )}
-                        </div>
-                        <strong>{titleOf(course, language)}</strong>
-                        <p>{descriptionOf(course, language)}</p>
-                      </div>
-                      <Link
-                        to={`/courses/${id}`}
-                        aria-label={bilingualLabel(`Xem ${titleOf(course, 'vi')}`, `View ${titleOf(course, 'en')}`)}
-                      >
-                        <ChevronRight size={18} />
-                      </Link>
+                    <li key={lvl} className={`learning-path-hero-level ${stateCls}`}>
+                      <span className="learning-path-hero-level__dot" aria-hidden="true">
+                        {isCompleted
+                          ? <Check size={12} />
+                          : isCurrent
+                            ? <Circle size={8} fill="currentColor" />
+                            : idx + 1}
+                      </span>
+                      <strong>{lvl}</strong>
                     </li>
                   );
                 })}
               </ol>
-              <div className="learning-path-course-path-actions">
-                <button
-                  type="button"
-                  className="learning-path-apply-selected-btn"
-                  disabled={path.saving || selectedRecommendedCourses.length === 0 || isActivePathSelection(selectedRecommendedCourses)}
-                  onClick={applyInlineSelectedCourses}
-                >
-                  <Compass size={15} />
-                  {isActivePathSelection(selectedRecommendedCourses) ? (
-                    <BilingualText vi="Đã áp dụng lộ trình này" en="Path already applied" />
-                  ) : (
+            </section>
+          )}
+
+          {/* 3. Three Equal-Width Progress Statistic Cards */}
+          {!assessmentOpen && (
+            <section className="learning-path-kpi-grid" aria-label={bilingualLabel('Thống kê tiến độ lộ trình', 'Learning path progress statistics')}>
+              <article className="learning-path-kpi-card">
+                <div className="learning-path-kpi-card__head">
+                  <span className={`learning-path-kpi-card__icon ${pathFullyCompleted ? 'is-green' : 'is-orange'}`} aria-hidden="true">
+                    <TrendingUp size={17} />
+                  </span>
+                  <span className="learning-path-kpi-card__label">
+                    <BilingualText vi="Tiến độ lộ trình" en="Path progress" />
+                  </span>
+                </div>
+                <strong className="learning-path-kpi-card__value">{overallProgressPct}%</strong>
+                <div className="learning-path-kpi-card__bar">
+                  <span className={pathFullyCompleted ? 'is-done' : ''} style={{ width: `${overallProgressPct}%` }} />
+                </div>
+              </article>
+
+              <article className="learning-path-kpi-card">
+                <div className="learning-path-kpi-card__head">
+                  <span className={`learning-path-kpi-card__icon ${activePath.length > 0 && completedCoursesCount === activePath.length ? 'is-green' : 'is-orange'}`} aria-hidden="true">
+                    <Layers size={17} />
+                  </span>
+                  <span className="learning-path-kpi-card__label">
+                    <BilingualText vi="Khóa học hoàn thành" en="Completed courses" />
+                  </span>
+                </div>
+                <strong className="learning-path-kpi-card__value">
+                  {completedCoursesCount}/{activePath.length}
+                </strong>
+                <span className="learning-path-kpi-card__sub">
+                  {isVi
+                    ? (activePath.length ? 'Khóa học trong lộ trình hiện tại' : 'Chưa áp dụng lộ trình')
+                    : (activePath.length ? 'Courses in active path' : 'No active path yet')}
+                </span>
+              </article>
+
+              <article className="learning-path-kpi-card">
+                <div className="learning-path-kpi-card__head">
+                  <span className={`learning-path-kpi-card__icon ${(progress.totalLessons || 0) > 0 && progress.completedLessons === progress.totalLessons ? 'is-green' : 'is-slate'}`} aria-hidden="true">
+                    <BookOpen size={17} />
+                  </span>
+                  <span className="learning-path-kpi-card__label">
+                    <BilingualText vi="Bài học hoàn thành" en="Completed lessons" />
+                  </span>
+                </div>
+                <strong className="learning-path-kpi-card__value">
+                  {progress.completedLessons || 0}/{progress.totalLessons || 0}
+                </strong>
+                <span className="learning-path-kpi-card__sub">
+                  {isVi ? 'Bài học đã hoàn thành thực tế' : 'Real lessons completed'}
+                </span>
+              </article>
+            </section>
+          )}
+
+          {!assessmentOpen && trialResult && (
+            <div className="learning-path-trial-strip" role="status">
+              <CheckCircle2 size={15} aria-hidden="true" />
+              <span>
+                <BilingualText
+                  vi={`Kết quả học thử đã lưu · ${trialResult.correctAnswers}/${trialResult.totalQuestions} câu đúng`}
+                  en={`Saved trial course result · ${trialResult.correctAnswers}/${trialResult.totalQuestions} correct`}
+                />
+              </span>
+            </div>
+          )}
+
+          {/* 4. Contextual Next-Action Card */}
+          {!assessmentOpen && (
+            <section className="learning-path-action-card" aria-label={bilingualLabel('Bước tiếp theo', 'Next action')}>
+              {activePath.length === 0 ? (
+                <div className="learning-path-action-card__inner">
+                  <div className="learning-path-action-card__copy">
+                    <span className="learning-path-action-kicker">
+                      <Compass size={13} aria-hidden="true" />
+                      <BilingualText vi="Bắt đầu lộ trình" en="Get started" />
+                    </span>
+                    <h2>
+                      <BilingualText
+                        vi={`Lộ trình đề xuất cho trình độ ${currentLevel || 'của bạn'}`}
+                        en={`Recommended learning path for ${currentLevel || 'your level'}`}
+                      />
+                    </h2>
+                    <p>
+                      <BilingualText
+                        vi={recommendedPath.length > 0
+                          ? `Hệ thống đã chọn ${recommendedPath.length} khóa học phù hợp với mục tiêu của bạn. Chọn khóa học và áp dụng để bắt đầu học ngay.`
+                          : 'Khám phá danh mục khóa học để chọn khóa học phù hợp với trình độ hiện tại của bạn.'}
+                        en={recommendedPath.length > 0
+                          ? `We selected ${recommendedPath.length} courses matched to your goals. Choose your courses and apply the path to start learning.`
+                          : 'Browse the Course Catalog to pick a course that matches your current level.'}
+                      />
+                    </p>
+                  </div>
+                  <div className="learning-path-action-card__cta-wrap">
+                    {recommendedPath.length > 0 ? (
+                      <button
+                        type="button"
+                        className="learning-path-primary-cta"
+                        disabled={path.saving}
+                        onClick={applyRecommendedPath}
+                      >
+                        <Compass size={16} aria-hidden="true" />
+                        <BilingualText vi="Chọn khóa học & áp dụng lộ trình" en="Choose & apply learning path" />
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <Link className="learning-path-primary-cta" to={catalogPath}>
+                        <BilingualText vi="Mở Course Catalog" en="Open Course Catalog" />
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : canAdvanceNextLevel ? (
+                <div className="learning-path-action-card__inner is-success">
+                  <div className="learning-path-action-card__copy">
+                    <span className="learning-path-action-kicker is-green">
+                      <Trophy size={13} aria-hidden="true" />
+                      <BilingualText vi={`Đã mở khóa cấp ${progression.nextLevel}`} en={`${progression.nextLevel} unlocked`} />
+                    </span>
+                    <h2>
+                      <BilingualText
+                        vi={assessment?.score != null
+                          ? `Chúc mừng! Bạn đã đạt ${assessment.score}% và hoàn thành trình độ ${currentLevel}`
+                          : `Chúc mừng! Bạn đã hoàn thành lộ trình ${currentLevel}`}
+                        en={assessment?.score != null
+                          ? `Congratulations! You scored ${assessment.score}% and completed ${currentLevel}`
+                          : `Congratulations! You completed your ${currentLevel} learning path`}
+                      />
+                    </h2>
+                    <p>
+                      <BilingualText
+                        vi={`Xem và chọn các khóa học ${progression.nextLevel} phù hợp bên dưới để bắt đầu hành trình cấp độ mới.`}
+                        en={`Review and select your ${progression.nextLevel} courses below to start the next level.`}
+                      />
+                    </p>
+                  </div>
+                  <div className="learning-path-action-card__cta-wrap">
+                    <button
+                      type="button"
+                      className="learning-path-primary-cta is-green"
+                      onClick={focusNextLevelPanel}
+                    >
+                      <Trophy size={16} aria-hidden="true" />
+                      <BilingualText vi={`Xem lộ trình ${progression.nextLevel}`} en={`View next learning path`} />
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ) : assessmentInHeroAction ? (
+                <div className="learning-path-action-card__inner is-assessment">
+                  <div className="learning-path-action-card__copy">
+                    <span className="learning-path-action-kicker is-orange">
+                      <Award size={13} aria-hidden="true" />
+                      <BilingualText
+                        vi={assessment.status === 'NEEDS_REVIEW' ? 'Chưa đạt bài tổng kết' : 'Sẵn sàng làm bài tổng kết'}
+                        en={assessment.status === 'NEEDS_REVIEW' ? 'Needs more practice' : 'Final assessment unlocked'}
+                      />
+                    </span>
+                    <h2>
+                      <BilingualText
+                        vi={assessment.status === 'NEEDS_REVIEW' && assessment.score != null
+                          ? `Kết quả gần nhất: ${assessment.score}% (cần ${assessment.passingScore}%)`
+                          : assessment.nextLevel
+                            ? `Hoàn thành tất cả khóa học ${currentLevel} — Làm bài tổng kết để lên ${assessment.nextLevel}`
+                            : `Hoàn thành tất cả khóa học ${currentLevel} — Làm bài kiểm tra tổng kết`}
+                        en={assessment.status === 'NEEDS_REVIEW' && assessment.score != null
+                          ? `Latest score: ${assessment.score}% (${assessment.passingScore}% required)`
+                          : assessment.nextLevel
+                            ? `All ${currentLevel} courses completed — Take the final assessment to unlock ${assessment.nextLevel}`
+                            : `All ${currentLevel} courses completed — Take the final assessment`}
+                      />
+                    </h2>
+                    <p>
+                      <ShieldCheck size={14} className="inline-icon" aria-hidden="true" />{' '}
+                      <BilingualText
+                        vi={assessment.status === 'NEEDS_REVIEW'
+                          ? 'Ôn lại các nội dung gợi ý ở cột bên phải rồi làm lại bài kiểm tra.'
+                          : `Điểm đạt yêu cầu: ${assessment.passingScore}% để xác nhận hoàn thành ${currentLevel}${assessment.nextLevel ? ` và mở khóa ${assessment.nextLevel}` : ''}.`}
+                        en={assessment.status === 'NEEDS_REVIEW'
+                          ? 'Review the suggested topics in the right panel, then retake the assessment.'
+                          : `Score at least ${assessment.passingScore}% to complete ${currentLevel}${assessment.nextLevel ? ` and unlock ${assessment.nextLevel}` : ''}.`}
+                      />
+                    </p>
+                  </div>
+                  <div className="learning-path-action-card__cta-wrap">
+                    <button
+                      type="button"
+                      className="learning-path-primary-cta"
+                      disabled={path.saving}
+                      onClick={triggerAssessmentStart}
+                    >
+                      <Award size={16} aria-hidden="true" />
+                      <BilingualText
+                        vi={assessment.status === 'NEEDS_REVIEW'
+                          ? 'Làm lại bài kiểm tra'
+                          : assessment.status === 'IN_PROGRESS'
+                            ? 'Tiếp tục bài kiểm tra'
+                            : 'Bắt đầu bài kiểm tra'}
+                        en={assessment.status === 'NEEDS_REVIEW'
+                          ? 'Retake assessment'
+                          : assessment.status === 'IN_PROGRESS'
+                            ? 'Resume assessment'
+                            : 'Start final assessment'}
+                      />
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ) : isMaxLevelDone || isNextLevelUnavailable ? (
+                <div className="learning-path-action-card__inner is-success">
+                  <div className="learning-path-action-card__copy">
+                    <span className="learning-path-action-kicker is-green">
+                      <Trophy size={13} aria-hidden="true" />
+                      <BilingualText
+                        vi={isMaxLevelDone ? 'Hoàn thành cấp độ cao nhất' : `Hoàn thành lộ trình ${currentLevel}`}
+                        en={isMaxLevelDone ? 'Highest level achieved' : `${currentLevel} path completed`}
+                      />
+                    </span>
+                    <h2>
+                      <BilingualText
+                        vi={isMaxLevelDone
+                          ? 'Chúc mừng bạn đã hoàn thành lộ trình tiếng Việt C2!'
+                          : `Bạn đã hoàn thành toàn bộ khóa học ${currentLevel}`}
+                        en={isMaxLevelDone
+                          ? 'Congratulations on completing the C2 Vietnamese path!'
+                          : `You completed all courses in your ${currentLevel} path`}
+                      />
+                    </h2>
+                    <p>
+                      <BilingualText
+                        vi="Khám phá thêm khóa học hoặc tiếp tục luyện tập cùng AI Tutor."
+                        en="Explore more courses in the catalog or keep practicing with AI Tutor."
+                      />
+                    </p>
+                  </div>
+                  <div className="learning-path-action-card__cta-wrap">
+                    <Link className="learning-path-primary-cta" to={catalogPath}>
+                      <BilingualText vi="Mở Course Catalog" en="Open Course Catalog" />
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              ) : currentAccessibleCourse ? (
+                <div className="learning-path-action-card__inner">
+                  <div className="learning-path-action-card__copy">
+                    <span className="learning-path-action-kicker is-orange">
+                      <Play size={12} fill="currentColor" aria-hidden="true" />
+                      <BilingualText vi="Tiếp tục học" en="Continue learning" />
+                    </span>
+                    <h2>{titleOf(currentAccessibleCourse, language)}</h2>
+                    <p>
+                      {currentAccessibleCourse.nextLesson
+                        ? (isVi
+                          ? `Bài tiếp theo: ${titleOf(currentAccessibleCourse.nextLesson, 'vi')}`
+                          : `Next lesson: ${titleOf(currentAccessibleCourse.nextLesson, 'en')}`)
+                        : (isVi
+                          ? `${currentAccessibleCourse.completedLessons || 0}/${currentAccessibleCourse.totalLessons || 0} bài học đã hoàn thành`
+                          : `${currentAccessibleCourse.completedLessons || 0}/${currentAccessibleCourse.totalLessons || 0} lessons completed`)}
+                    </p>
+                    <div className="learning-path-action-progress">
+                      <div className="learning-path-action-progress__bar">
+                        <span style={{ width: `${currentAccessibleCourse.progressPercentage || 0}%` }} />
+                      </div>
+                      <strong>{currentAccessibleCourse.progressPercentage || 0}%</strong>
+                    </div>
+                  </div>
+                  <div className="learning-path-action-card__cta-wrap">
+                    {currentAccessibleCourse.finalQuizId != null
+                      && currentAccessibleCourse.allLessonsCompleted
+                      && !currentAccessibleCourse.finalQuizPassed ? (
+                        <Link className="learning-path-primary-cta" to={`/quizzes/${currentAccessibleCourse.finalQuizId}`}>
+                          <FileCheck2 size={16} aria-hidden="true" />
+                          <BilingualText vi="Làm quiz cuối khóa" en="Take course quiz" />
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </Link>
+                      ) : currentAccessibleCourse.nextLesson ? (
+                        <Link
+                          className="learning-path-primary-cta"
+                          to={`/courses/${currentAccessibleCourse.id}/lessons/${currentAccessibleCourse.nextLesson.id}`}
+                        >
+                          <Play size={15} fill="currentColor" aria-hidden="true" />
+                          <BilingualText vi="Tiếp tục học" en="Continue learning" />
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </Link>
+                      ) : (
+                        <Link className="learning-path-primary-cta" to={`/courses/${currentAccessibleCourse.id}`}>
+                          <BilingualText vi="Mở khóa học" en="Open course" />
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </Link>
+                      )}
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          )}
+
+          {/* 5. Unified Progress, Assessment & Next-Level Container */}
+          <section
+            className={`learning-path-unified-card ${assessmentOpen ? 'is-assessment-open' : ''}`}
+            aria-labelledby={!assessmentOpen ? 'learning-path-unified-heading' : undefined}
+          >
+            {!assessmentOpen && (
+              <header className="learning-path-unified-card__header">
+                <h2 id="learning-path-unified-heading">
+                  <BilingualText
+                    vi={currentLevel ? `Tiến độ và đánh giá lộ trình ${currentLevel}` : 'Tiến độ và đánh giá lộ trình'}
+                    en={currentLevel ? `${currentLevel} Learning Path Progress & Assessment` : 'Learning Path Progress & Assessment'}
+                  />
+                </h2>
+              </header>
+            )}
+
+            {/* 5a. Active or Recommended Course Sequence */}
+            {!assessmentOpen && (
+              activePath.length > 0 ? (
+                <NextLevelProgressionCard
+                  progression={progression}
+                  activePath={activePath}
+                  roadmapCourseId={roadmapCourse?.id}
+                  language={language}
+                  saving={path.saving}
+                  section="checklist"
+                  catalogPath={catalogPath}
+                  onSelectCourse={selectRoadmapCourse}
+                />
+              ) : recommendedPath.length > 0 ? (
+                <section className="learning-path-course-path" aria-labelledby="recommended-sequence-heading">
+                <div className="learning-path-section-heading">
+                  <div>
+                    <h2 id="recommended-sequence-heading">
+                      <BilingualText vi="Lộ trình khóa học đề xuất" en="Recommended course sequence" />
+                    </h2>
+                    <p>
+                      <BilingualText
+                        vi="Chọn các khóa học bạn muốn đưa vào lộ trình. Bạn sẽ học lần lượt theo thứ tự: hoàn thành khóa trước để mở khóa tiếp theo."
+                        en="Choose which courses to include in your path. Courses unlock sequentially once the preceding course is completed."
+                      />
+                    </p>
+                  </div>
+                  <div className="learning-path-course-path-toolbar">
+                    <span>
+                      <BilingualText
+                        vi={`Đã chọn ${selectedRecommendedCourses.length}/${recommendedPath.length} khóa học`}
+                        en={`${selectedRecommendedCourses.length}/${recommendedPath.length} selected`}
+                      />
+                    </span>
+                    <button
+                      type="button"
+                      className="secondary learning-path-course-path-toggle"
+                      disabled={path.saving}
+                      onClick={toggleAllRecommendedCourses}
+                    >
+                      {allRecommendedSelected
+                        ? <BilingualText vi="Bỏ chọn tất cả" en="Clear all" />
+                        : <BilingualText vi="Chọn tất cả" en="Select all" />}
+                    </button>
+                  </div>
+                </div>
+                <ol>
+                  {recommendedPath.map((course) => {
+                    const id = courseIdOf(course);
+                    const checked = selectedRecommendedIds.includes(id);
+                    const selectedOrder = checked ? selectedRecommendedCourses.indexOf(course) + 1 : null;
+                    return (
+                      <li key={id} className={checked ? 'is-selected' : 'is-off'}>
+                        <label className="course-path-select-label">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={path.saving}
+                            onChange={() => toggleRecommendedCourse(id)}
+                          />
+                          <span className="course-path-check" aria-hidden="true">
+                            {checked ? <Check size={13} strokeWidth={3} /> : null}
+                          </span>
+                          <span className="course-path-order">{selectedOrder ?? '–'}</span>
+                        </label>
+                        <div>
+                          <div className="course-path-meta">
+                            <small>
+                              {course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}
+                            </small>
+                          </div>
+                          <strong>{titleOf(course, language)}</strong>
+                          {descriptionOf(course, language) && <p>{descriptionOf(course, language)}</p>}
+                        </div>
+                        <Link
+                          to={`/courses/${id}`}
+                          aria-label={bilingualLabel(`Xem ${titleOf(course, 'vi')}`, `View ${titleOf(course, 'en')}`)}
+                        >
+                          <ChevronRight size={18} />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <div className="learning-path-course-path-actions">
+                  <button
+                    type="button"
+                    className="learning-path-apply-selected-btn"
+                    disabled={path.saving || selectedRecommendedCourses.length === 0 || isActivePathSelection(selectedRecommendedCourses)}
+                    onClick={applyInlineSelectedCourses}
+                  >
+                    <Compass size={15} aria-hidden="true" />
                     <BilingualText
                       vi={`Áp dụng lộ trình đã chọn (${selectedRecommendedCourses.length} khóa học)`}
                       en={`Apply selected path (${selectedRecommendedCourses.length} ${selectedRecommendedCourses.length === 1 ? 'course' : 'courses'})`}
                     />
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+                </section>
+              ) : null
+            )}
+
+            {!assessmentOpen && (activePath.length > 0 || recommendedPath.length > 0) && assessment && path.data.pathStatus !== 'NOT_STARTED' && (
+              <hr className="learning-path-unified-divider" />
+            )}
+
+            {/* 5b. Final Assessment Summary (stays mounted during attempt/result) */}
+            {assessment && path.data.pathStatus !== 'NOT_STARTED' && (
+              <PathFinalAssessment
+                key={assessment.revision}
+                assessment={assessment}
+                currentLevel={currentLevel}
+                updatePath={path.updatePath}
+                onAdvance={advanceToNextPath}
+                onAttemptOpenChange={setAssessmentOpen}
+                startTriggerRef={assessmentControlRef}
+                hidePrimaryCta={assessmentInHeroAction || canAdvanceNextLevel}
+              />
+            )}
+
+            {!assessmentOpen && progression && (
+              <>
+                <hr className="learning-path-unified-divider" />
+                {/* 5c. Compact Next-Level Preview / Unlock Block */}
+                <NextLevelProgressionCard
+                  progression={progression}
+                  activePath={activePath}
+                  roadmapCourseId={roadmapCourse?.id}
+                  language={language}
+                  saving={path.saving}
+                  section="next-level"
+                  catalogPath={catalogPath}
+                  onAdvance={advanceToNextPath}
+                />
+              </>
+            )}
+          </section>
+
+          {/* 6. Detailed Lesson Roadmap (full-width) */}
+          {!assessmentOpen && (
+            <div className="learning-path-detail-grid is-single-column">
+              <div className="learning-path-main-column">
+                <section className="learning-path-roadmap" aria-labelledby="learning-path-roadmap-heading">
+                  <div className="learning-path-section-heading">
+                    <div>
+                      <h2 id="learning-path-roadmap-heading">
+                        <BilingualText vi="Lộ trình bài học chi tiết" en="Detailed Lesson Roadmap" />
+                      </h2>
+                      <p>
+                        {roadmapCourse
+                          ? titleOf(roadmapCourse, language)
+                          : <BilingualText vi="Chưa có khóa học được chọn" en="No course selected" />}
+                        {path.data?.roadmapPreview && <> · <BilingualText vi="Bản xem trước" en="Preview" /></>}
+                      </p>
+                    </div>
+                    {roadmapCourse && (
+                      <Link to={`/courses/${roadmapCourse.id}`}>
+                        <BilingualText vi="Chi tiết khóa học" en="Course details" />
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </Link>
+                    )}
+                  </div>
+
+                  {activePath.length > 1 && (
+                    <div className="learning-path-roadmap-tabs" role="tablist" aria-label={bilingualLabel('Chọn khóa học trong lộ trình', 'Choose a course on your path')}>
+                      {activePath.map((course, index) => {
+                        const selected = roadmapCourse?.id === course.id;
+                        return (
+                          <button
+                            key={course.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            className={`roadmap-course-tab ${selected ? 'is-selected' : ''} ${course.courseCompleted ? 'is-done' : ''} ${course.pathLocked ? 'is-locked' : ''}`}
+                            disabled={path.saving || selected}
+                            onClick={() => selectRoadmapCourse(course.id)}
+                            title={course.pathLocked ? bilingualLabel('Mở khi hoàn thành khóa học trước', 'Opens after the previous course') : undefined}
+                          >
+                            <span>{course.courseCompleted ? <Check size={12} /> : course.pathLocked ? <Lock size={11} /> : index + 1}</span>
+                            <strong>{titleOf(course, language)}</strong>
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
-                  <ArrowRight size={14} />
-                </button>
+
+                  {roadmapCourse?.pathLocked && (
+                    <div className="learning-path-locked-note" role="status">
+                      <div className="learning-path-locked-note__lead">
+                        <span className="learning-path-locked-note__icon" aria-hidden="true">
+                          <Lock size={15} />
+                        </span>
+                        <span className="learning-path-locked-note__text">
+                          <BilingualText
+                            vi={`Khóa học này sẽ mở khi bạn hoàn thành “${roadmapCourse.unlockAfterTitleVi || roadmapCourse.unlockAfterTitle || 'khóa học trước'}” (học hết bài và qua bài kiểm tra cuối khóa).`}
+                            en={`This course opens once you complete “${roadmapCourse.unlockAfterTitle || 'the previous course'}” (all lessons and its final assessment).`}
+                          />
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {roadmapCourse && !roadmapCourse.isEnrolled && (
+                    <div className="learning-path-locked-note learning-path-locked-note--enrollment" role="status">
+                      <div className="learning-path-locked-note__lead">
+                        <span className="learning-path-locked-note__icon" aria-hidden="true">
+                          <Lock size={15} />
+                        </span>
+                        <span className="learning-path-locked-note__text">
+                          <BilingualText
+                            vi="Bạn chưa đăng ký khóa học này. Hãy áp dụng lộ trình hoặc đăng ký khóa học để bắt đầu học."
+                            en="You have not enrolled in this course yet. Apply the learning path or enroll in the course to start learning."
+                          />
+                        </span>
+                      </div>
+                      <div className="learning-path-locked-note__actions">
+                        {recommendedPath.some(item => courseIdOf(item) === roadmapCourse.id) && (
+                          <button
+                            type="button"
+                            className="learning-path-locked-note__apply-btn"
+                            onClick={() => setPickingPath(true)}
+                          >
+                            <BilingualText vi="Áp dụng lộ trình" en="Apply learning path" />
+                          </button>
+                        )}
+                        <Link
+                          to={`/courses/${roadmapCourse.id}`}
+                          className="learning-path-locked-note__enroll-btn"
+                        >
+                          <BilingualText vi="Đăng ký khóa học" en="Enroll in course" />
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+
+                  <Roadmap
+                    stages={roadmapStages}
+                    courseId={roadmapCourse?.id}
+                    course={roadmapCourse}
+                    language={language}
+                    onLockedClick={explainRoadmapLock}
+                  />
+                </section>
+              </div>
+            </div>
+          )}
+
+          {/* 7. Recommended Courses for Current Proficiency Level */}
+          {!assessmentOpen && exactCourses.length > 0 && (
+            <section className="learning-path-courses" aria-labelledby="learning-path-recommended-heading">
+              <div className="learning-path-section-heading">
+                <div>
+                  <h2 id="learning-path-recommended-heading">
+                    <BilingualText
+                      vi={currentLevel ? `Các khóa học gợi ý trong lộ trình ${currentLevel}` : 'Các khóa học gợi ý trong lộ trình'}
+                      en={currentLevel ? `Recommended courses for ${currentLevel}` : 'Recommended courses for your path'}
+                    />
+                  </h2>
+                  <p>
+                    <BilingualText
+                      vi={currentLevel
+                        ? `Các khóa học phù hợp với trình độ ${currentLevel} và mục tiêu học tập của bạn.`
+                        : 'Các khóa học phù hợp với trình độ hiện tại và mục tiêu học tập của bạn.'}
+                      en={currentLevel
+                        ? `Published courses aligned with your ${currentLevel} proficiency level and goals.`
+                        : 'Published courses aligned with your current proficiency level and goals.'}
+                    />
+                  </p>
+                </div>
+                <Link to={catalogPath}>
+                  <BilingualText vi="Mở Course Catalog" en="Open Course Catalog" />
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="learning-path-recommended-grid">
+                {exactCourses.map((item) => {
+                  const activeMatch = activeCourseMap.get(courseIdOf(item));
+                  const isEnrolled = Boolean(activeMatch?.isEnrolled ?? item.isEnrolled);
+                  const isCompleted = Boolean(activeMatch?.courseCompleted ?? (item.status === 'COMPLETED' || item.progressPercentage === 100));
+                  const completedLessons = activeMatch?.completedLessons ?? item.completedLessons ?? 0;
+                  const totalLessons = activeMatch?.totalLessons ?? item.totalLessons ?? item.lessonCount ?? 0;
+                  const progressPercentage = activeMatch?.progressPercentage ?? item.progressPercentage ?? 0;
+                  const enrollment = isEnrolled
+                    ? {
+                        isEnrolled: true,
+                        status: isCompleted
+                          ? 'COMPLETED'
+                          : (completedLessons > 0 || progressPercentage > 0 || activeMatch?.courseInProgress ? 'IN_PROGRESS' : 'ENROLLED'),
+                        completedLessons,
+                        totalLessons,
+                        progressPercentage,
+                      }
+                    : null;
+
+                  return (
+                    <CourseCard
+                      key={item.id}
+                      course={item}
+                      enrollment={enrollment}
+                    />
+                  );
+                })}
               </div>
             </section>
           )}
 
-          {/* Interactive Roadmap */}
-          <section className="learning-path-roadmap">
-            <div className="learning-path-section-heading">
-              <div>
-                <h2><BilingualText vi="Lộ trình tương tác" en="Interactive Roadmap" /></h2>
-                <p>
-                  {roadmapCourse ? titleOf(roadmapCourse, language) : <BilingualText vi="Chưa có lộ trình khả dụng" en="No path available" />}
-                  {path.data?.roadmapPreview && <> · <BilingualText vi="Bản xem trước" en="Preview" /></>}
-                </p>
-              </div>
-              {roadmapCourse && (
-                <Link to={`/courses/${roadmapCourse.id}`}>
-                  <BilingualText vi="Chi tiết khóa học" en="Course details" />
-                  <ArrowRight size={14} />
+          {/* 8. Additional Recommended Courses (when no exact path or nearest alternatives exist) */}
+          {!assessmentOpen && exactCourses.length === 0 && nearestCourses.length > 0 && (
+            <section className="learning-path-courses">
+              <div className="learning-path-section-heading">
+                <div>
+                  <h2><BilingualText vi="Khóa học gợi ý thêm" en="Additional Recommended Courses" /></h2>
+                  <p>
+                    <BilingualText
+                      vi="Các lựa chọn gần nhất với trình độ hiện tại của bạn."
+                      en="Nearest published options for your current level."
+                    />
+                  </p>
+                </div>
+                <Link to={catalogPath}>
+                  <BilingualText vi="Mở Course Catalog" en="Open Course Catalog" />
+                  <ArrowRight size={14} aria-hidden="true" />
                 </Link>
-              )}
-            </div>
-            {activePath.length > 1 && (
-              <div className="learning-path-roadmap-tabs" role="tablist" aria-label={bilingualLabel('Chọn khóa học trong lộ trình', 'Choose a course on your path')}>
-                {activePath.map((course, index) => {
-                  const selected = roadmapCourse?.id === course.id;
+              </div>
+              <div className="learning-path-course-list">
+                {nearestCourses.map(item => {
+                  const reason = REASON_LABELS[item.recommendationReason] || REASON_LABELS.NEAREST_LEVEL;
                   return (
-                    <button
-                      key={course.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      className={`roadmap-course-tab ${selected ? 'is-selected' : ''} ${course.courseCompleted ? 'is-done' : ''} ${course.pathLocked ? 'is-locked' : ''}`}
-                      disabled={path.saving || selected}
-                      onClick={() => selectRoadmapCourse(course.id)}
-                      title={course.pathLocked ? bilingualLabel('Mở khi hoàn thành khóa học trước', 'Opens after the previous course') : undefined}
-                    >
-                      <span>{course.courseCompleted ? <Check size={12} /> : course.pathLocked ? <Lock size={11} /> : index + 1}</span>
-                      <strong>{titleOf(course, language)}</strong>
-                    </button>
+                    <Link key={item.id} to={`/courses/${item.id}`}>
+                      <span>{item.level}</span>
+                      <strong>{titleOf(item, language)}</strong>
+                      <small><BilingualText vi={reason[0]} en={reason[1]} /></small>
+                    </Link>
                   );
                 })}
               </div>
-            )}
-            {roadmapCourse?.pathLocked && (
-              <div className="learning-path-locked-note" role="status">
-                <div className="learning-path-locked-note__lead">
-                  <span className="learning-path-locked-note__icon" aria-hidden="true">
-                    <Lock size={15} />
-                  </span>
-                  <span className="learning-path-locked-note__text">
-                    <BilingualText
-                      vi={`Khóa học này sẽ mở khi bạn hoàn thành “${roadmapCourse.unlockAfterTitleVi || roadmapCourse.unlockAfterTitle || 'khóa học trước'}” (học hết bài và qua bài kiểm tra cuối khóa).`}
-                      en={`This course opens once you complete “${roadmapCourse.unlockAfterTitle || 'the previous course'}” (all lessons and its final assessment).`}
-                    />
-                  </span>
-                </div>
-              </div>
-            )}
-            {roadmapCourse && !roadmapCourse.isEnrolled && (
-              <div className="learning-path-locked-note learning-path-locked-note--enrollment" role="status">
-                <div className="learning-path-locked-note__lead">
-                  <span className="learning-path-locked-note__icon" aria-hidden="true">
-                    <Lock size={15} />
-                  </span>
-                  <span className="learning-path-locked-note__text">
-                    <BilingualText
-                      vi="Bạn chưa đăng ký khóa học này. Hãy áp dụng lộ trình hoặc đăng ký khóa học để bắt đầu học."
-                      en="You have not enrolled in this course yet. Apply the learning path or enroll in the course to start learning."
-                    />
-                  </span>
-                </div>
-                <div className="learning-path-locked-note__actions">
-                  {recommendedPath.some(item => courseIdOf(item) === roadmapCourse.id) && (
-                    <button
-                      type="button"
-                      className="learning-path-locked-note__apply-btn"
-                      onClick={() => setPickingPath(true)}
-                    >
-                      <BilingualText vi="Áp dụng lộ trình" en="Apply learning path" />
-                    </button>
-                  )}
-                  <Link
-                    to={`/courses/${roadmapCourse.id}`}
-                    className="learning-path-locked-note__enroll-btn"
-                  >
-                    <BilingualText vi="Đăng ký khóa học" en="Enroll in course" />
-                  </Link>
-                </div>
-              </div>
-            )}
-            <Roadmap stages={roadmapStages} courseId={roadmapCourse?.id} course={roadmapCourse}
-              language={language} onLockedClick={explainRoadmapLock} />
-          </section>
-
-          {/* Recommended Courses Catalog List */}
-          <section className="learning-path-courses">
-            <div className="learning-path-section-heading">
-              <div>
-                <h2><BilingualText vi="Khóa học đề xuất" en="Recommended Courses" /></h2>
-                <p>
-                  <BilingualText
-                    vi="Xếp hạng theo trình độ, mục tiêu, điều kiện tiên quyết và trạng thái xuất bản."
-                    en="Ranked by level, goals, prerequisites, and publication status."
-                  />
-                </p>
-              </div>
-              <Link to={catalogPath}>
-                <BilingualText vi="Mở Course Catalog" en="Open Course Catalog" />
-                <ArrowRight size={14} />
-              </Link>
-            </div>
-
-            {exactCourses.length ? (
-              <div className="learning-path-course-list">
-                {exactCourses.map(item => (
-                  <button key={item.id} onClick={() => applyChosenCourses([item])} disabled={path.saving}>
-                    <span>{item.levelMin === item.levelMax ? item.level : `${item.levelMin}–${item.levelMax}`}</span>
-                    <strong>{titleOf(item, language)}</strong>
-                    <small>
-                      <BilingualText vi="Áp dụng" en="Apply" />
-                      <ChevronRight size={13} />
-                    </small>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="learning-path-empty">
-                <strong><BilingualText vi="Chưa có khóa học phù hợp chính xác" en="No exact matching course" /></strong>
-                <p>
-                  <BilingualText
-                    vi="Không tạo dữ liệu giả. Bạn có thể xem các lựa chọn gần nhất bên dưới hoặc mở Course Catalog."
-                    en="No placeholder course is created. Review the nearest options below or open Course Catalog."
-                  />
-                </p>
-                {nearestCourses.length > 0 && (
-                  <div className="learning-path-course-list">
-                    {nearestCourses.map(item => {
-                      const reason = REASON_LABELS[item.recommendationReason] || REASON_LABELS.NEAREST_LEVEL;
-                      return (
-                        <Link key={item.id} to={`/courses/${item.id}`}>
-                          <span>{item.level}</span>
-                          <strong>{titleOf(item, language)}</strong>
-                          <small><BilingualText vi={reason[0]} en={reason[1]} /></small>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-        </section>
+            </section>
+          )}
+        </div>
       </main>
       {confirmationDialog}
       {pickingPath && (
