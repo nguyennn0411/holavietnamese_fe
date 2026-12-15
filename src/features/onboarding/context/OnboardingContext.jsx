@@ -7,8 +7,11 @@ import { useAuth } from '@/features/auth/context/AuthContext';
 export const LEGACY_STORAGE_KEY = 'hola:onboarding:v1';
 
 // Khóa lưu trữ riêng cho từng người dùng.
-export const getStorageKey = (userId) => {
-  if (userId) return `hola:onboarding:user:${userId}`;
+export const getStorageKey = (user) => {
+  const id = user?.userId || user?.id;
+  if (id && user?.createdAt) {
+    return `hola:onboarding:user:${id}:${encodeURIComponent(user.createdAt)}`;
+  }
   return 'hola:onboarding:guest';
 };
 
@@ -59,8 +62,7 @@ const OnboardingContext = createContext(null);
 // Provider khảo sát.
 export function OnboardingProvider({ children }) {
   const auth = useAuth();
-  const userId = auth?.user?.userId || auth?.user?.id || null;
-  const storageKey = useMemo(() => getStorageKey(userId), [userId]);
+  const storageKey = useMemo(() => getStorageKey(auth?.user), [auth?.user?.userId, auth?.user?.id, auth?.user?.createdAt]);
 
   const [data, setData] = useState(() => readStored(storageKey));
   const currentKeyRef = useRef(storageKey);
@@ -68,8 +70,26 @@ export function OnboardingProvider({ children }) {
   // Sync in-memory state whenever active user / storageKey changes
   useEffect(() => {
     if (currentKeyRef.current !== storageKey) {
+      const oldKey = currentKeyRef.current;
       currentKeyRef.current = storageKey;
-      setData(readStored(storageKey));
+      const saved = readStored(storageKey);
+      try {
+        const guestHandoff = oldKey === 'hola:onboarding:guest'
+          && storageKey !== oldKey
+          && saved.updatedAt == null
+          && data.updatedAt != null
+          && sessionStorage.getItem('hola:onboarding:guest-session') === data.updatedAt;
+        if (guestHandoff) {
+          const claimed = { ...data, ownerKey: storageKey, syncStatus: null };
+          localStorage.setItem(storageKey, JSON.stringify(claimed));
+          sessionStorage.removeItem('hola:onboarding:guest-session');
+          setData(claimed);
+        } else {
+          setData(saved);
+        }
+      } catch {
+        setData(saved);
+      }
     }
   }, [storageKey]);
 
@@ -84,9 +104,12 @@ export function OnboardingProvider({ children }) {
 
   const update = useCallback((changes) => {
     setData((previous) => {
-      const next = { ...previous, ...changes, version: 1, updatedAt: new Date().toISOString() };
+      const next = { ...previous, ...changes, version: 1, updatedAt: new Date().toISOString(),
+        ownerKey: currentKeyRef.current === 'hola:onboarding:guest' ? null : currentKeyRef.current };
       try {
         localStorage.setItem(currentKeyRef.current, JSON.stringify(next));
+        if (currentKeyRef.current === 'hola:onboarding:guest')
+          sessionStorage.setItem('hola:onboarding:guest-session', next.updatedAt);
       } catch (err) {
         console.warn('Failed to save onboarding to localStorage:', err);
       }
@@ -99,6 +122,7 @@ export function OnboardingProvider({ children }) {
       localStorage.removeItem(currentKeyRef.current);
       localStorage.removeItem(LEGACY_STORAGE_KEY);
       localStorage.removeItem('hola:onboarding:guest');
+      sessionStorage.removeItem('hola:onboarding:guest-session');
     } catch {}
     setData(initialOnboardingData);
   }, []);

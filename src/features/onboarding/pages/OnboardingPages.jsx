@@ -4,7 +4,7 @@
  */
 import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Medal, Play, ShieldCheck, Volume2, X } from 'lucide-react';
 import {
@@ -16,8 +16,8 @@ import { useOnboarding } from '../context/OnboardingContext';
 import { Brand, Confetti, LessonHeader, Mascot, OnboardingLayout, PrimaryButton, SelectionCard } from '../components/OnboardingUI';
 import { buildLearningPathPath, buildOnboardingRecommendation } from '../services/recommendationEngine';
 import { onboardingService } from '../services/onboardingService';
+import { getStorageKey } from '../context/OnboardingContext';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { notifyUserLevelChanged } from '@/shared/utils/userLevel';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { requestAppTour } from '@/shared/components/learner/AppTour';
@@ -1103,15 +1103,16 @@ export function CompletionPage() {
   const { data } = useOnboarding();
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, fetchProfile, updateCurrentUser } = useAuth();
+  const { isAuthenticated, user, fetchProfile, updateCurrentUser } = useAuth();
   const [saving, setSaving] = useState(false);
+  const [syncError, setSyncError] = useState(false);
   const syncTaskRef = useRef(null);
   const mode = location.state?.mode || (data.placementTestCompleted ? 'placement' : 'lesson');
   const result = mode === 'placement' ? data.placementResult : data.firstLessonResult;
   if (!result) return <Navigate to="/onboarding/learning-path" replace />;
 
-  const recommendation = data.recommendation || buildOnboardingRecommendation(data);
-  const learningPathPath = buildLearningPathPath(recommendation);
+  const recommendation = buildOnboardingRecommendation({ ...data,
+    placementResult: mode === 'placement' ? result : data.placementResult });
 
   // Preload next page bundle and pre-sync onboarding results to backend in background
   useEffect(() => {
@@ -1119,47 +1120,36 @@ export function CompletionPage() {
     import('@/features/learning/learning-path/pages/LearningPathPage').catch(() => { });
 
     // 2. Pre-sync progress to database while user is reviewing their results
-    if (isAuthenticated && !data.onboardingCompleted && !syncTaskRef.current) {
-      syncTaskRef.current = onboardingService.syncProgress(data)
-        .then(() => {
-          if (updateCurrentUser) {
-            updateCurrentUser({
-              onboardingCompleted: true,
-              targetLevel: recommendation.targetLevel,
-            });
-          }
-          notifyUserLevelChanged(recommendation.targetLevel);
-          if (fetchProfile) fetchProfile().catch(() => { });
-        })
+    if (isAuthenticated && data.ownerKey === getStorageKey(user) && !syncTaskRef.current) {
+      syncTaskRef.current = onboardingService.syncProgress(data, user)
         .catch((err) => {
           console.warn('[Onboarding] Background sync error:', err);
           syncTaskRef.current = null;
+          setSyncError(true);
+          return null;
         });
     }
-  }, [isAuthenticated, data, updateCurrentUser, fetchProfile]);
+  }, [isAuthenticated, data, user]);
 
   const handleShowRecommendations = async () => {
     setSaving(true);
+    setSyncError(false);
     try {
-      if (syncTaskRef.current) {
-        // Wait for background sync if still in-flight
-        await syncTaskRef.current;
+      const synced = await (syncTaskRef.current || onboardingService.syncProgress(data, user));
+      if (!synced?.success || !synced?.profile?.onboardingCompleted
+          || !synced?.path || synced.path.requiresLevel) {
+        throw new Error('Onboarding has not been saved.');
       }
-      await onboardingService.syncProgress();
-      await fetchProfile();
-      if (updateCurrentUser) {
-        updateCurrentUser({
-          onboardingCompleted: true,
-          targetLevel: recommendation.targetLevel,
-        });
-      }
-      notifyUserLevelChanged(recommendation.targetLevel);
+      const profile = await fetchProfile();
+      if (!profile?.onboardingCompleted) throw new Error('Profile confirmation failed.');
+      updateCurrentUser?.({ onboardingCompleted: true, targetLevel: synced.level });
       // Show the header/sidebar tour once the learner lands on their learning path.
       requestAppTour();
-      navigate(learningPathPath);
+      navigate(buildLearningPathPath({ ...recommendation, targetLevel: synced.level }));
     } catch {
       // Keep the result visible so the learner can retry saving without losing answers.
       syncTaskRef.current = null;
+      setSyncError(true);
     } finally {
       setSaving(false);
     }
@@ -1349,6 +1339,17 @@ export function CompletionPage() {
                 ? <BilingualText vi="LƯU VÀ XEM LỘ TRÌNH ĐỀ XUẤT" en="SAVE AND VIEW MY RECOMMENDED PATH" />
                 : <BilingualText vi="LƯU VÀ XEM KHÓA HỌC PHÙ HỢP" en="SAVE AND VIEW MATCHING COURSES" />}
           </PrimaryButton>
+          {syncError && <p role="alert" className="ob-note">
+            <BilingualText
+              vi={isAuthenticated
+                ? 'Chưa lưu được kết quả lên hệ thống. Bài làm của bạn vẫn được giữ; hãy thử lại.'
+                : 'Hãy đăng nhập để lưu kết quả. Bài làm của bạn vẫn được giữ trên thiết bị này.'}
+              en={isAuthenticated
+                ? 'Your result could not be saved. Your answers are still here; please try again.'
+                : 'Sign in to save your result. Your answers remain on this device.'}
+            />
+            {!isAuthenticated && <Link to="/login"><BilingualText vi="Đăng nhập" en="Sign in" /></Link>}
+          </p>}
         </div>
       </main>
     </div>

@@ -31,6 +31,7 @@ import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import { ApplyPathDialog } from '../components/ApplyPathDialog';
 import { courseIdOf, inCourseOrder, lockRoadmapStages, withSequentialPathLocks } from '../utils/courseOrder';
 import { needsLearningPathOnboarding } from '../utils/onboardingGate';
+import { onboardingService } from '@/features/onboarding/services/onboardingService';
 import { goalOption } from '@/features/learning/learning-path/constants/goalOptions';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
 
@@ -126,6 +127,48 @@ function LevelRequired({ saving, onSave }) {
       </section>
     </main>
   );
+}
+
+function PlacementSyncRecovery({ data, user, fetchProfile, updateCurrentUser, reload }) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const started = useRef(false);
+  const retry = useCallback(async () => {
+    if (saving) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      const synced = await onboardingService.syncProgress(data, user);
+      if (!synced?.success || synced.path?.requiresLevel) throw new Error('Placement sync is incomplete');
+      await reload();
+      const profile = await fetchProfile();
+      if (!profile?.onboardingCompleted) throw new Error('Profile verification failed');
+      updateCurrentUser?.({ onboardingCompleted: true, targetLevel: synced.level });
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }, [data, user, fetchProfile, updateCurrentUser, reload, saving]);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    retry();
+  }, [retry]);
+
+  return <main className="learning-path-simple-page">
+    <section className="learning-path-simple-card learning-path-state" role="status">
+      <h1><BilingualText vi="Đang khôi phục kết quả kiểm tra" en="Restoring your placement result" /></h1>
+      <p><BilingualText
+        vi={failed ? 'Chưa đồng bộ được kết quả. Bài làm vẫn được lưu; hãy thử lại.' : 'Vui lòng chờ xác nhận kết quả đã lưu trên hệ thống.'}
+        en={failed ? 'Your result has not synced yet. Your answers are saved; please try again.' : 'Please wait while we verify your saved result.'}
+      /></p>
+      {failed && <button type="button" onClick={retry} disabled={saving}>
+        <RefreshCw size={15} /><BilingualText vi="Thử đồng bộ lại" en="Retry sync" />
+      </button>}
+    </section>
+  </main>;
 }
 
 // Sơ đồ các chặng của lộ trình.
@@ -411,6 +454,12 @@ export function LearningPathPage() {
 
   if (path.loading) return <LearningPathSkeleton />;
   if (!path.data) return <LearningPathSkeleton/>;
+  const pendingPlacement = onboardingService.readGuestProgress(user);
+  if (pendingPlacement?.placementTestCompleted && pendingPlacement?.placementResult
+      && (path.data.requiresLevel || user?.onboardingCompleted !== true)) {
+    return <PlacementSyncRecovery data={pendingPlacement} user={user}
+      fetchProfile={fetchProfile} updateCurrentUser={updateCurrentUser} reload={path.reload} />;
+  }
   if (needsLearningPathOnboarding(user, path.data)) {
     return (
       <Navigate

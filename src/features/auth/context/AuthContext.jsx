@@ -169,10 +169,10 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('token', token);
         markHasAccount();
 
-        // Clear guest/legacy onboarding cache so it never contaminates the logged-in user
+        // Legacy account-agnostic data is unsafe. Keep the current tab's guest draft;
+        // OnboardingProvider can claim it only for the freshly authenticated account.
         try {
           localStorage.removeItem('hola:onboarding:v1');
-          localStorage.removeItem('hola:onboarding:guest');
         } catch {
           // Storage can be unavailable in restricted browser contexts.
         }
@@ -253,10 +253,9 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('token', token);
         markHasAccount();
 
-        // Clear guest/legacy onboarding cache so it never contaminates the logged-in user
+        // Preserve a current-tab guest draft for the authenticated account handoff.
         try {
           localStorage.removeItem('hola:onboarding:v1');
-          localStorage.removeItem('hola:onboarding:guest');
         } catch {
           // Storage can be unavailable in restricted browser contexts.
         }
