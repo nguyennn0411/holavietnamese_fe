@@ -1,7 +1,7 @@
 /**
  * Thông tin và ảnh bìa khóa học.
  */
-import { BilingualText } from '@/shared/components/common/BilingualText';
+import { useTextLanguage } from '@/shared/components/common/BilingualText';
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { BookOpen, Clock } from 'lucide-react';
 
@@ -55,7 +55,14 @@ export function getCourseCover(course) {
 
 // Khối thông tin khóa học.
 export function CourseInfo({ course }) {
+  const language = useTextLanguage();
+  const isVi = language === 'vi';
   const levelClass = LEVEL_BADGES[course.level] || 'bg-[#24382B] text-[#FFF7E8]';
+  const lessonCount = Number(course.totalLessons ?? course.lessonCount ?? 0);
+  const numericMinutes = course.estimatedMinutes ?? course.estimatedDuration;
+  const durationText = numericMinutes != null && Number.isFinite(Number(numericMinutes))
+    ? (isVi ? `${Math.max(0, Math.round(Number(numericMinutes)))} phút` : `${Math.max(0, Math.round(Number(numericMinutes)))} mins`)
+    : (course.durationLabel || (isVi ? '0 phút' : '0 mins'));
 
   return (
     <div className="course-meta flex items-center gap-2.5 text-xs text-[#64748B] font-medium">
@@ -64,13 +71,12 @@ export function CourseInfo({ course }) {
       </span>
       <span className="inline-flex items-center gap-1">
         <BookOpen size={13} className="text-[#FF7A00]" />
-        <span>{course.totalLessons ?? course.lessonCount ?? 0}</span>
-        <BilingualText>{"bài học"}</BilingualText>
+        <span>{isVi ? `${lessonCount} bài học` : `${lessonCount} lessons`}</span>
       </span>
       <span>•</span>
       <span className="inline-flex items-center gap-1">
         <Clock size={13} className="text-[#FF7A00]" />
-        <BilingualText>{course.durationLabel || `${course.estimatedMinutes ?? course.estimatedDuration ?? 0} phút`}</BilingualText>
+        <span>{durationText}</span>
       </span>
     </div>
   );
@@ -78,18 +84,22 @@ export function CourseInfo({ course }) {
 
 // Ảnh thu nhỏ khóa học.
 export function CourseThumbnail({ course, className = '' }) {
+  const language = useTextLanguage();
   const coverUrl = getCourseCover(course);
+  const altText = language === 'vi'
+    ? (course?.titleVi || course?.title || 'Khóa học')
+    : (course?.titleEn || course?.title || course?.titleVi || 'Course');
 
   return (
     <div className={`course-thumbnail relative w-full h-full overflow-hidden bg-stone-900 ${className}`}>
       <ContentImage
         src={coverUrl}
-        alt={course?.titleVi || course?.title || 'Khóa học'}
+        alt={altText}
         className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
         fallback={
           <img
             src={`${import.meta.env.BASE_URL}design/hero/vietnam-pho-banner.jpg`}
-            alt={course?.title || 'Khóa học'}
+            alt={altText}
             className="w-full h-full object-cover"
           />
         }
