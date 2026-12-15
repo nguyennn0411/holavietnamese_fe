@@ -1,5 +1,6 @@
 // AI Roleplay & Scenarios Service (Người 4: /ai-scenarios, /ai-scenarios/:id, /ai-roleplay/:id, /ai-sessions/:id/result)
 
+import { bilingualLabel } from '@/shared/components/common/BilingualText';
 import axiosClient from '../../../shared/api/axiosClient.js';
 import { detectInputLanguage, getCurrentUserStorageKey } from './aiTutorService.js';
 
@@ -416,6 +417,39 @@ export const SCENARIOS = [
 
 const ROLEPLAY_SESSION_STORAGE = 'hola_ai_roleplay_session_v2_';
 const ROLEPLAY_RESULT_STORAGE = 'hola_ai_roleplay_result_v2_';
+const starts = new Map();
+const finishes = new Map();
+const rpConfig = { handleRoleplayAccessError: true };
+
+function checkOwner(owner) {
+  if (owner !== getCurrentUserStorageKey()) {
+    throw new Error(bilingualLabel('Tài khoản đã thay đổi. Hãy mở lại hội thoại.', 'Account changed. Reopen the conversation.'));
+  }
+}
+
+function staleError() {
+  return new Error(bilingualLabel('Phiên cũ không còn khả dụng. Hãy bắt đầu lại hội thoại.', 'This session is unavailable. Restart the conversation.'));
+}
+
+async function ownsSession(session, owner) {
+  const res = await axiosClient.get('/api/ai/sessions', { ...rpConfig, params: { mode: 'roleplay' } });
+  checkOwner(owner);
+  const rows = res?.result ?? res;
+  if (!Array.isArray(rows)) {
+    throw new Error(bilingualLabel('Không thể xác minh phiên hội thoại.', 'Unable to validate session.'));
+  }
+  const match = rows.find(r => (
+    String(r.id) === String(session.backendSessionId)
+    && String(r.scenarioId) === String(session.scenarioId)
+    && (!r.mode || String(r.mode).toLowerCase() === 'roleplay')
+  ));
+  if (!match) return false;
+  if (match.status && String(match.status).toUpperCase() === 'COMPLETED') {
+    return Boolean(session.completionReported);
+  }
+  return true;
+}
+
 const getRoleplaySessionKey = (scenarioId) => `${ROLEPLAY_SESSION_STORAGE}${getCurrentUserStorageKey()}_${scenarioId}`;
 const getRoleplayResultKey = (scenarioId) => `${ROLEPLAY_RESULT_STORAGE}${getCurrentUserStorageKey()}_${scenarioId}`;
 const AI_PROVIDER = import.meta?.env?.VITE_AI_PROVIDER || 'openrouter';
@@ -483,6 +517,9 @@ const buildRoleplayContext = (scenario, session, lang = 'vi') => {
 };
 
 let dynamicScenarios = [...SCENARIOS];
+
+// Các lượt chấm đang chạy, để cùng một hội thoại không bị gửi AI chấm hai lần.
+const pendingReviews = new Map();
 
 // --- Objective evaluator -------------------------------------------------
 // The backend roleplay endpoint only returns the character's reply, so the
@@ -1262,20 +1299,37 @@ export const aiRoleplayService = {
 
   // Bắt đầu phiên hội thoại mới.
   async initRoleplaySession(scenarioId) {
-    const session = this.getRoleplaySession(scenarioId);
-    if (!session.backendSessionId && localStorage.getItem('token')) {
-      try {
-        const res = await axiosClient.post(`/api/ai/roleplay/start/${scenarioId}`);
-        const newId = res?.result?.id || res?.id;
-        if (newId) {
-          session.backendSessionId = newId;
-          this.saveRoleplaySession(scenarioId, session);
-        }
-      } catch (err) {
-        console.warn('[AI Roleplay] Could not init backend session:', err.message);
+    const owner = getCurrentUserStorageKey();
+    const id = this.resolveScenarioId(scenarioId);
+    if (!localStorage.getItem('token')) return this.getRoleplaySession(id);
+    const key = getRoleplaySessionKey(id);
+    if (starts.has(key)) return starts.get(key);
+
+    const request = (async () => {
+      let session = this.getRoleplaySession(id);
+      if (session.backendSessionId) {
+        const valid = await ownsSession(session, owner);
+        if (valid) return session;
+        if (session.completionReported) return session;
       }
+      checkOwner(owner);
+      localStorage.removeItem(key);
+      session = this.getRoleplaySession(id);
+      const res = await axiosClient.post(`/api/ai/roleplay/start/${id}`, undefined, rpConfig);
+      checkOwner(owner);
+      const newId = res?.result?.id || res?.id;
+      if (!newId) throw staleError();
+      session.backendSessionId = newId;
+      this.saveRoleplaySession(id, session);
+      return session;
+    })();
+
+    starts.set(key, request);
+    try {
+      return await request;
+    } finally {
+      starts.delete(key);
     }
-    return session;
   },
 
   resetRoleplaySession(scenarioId) {
@@ -1317,12 +1371,13 @@ export const aiRoleplayService = {
   },
 
   // Gửi tin nhắn của người học và nhận phản hồi AI.
-  async sendRoleplayMessage(scenarioId, userText) {
+  // userMsgId: id của tin nhắn đã hiện sẵn trên màn hình, để khi có trả lời tin đó không bị vẽ lại.
+  async sendRoleplayMessage(scenarioId, userText, userMsgId = null) {
     const session = this.getRoleplaySession(scenarioId);
     const scenario = this.getScenario(scenarioId);
 
     const userMsg = {
-      id: `rp-${Date.now()}-u`,
+      id: userMsgId || `rp-${Date.now()}-u`,
       sender: 'user',
       text: userText.trim(),
       timestamp: new Date().toISOString(),
@@ -1332,80 +1387,90 @@ export const aiRoleplayService = {
     // request to the protected backend; logged-in learners still get the real
     // AI response and the axios client can refresh an expired token.
     if (localStorage.getItem('token')) {
+      const owner = getCurrentUserStorageKey();
+      const resolvedId = this.resolveScenarioId(scenarioId);
+
+      const postMessage = async (targetSession) => {
+        const apiRes = await axiosClient.post(
+          `/api/ai/roleplay/sessions/${targetSession.backendSessionId}/messages`,
+          {
+            text: userMsg.text,
+            mode: 'roleplay',
+            provider: AI_PROVIDER,
+            model: AI_MODEL,
+            scenarioId: resolvedId,
+            language: detectInputLanguage(userMsg.text),
+            scenarioContext: buildRoleplayContext(scenario, targetSession, detectInputLanguage(userMsg.text)),
+          },
+          { ...rpConfig, timeout: AI_REQUEST_TIMEOUT_MS },
+        );
+        checkOwner(owner);
+        const response = normalizeAiPayload(unwrapAiPayload(apiRes));
+        const responseText = getAiText(response);
+        if (!responseText) {
+          throw new Error(bilingualLabel('AI chưa phản hồi. Vui lòng thử lại.', 'AI did not respond. Please try again.'));
+        }
+
+        const nextMessages = [...(targetSession.messages || []), userMsg, {
+          id: response.id || `rp-${Date.now()}-ai`,
+          sender: 'ai',
+          name: scenario.aiRole.name,
+          avatar: scenario.aiRole.avatar,
+          text: responseText,
+          translation: response.translation || '',
+          explanation: response.explanation || '',
+          timestamp: response.timestamp || new Date().toISOString(),
+        }];
+        const objectiveIds = new Set((scenario.objectives || []).map(o => o.id));
+        const aiCompletedTasks = [...new Set([
+          ...(targetSession.judgedByServer ? (targetSession.aiCompletedTasks || []) : []),
+          ...(Array.isArray(response.completedTasks) ? response.completedTasks : []),
+        ])].filter(taskId => objectiveIds.has(taskId));
+        const judgedSession = { ...targetSession, judgedByServer: true, aiCompletedTasks };
+        const updatedSession = {
+          ...targetSession,
+          backendSessionId: targetSession.backendSessionId,
+          messages: nextMessages,
+          judgedByServer: true,
+          aiCompletedTasks,
+          completedTasks: completedObjectivesForSession(scenario, judgedSession),
+          serverSuggestions: (Array.isArray(response.suggestions) ? response.suggestions : [])
+            .filter(item => item && typeof item.text === 'string' && item.text.trim())
+            .slice(0, 2)
+            .map(item => ({ text: item.text.trim(), meaning: item.meaning || '' })),
+        };
+        this.saveRoleplaySession(resolvedId, updatedSession);
+        return {
+          userMsg,
+          aiMsg: updatedSession.messages[updatedSession.messages.length - 1],
+          session: updatedSession,
+        };
+      };
+
+      let activeSession = session;
+      if (!activeSession.backendSessionId) {
+        activeSession = await this.initRoleplaySession(resolvedId);
+      }
+
       try {
-        let backendSessionId = session.backendSessionId;
-        if (!backendSessionId) {
-          try {
-            const startRes = await axiosClient.post(`/api/ai/roleplay/start/${scenarioId}`);
-            backendSessionId = startRes?.result?.id || startRes?.id;
-            if (backendSessionId) {
-              session.backendSessionId = backendSessionId;
-              this.saveRoleplaySession(scenarioId, session);
-            }
-          } catch (initErr) {
-            console.warn('[AI Roleplay] Could not start backend session before message:', initErr.message);
-          }
-        }
-
-        if (backendSessionId) {
-          const apiRes = await axiosClient.post(
-            `/api/ai/roleplay/sessions/${backendSessionId}/messages`,
-            {
-              text: userMsg.text,
-              mode: 'roleplay',
-              provider: AI_PROVIDER,
-              model: AI_MODEL,
-              scenarioId,
-              language: detectInputLanguage(userMsg.text),
-              scenarioContext: buildRoleplayContext(scenario, session, detectInputLanguage(userMsg.text)),
-            },
-            { timeout: AI_REQUEST_TIMEOUT_MS },
-          );
-          const response = normalizeAiPayload(unwrapAiPayload(apiRes));
-          const responseText = getAiText(response);
-
-          if (responseText) {
-            const nextMessages = [...(session.messages || []), userMsg, {
-              id: response.id || `rp-${Date.now()}-ai`,
-              sender: 'ai',
-              name: scenario.aiRole.name,
-              avatar: scenario.aiRole.avatar,
-              text: responseText,
-              translation: response.translation || '',
-              explanation: response.explanation || '',
-              timestamp: response.timestamp || new Date().toISOString(),
-            }];
-            // The backend AI judges objectives by meaning; its verdicts are the only source from now on
-            // (no keyword guessing: "xin phép vào" must not tick "xin phép ra về").
-            const objectiveIds = new Set((scenario.objectives || []).map(o => o.id));
-            const aiCompletedTasks = [...new Set([
-              ...(session.judgedByServer ? (session.aiCompletedTasks || []) : []),
-              ...(Array.isArray(response.completedTasks) ? response.completedTasks : []),
-            ])].filter(taskId => objectiveIds.has(taskId));
-            const judgedSession = { ...session, judgedByServer: true, aiCompletedTasks };
-            const updatedSession = {
-              ...session,
-              backendSessionId,
-              messages: nextMessages,
-              judgedByServer: true,
-              aiCompletedTasks,
-              completedTasks: completedObjectivesForSession(scenario, judgedSession),
-              // Hints the backend wrote for the next unfinished objective (used for content-made scenarios).
-              serverSuggestions: (Array.isArray(response.suggestions) ? response.suggestions : [])
-                .filter(item => item && typeof item.text === 'string' && item.text.trim())
-                .slice(0, 2)
-                .map(item => ({ text: item.text.trim(), meaning: item.meaning || '' })),
-            };
-            this.saveRoleplaySession(scenarioId, updatedSession);
-            return {
-              userMsg,
-              aiMsg: updatedSession.messages[updatedSession.messages.length - 1],
-              session: updatedSession,
-            };
-          }
-        }
+        return await postMessage(activeSession);
       } catch (error) {
-        console.warn('[AI Roleplay] Backend AI unavailable; using local scenario fallback:', error.message);
+        const status = error?.status ?? error?.response?.status;
+        if (status === 403 || status === 404) {
+          let stillOwned;
+          try {
+            stillOwned = await ownsSession(activeSession, owner);
+          } catch {
+            throw error;
+          }
+          if (!stillOwned) {
+            checkOwner(owner);
+            localStorage.removeItem(getRoleplaySessionKey(resolvedId));
+            const recoveredSession = await this.initRoleplaySession(resolvedId);
+            return await postMessage(recoveredSession);
+          }
+        }
+        throw error;
       }
     }
 
@@ -1441,7 +1506,7 @@ export const aiRoleplayService = {
       if (!pending) {
         aiText = isEn ? 'Great, that is everything. Thank you!' : 'Vậy là xong hết rồi nhé, cảm ơn nha!';
         translation = 'Great, that is everything. Thank you!';
-        explanation = 'Bạn đã hoàn thành tất cả mục tiêu. Bấm "Kết thúc & Xem kết quả" để nhận đánh giá.';
+        explanation = 'Bạn đã hoàn thành tất cả mục tiêu. Bấm "Hoàn tất & Nhận đánh giá" để nhận đánh giá.';
       } else if (newlyDone.length) {
         aiText = isEn ? 'Alright, got it! What else?' : 'Được rồi nhé! Còn gì nữa không?';
         translation = 'Alright, got it! What else?';
@@ -1471,14 +1536,26 @@ export const aiRoleplayService = {
     return { userMsg, aiMsg, session };
   },
 
-  // Kết thúc hội thoại và chấm kết quả.
+  // Kết thúc hội thoại và lưu điểm. Phần AI nhận xét từng câu mất nhiều giây nên không chờ ở đây:
+  // trang kết quả sẽ tự gọi reviewRoleplay sau khi mở.
   async finishRoleplayAndGetResult(scenarioId) {
-    await this.reportCompletion(scenarioId);
-    const result = this.withOfficialScore(scenarioId, this.buildRoleplayResult(scenarioId));
+    const resolvedId = this.resolveScenarioId(scenarioId);
+    const key = getRoleplaySessionKey(resolvedId);
+    if (finishes.has(key)) return finishes.get(key);
+    const task = (async () => {
+      await this.reportCompletion(resolvedId);
+      const result = this.withOfficialScore(resolvedId, this.buildRoleplayResult(resolvedId));
 
-    const reviewed = await this.reviewRoleplay(scenarioId, result);
-    localStorage.setItem(getRoleplayResultKey(scenarioId), JSON.stringify(reviewed));
-    return reviewed;
+      // getResult đọc theo id đã chuẩn hóa, nên phải lưu đúng khóa đó để không hiện kết quả của lần trước.
+      localStorage.setItem(getRoleplayResultKey(resolvedId), JSON.stringify(result));
+      return result;
+    })();
+    finishes.set(key, task);
+    try {
+      return await task;
+    } finally {
+      finishes.delete(key);
+    }
   },
 
   /**
@@ -1493,8 +1570,14 @@ export const aiRoleplayService = {
     if (!session.backendSessionId || userTurns === 0) {
       return { ...result, reviewed: true, reviewUnavailable: userTurns > 0 };
     }
+    const reviewKey = `${session.backendSessionId}:${userTurns}`;
     try {
-      const res = await axiosClient.post(`/api/ai/roleplay/sessions/${session.backendSessionId}/review`);
+      if (!pendingReviews.has(reviewKey)) {
+        pendingReviews.set(reviewKey, axiosClient
+          .post(`/api/ai/roleplay/sessions/${session.backendSessionId}/review`)
+          .finally(() => pendingReviews.delete(reviewKey)));
+      }
+      const res = await pendingReviews.get(reviewKey);
       const review = res?.result ?? res;
       if (!review || review.reviewed !== true) {
         return { ...result, reviewed: false, reviewUnavailable: true };

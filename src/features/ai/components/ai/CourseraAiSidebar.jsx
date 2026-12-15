@@ -554,16 +554,27 @@ Pick a suggested question below or ask me anything!`,
       text: messageText,
       timestamp: new Date().toISOString(),
     };
+    const withUserMsg = (list) => {
+      const base = list || [];
+      return base.some((msg) => msg.id === tempUserMsg.id) ? base : [...base, tempUserMsg];
+    };
+
+    // Hiện tin nhắn ngay khi gửi, không chờ tải phiên hay AI trả lời.
+    setSession((prev) => ({ ...prev, messages: withUserMsg(prev?.messages) }));
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
 
     try {
       let activeSession = session;
       if (learningContext?.lessonId) {
         activeSession = await aiCourseCoachService.getOrCreateSession(learningContext);
       }
-      setSession({
+      // Cùng phiên thì giữ tin đang hiện; phiên mới (sang ngày khác) thì lấy tin của phiên đó.
+      setSession((prev) => ({
         ...activeSession,
-        messages: [...(activeSession?.messages || []), tempUserMsg],
-      });
+        messages: withUserMsg(prev?.id === activeSession?.id ? prev?.messages : activeSession?.messages),
+      }));
       if (learningContext?.lessonId) {
         // Gửi câu hỏi kèm toàn bộ ngữ cảnh bài học (tiêu đề, nội dung học liệu)
         const response = await aiCourseCoachService.sendMessage({
@@ -598,6 +609,7 @@ Pick a suggested question below or ask me anything!`,
           messageText,
           activeSession.mode || 'tutor',
           isVi ? 'vi' : 'en',
+          tempUserMsg.id,
         );
         setSession(result.updatedSession);
       }
@@ -618,7 +630,7 @@ Pick a suggested question below or ask me anything!`,
       setSession((current) => ({
         ...current,
         messages: [
-          ...(current?.messages || []),
+          ...withUserMsg(current?.messages),
           {
             id: `msg-${Date.now()}-ai`,
             sender: 'ai',

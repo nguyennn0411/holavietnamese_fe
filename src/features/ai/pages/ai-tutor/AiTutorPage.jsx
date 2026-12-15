@@ -166,6 +166,8 @@ export function AiTutorPage() {
   });
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
+  // Tin nhắn vừa gửi, hiện ngay trong khung chat trong lúc chờ AI trả lời.
+  const [pendingUserMsg, setPendingUserMsg] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [editingTitleId, setEditingTitleId] = useState(null);
@@ -452,7 +454,16 @@ export function AiTutorPage() {
       setSessions(aiTutorService.getAllSessions());
     }
 
+    const userMsg = {
+      id: `msg-${Date.now()}-u`,
+      sender: 'user',
+      mode: currentMode,
+      text,
+      timestamp: new Date().toISOString(),
+    };
+
     audioFeedback.playTap();
+    setPendingUserMsg({ sessionId: sessionToUse.id, message: userMsg });
     setIsSending(true);
     setInputText('');
 
@@ -460,18 +471,27 @@ export function AiTutorPage() {
       const { updatedSession } = await aiTutorService.sendMessage(
         sessionToUse.id,
         text,
-        currentMode
+        currentMode,
+        null,
+        userMsg.id
       );
       setCurrentSession(updatedSession);
       setSessions(aiTutorService.getAllSessions());
       audioFeedback.playPopSound(1.2);
     } catch (error) {
       console.error(error);
+      // Gửi lỗi: trả nội dung về ô nhập để người học gửi lại.
+      setInputText((current) => current || text);
       showToast(error?.message || (isEn ? 'Could not send message. Please check AI backend connection!' : 'Không thể gửi tin nhắn. Vui lòng kiểm tra kết nối AI backend!'));
     } finally {
+      setPendingUserMsg(null);
       setIsSending(false);
     }
   };
+
+  const visibleMessages = pendingUserMsg && pendingUserMsg.sessionId === currentSession?.id
+    ? [...(currentSession.messages || []), pendingUserMsg.message]
+    : (currentSession?.messages || []);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -1083,7 +1103,7 @@ export function AiTutorPage() {
                   <BilingualText vi="Cuộc trò chuyện mới" en="New conversation" />
                 </button>
               </div>
-            ) : currentSession.messages?.map((msg) => {
+            ) : visibleMessages.map((msg) => {
               const isAi = msg.sender === 'ai';
               const isSpeaking = speakingMessageId === msg.id;
               const isCopied = copiedId === msg.id;

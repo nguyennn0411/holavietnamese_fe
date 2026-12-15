@@ -55,6 +55,11 @@ export function RoleplaySessionPage() {
   const [session, setSession] = useState(null);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
+  // Đang kết thúc phiên: khóa nút để bấm nhiều lần không gửi trùng.
+  const [isFinishing, setIsFinishing] = useState(false);
+  const finishingRef = useRef(false);
+  // Tin nhắn vừa gửi, hiện ngay trong khung chat trong lúc chờ AI trả lời.
+  const [pendingUserMsg, setPendingUserMsg] = useState(null);
   const [showHints, setShowHints] = useState(true);
   const [showTranslations, setShowTranslations] = useState({});
   const [translatingMsgIds, setTranslatingMsgIds] = useState({});
@@ -69,13 +74,14 @@ export function RoleplaySessionPage() {
 
   useEffect(() => {
     setSession(null);
+    setPendingUserMsg(null);
     if (!id || !scenario || String(scenario.id) !== String(id)) return undefined;
     let active = true;
     const currentSession = aiRoleplayService.getRoleplaySession(scenario.id);
     setSession(currentSession);
     aiRoleplayService.initRoleplaySession(scenario.id).then(updated => {
       if (active && updated) setSession(updated);
-    }).catch(() => {});
+    }).catch(error => { if (active) showToast(error.message); });
     return () => { active = false; };
   }, [id, scenario?.id]);
 
@@ -172,27 +178,42 @@ export function RoleplaySessionPage() {
     const text = (textToSend || inputText).trim();
     if (!text || isSending || !id) return;
 
+    const userMsg = {
+      id: `rp-${Date.now()}-u`,
+      sender: 'user',
+      text,
+      timestamp: new Date().toISOString(),
+    };
+    setPendingUserMsg(userMsg);
     setIsSending(true);
-    setInputText('');
+
 
     // Objectives are ticked from the reply (the backend AI judges them by meaning), not guessed here.
 
     try {
-      const { session: updatedSession } = await aiRoleplayService.sendRoleplayMessage(id, text);
+      const { session: updatedSession } = await aiRoleplayService.sendRoleplayMessage(id, text, userMsg.id);
       setSession(updatedSession);
+      setInputText(current => current.trim() === text ? '' : current);
     } catch (e) {
       console.error(e);
-      showToast(bLabel('Lỗi khi gửi tin nhắn roleplay.', 'Error sending roleplay message.'));
+      // Gửi lỗi: trả nội dung về ô nhập để người học gửi lại.
+      setInputText((current) => current || text);
+      showToast(e?.message || bLabel('Lỗi khi gửi tin nhắn roleplay.', 'Error sending roleplay message.'));
     } finally {
+      setPendingUserMsg(null);
       setIsSending(false);
     }
   };
 
   const handleFinishSession = async () => {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
+    setIsFinishing(true);
     try {
       await aiRoleplayService.finishRoleplayAndGetResult(id);
     } catch (e) {
-      console.error('Error completing roleplay:', e);
+      showToast(e.message || bLabel('Không thể hoàn thành hội thoại.', 'Unable to complete conversation.'));
+      return;
     }
     navigate(`/ai-sessions/${id}/result`);
   };
@@ -205,6 +226,7 @@ export function RoleplaySessionPage() {
       tone: 'warning'
     })) {
       const fresh = aiRoleplayService.resetRoleplaySession(id);
+      setPendingUserMsg(null);
       setSession(fresh);
       showToast(bilingualLabel('Đã đặt lại phiên hội thoại kịch bản!', 'Roleplay session reset!'));
     }
@@ -308,6 +330,9 @@ export function RoleplaySessionPage() {
   }
 
   const suggestions = aiRoleplayService.getSuggestions(id, session?.messages?.length || 0, session?.completedTasks);
+  const visibleMessages = pendingUserMsg
+    ? [...(session?.messages || []), pendingUserMsg]
+    : (session?.messages || []);
   const totalTasks = scenario.objectives?.length || 1;
   const completedCount = session?.completedTasks?.length || 0;
   const progressPercent = Math.round((completedCount / totalTasks) * 100);
@@ -390,15 +415,6 @@ export function RoleplaySessionPage() {
             <RotateCcw size={14} />
             <BilingualText vi="Bắt đầu lại" en="Restart" />
           </button>
-
-          <button
-            type="button"
-            onClick={handleFinishSession}
-            className="rp-primary-btn"
-          >
-            <Award size={15} />
-            <BilingualText vi="Kết thúc & Xem kết quả" en="Finish & View Results" />
-          </button>
         </div>
       </header>
 
@@ -438,7 +454,7 @@ export function RoleplaySessionPage() {
             ref={messagesContainerRef}
             className="flex-1 p-6 sm:p-8 overflow-y-auto max-h-[640px] min-h-[460px] space-y-6 bg-gradient-to-b from-[#FAF8F5]/40 via-white to-[#FAF8F5]/40"
           >
-            {session?.messages?.map((msg) => {
+            {visibleMessages.map((msg) => {
               const isAi = msg.sender === 'ai';
               const isTranslating = !!showTranslations[msg.id];
               const isExplaining = !!showExplanations[msg.id];
@@ -764,10 +780,21 @@ export function RoleplaySessionPage() {
           <button
             type="button"
             onClick={handleFinishSession}
+            disabled={isFinishing}
+            aria-busy={isFinishing}
             className="rp-cta-btn"
           >
-            <Award size={16} />
-            <BilingualText vi="Hoàn tất & Nhận đánh giá ➔" en="Complete & View Evaluation ➔" />
+            {isFinishing ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                <BilingualText vi="Đang lưu kết quả…" en="Saving your result…" />
+              </>
+            ) : (
+              <>
+                <Award size={16} />
+                <BilingualText vi="Hoàn tất & Nhận đánh giá ➔" en="Complete & View Evaluation ➔" />
+              </>
+            )}
           </button>
         </aside>
       </div>

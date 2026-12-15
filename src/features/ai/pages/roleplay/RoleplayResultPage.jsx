@@ -20,7 +20,7 @@ export function RoleplayResultPage() {
   const bLabel = useBilingualLabel();
   const navigate = useNavigate();
   const [result, setResult] = useState(() => aiRoleplayService.getResult(id));
-  const [isReviewing, setIsReviewing] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(() => Boolean(result) && result.reviewed !== true);
   const [savingPhrases, setSavingPhrases] = useState(() => new Set());
   const [savedPhrases, setSavedPhrases] = useState(() => new Set());
   const savingRef = useRef(new Set());
@@ -54,7 +54,10 @@ export function RoleplayResultPage() {
       const syncKey = `hola_rp_synced_${id}_${initial?.sessionId || 'default'}`;
       if (resolvedScenarioId && !sessionStorage.getItem(syncKey)) {
         sessionStorage.setItem(syncKey, '1');
-        aiRoleplayService.syncCompletion(resolvedScenarioId).catch(() => {});
+        aiRoleplayService.syncCompletion(resolvedScenarioId).catch(error => {
+          sessionStorage.removeItem(syncKey);
+          if (isCurrent) toast.error(error.message);
+        });
       }
 
       if (localStorage.getItem('token')) {
@@ -72,27 +75,7 @@ export function RoleplayResultPage() {
           })
           .catch(() => {});
 
-        axiosClient.get(`/api/ai/sessions/${id}`)
-          .then(res => {
-            if (!isCurrent) return;
-            const sessionData = res?.result ?? res;
-            if (sessionData) {
-              setResult(prev => {
-                const score = typeof sessionData.score === 'number' ? sessionData.score : (typeof sessionData.totalScore === 'number' ? sessionData.totalScore : prev?.totalScore ?? 85);
-                const scenario = aiRoleplayService.getScenario(sessionData.scenarioId || resolvedScenarioId);
-                return {
-                  ...(prev || aiRoleplayService.buildRoleplayResult(resolvedScenarioId)),
-                  sessionId: sessionData.id || id,
-                  scenarioId: sessionData.scenarioId || resolvedScenarioId,
-                  scenarioTitle: sessionData.title || scenario?.title || prev?.scenarioTitle,
-                  totalScore: score,
-                  rating: score >= 90 ? 'Xuất sắc' : score >= 80 ? 'Rất tốt' : score >= 65 ? 'Khá tốt' : score >= 50 ? 'Đạt yêu cầu' : 'Cần cố gắng thêm',
-                  aiFeedback: prev?.reviewed ? prev.aiFeedback : (sessionData.feedbackSummary || prev?.aiFeedback),
-                };
-              });
-            }
-          })
-          .catch(() => {});
+
       }
     }
     return () => { isCurrent = false; };
