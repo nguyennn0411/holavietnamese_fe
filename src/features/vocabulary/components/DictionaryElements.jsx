@@ -1,7 +1,7 @@
 /**
  * Các phần tử hiển thị từ điển: nút phát âm, nguồn, câu ví dụ (tô đậm từ), liên kết từ.
  */
-import { BilingualText } from '@/shared/components/common/BilingualText';
+import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Link, generatePath, useLocation } from 'react-router-dom';
 import { BookOpen, ExternalLink } from 'lucide-react';
 import { SpeakButton } from '@/shared/components/common/Ui';
@@ -32,6 +32,7 @@ export function DictionaryExample({ example, word }) {
 }
 export function DictionaryWordLink({ item }) {
   const location = useLocation();
-  return item.id ? <Link className="dictionary-related-chip" state={location.state} to={generatePath(ROUTES.VOCABULARY_CATALOG_DETAIL, { id: String(item.id) })}>{item.word}{item.partOfSpeech && <small>{partOfSpeechLabel(item.partOfSpeech)}</small>}</Link>
+  const language = useTextLanguage();
+  return item.id ? <Link className="dictionary-related-chip" state={location.state} to={generatePath(ROUTES.VOCABULARY_CATALOG_DETAIL, { id: String(item.id) })}>{item.word}{item.partOfSpeech && <small>{partOfSpeechLabel(item.partOfSpeech, language)}</small>}</Link>
     : <span className="dictionary-related-chip is-text">{item.word}</span>;
 }

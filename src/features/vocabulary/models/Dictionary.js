@@ -27,20 +27,55 @@ export function matchingMeaning(entry, keyword) {
     .sort((left, right) => left.score - right.score || left.index - right.index)[0]?.meaning;
 }
 
-// Nhãn từ loại song ngữ.
+// Nhãn từ loại song ngữ theo chuẩn canonical đầy đủ.
 export const PARTS_OF_SPEECH = {
-  noun: { vi: 'Danh từ', en: 'Noun' }, verb: { vi: 'Động từ', en: 'Verb' }, adj: { vi: 'Tính từ', en: 'Adjective' },
-  adv: { vi: 'Phó từ', en: 'Adverb' }, pron: { vi: 'Đại từ', en: 'Pronoun' }, num: { vi: 'Số từ', en: 'Numeral' },
-  particle: { vi: 'Trợ từ', en: 'Particle' }, conj: { vi: 'Liên từ', en: 'Conjunction' }, prep: { vi: 'Giới từ', en: 'Preposition' },
-  intj: { vi: 'Thán từ', en: 'Interjection' }, phrase: { vi: 'Cụm từ', en: 'Phrase' }, proverb: { vi: 'Tục ngữ', en: 'Proverb' },
-  name: { vi: 'Tên riêng', en: 'Proper noun' }, abbrev: { vi: 'Viết tắt', en: 'Abbreviation' }, det: { vi: 'Định từ', en: 'Determiner' },
-  prefix: { vi: 'Tiền tố', en: 'Prefix' }, suffix: { vi: 'Hậu tố', en: 'Suffix' }, classifier: { vi: 'Loại từ', en: 'Classifier' },
+  noun: { vi: 'Danh từ', en: 'Noun' },
+  verb: { vi: 'Động từ', en: 'Verb' },
+  adjective: { vi: 'Tính từ', en: 'Adjective' },
+  adverb: { vi: 'Phó từ', en: 'Adverb' },
+  pronoun: { vi: 'Đại từ', en: 'Pronoun' },
+  numeral: { vi: 'Số từ', en: 'Numeral' },
+  particle: { vi: 'Trợ từ', en: 'Particle' },
+  conjunction: { vi: 'Liên từ', en: 'Conjunction' },
+  preposition: { vi: 'Giới từ', en: 'Preposition' },
+  interjection: { vi: 'Thán từ', en: 'Interjection' },
+  phrase: { vi: 'Cụm từ', en: 'Phrase' },
+  proverb: { vi: 'Tục ngữ', en: 'Proverb' },
+  'proper noun': { vi: 'Tên riêng', en: 'Proper noun' },
+  abbreviation: { vi: 'Viết tắt', en: 'Abbreviation' },
+  determiner: { vi: 'Định từ', en: 'Determiner' },
+  prefix: { vi: 'Tiền tố', en: 'Prefix' },
+  suffix: { vi: 'Hậu tố', en: 'Suffix' },
+  classifier: { vi: 'Loại từ', en: 'Classifier' },
+};
+
+export const PART_OF_SPEECH_ALIASES = {
+  adj: 'adjective',
+  adv: 'adverb',
+  pron: 'pronoun',
+  num: 'numeral',
+  conj: 'conjunction',
+  prep: 'preposition',
+  intj: 'interjection',
+  name: 'proper noun',
+  abbrev: 'abbreviation',
+  det: 'determiner',
 };
 
 export const PART_OF_SPEECH_CODES = Object.keys(PARTS_OF_SPEECH);
 
+export const normalizePartOfSpeech = (value) => {
+  const trimmed = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (!trimmed) return '';
+  const lower = trimmed.toLowerCase();
+  if (PARTS_OF_SPEECH[lower]) return lower;
+  if (PART_OF_SPEECH_ALIASES[lower]) return PART_OF_SPEECH_ALIASES[lower];
+  return trimmed;
+};
+
 export const partOfSpeechLabel = (value, language = 'vi') => {
-  const labels = PARTS_OF_SPEECH[String(value).toLowerCase()];
+  const canonical = normalizePartOfSpeech(value);
+  const labels = PARTS_OF_SPEECH[canonical];
   if (!labels) return value;
   return String(language).toLowerCase().startsWith('vi') ? labels.vi : labels.en;
 };
@@ -53,7 +88,7 @@ export function dictionaryQuery(params) {
     keyword: params.get('keyword') || '',
     level: params.get('level') || '',
     topic: params.get('topic') || '',
-    partOfSpeech: rawPartOfSpeech ? rawPartOfSpeech.toLowerCase() : '',
+    partOfSpeech: normalizePartOfSpeech(rawPartOfSpeech),
     page: Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0,
     size: 20,
   };

@@ -2,6 +2,7 @@
  * Mô hình từ vựng quản trị: trạng thái, chủ đề, cấp độ, chuyển đổi form ↔ API.
  */
 import { bilingualLabel } from '@/shared/components/common/BilingualText';
+import { normalizePartOfSpeech } from '@/features/vocabulary/models/Dictionary';
 
 export const VOCABULARY_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED'];
 export const VOCABULARY_TOPICS = ['FOOD', 'TRAVEL', 'DAILY_LIFE', 'WORK', 'FAMILY', 'CULTURE', 'HISTORY', 'EDUCATION', 'TRANSPORTATION', 'SHOPPING'];
@@ -21,7 +22,7 @@ export function vocabularyDraft(entry) {
   return {
     word: entry?.word ?? '',
     pronunciation: entry?.pronunciation ?? '',
-    partOfSpeech: entry?.partOfSpeech ?? '',
+    partOfSpeech: entry?.partOfSpeech ? normalizePartOfSpeech(entry.partOfSpeech) : '',
     cefrLevel: entry?.cefrLevel ?? '',
     topic: entry?.topic ?? '',
     audioUrl: entry?.audioUrl ?? '',
@@ -63,7 +64,7 @@ export function vocabularyPayload(draft) {
   return {
     word: required(draft.word, 'Từ vựng', 200),
     pronunciation: optional(draft.pronunciation),
-    partOfSpeech: required(draft.partOfSpeech, 'Từ loại', 40),
+    partOfSpeech: normalizePartOfSpeech(required(draft.partOfSpeech, 'Từ loại', 40)),
     cefrLevel: oneOf(draft.cefrLevel, VOCABULARY_CEFR_LEVELS),
     topic: oneOf(draft.topic, VOCABULARY_TOPICS),
     audioUrl: optional(draft.audioUrl),

@@ -1,12 +1,13 @@
 /**
  * Trang quản trị kho từ vựng: lọc, xem, soạn, duyệt hàng loạt.
  */
-import { BilingualText, useBilingualLabel, bilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText, useBilingualLabel, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { useEffect, useState } from 'react';
 import { vocabularyManagementService } from '@/features/vocabulary/api/vocabularyManagementService';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { VocabularyManagementModal } from '@/features/vocabulary/components/management/VocabularyManagementModal';
 import { VOCABULARY_STATUSES } from '@/features/vocabulary/models/VocabularyManagement';
+import { PART_OF_SPEECH_CODES, PARTS_OF_SPEECH, partOfSpeechLabel } from '@/features/vocabulary/models/Dictionary';
 import { Breadcrumb, PageHeader } from '@/shared/components/common/Ui';
 import { Link, useLocation } from 'react-router-dom';
 import { getBackOfficeRoutes, ROUTES } from '@/constants/routes';
@@ -32,6 +33,7 @@ const VOCABULARY_STATUS_DOTS = {
 
 export function VocabularyManagementPage() {
   const label = useBilingualLabel();
+  const language = useTextLanguage();
   const location = useLocation();
   const managementRoutes = getBackOfficeRoutes(location.pathname);
   const adminArea = location.pathname === ROUTES.ADMIN || location.pathname.startsWith(`${ROUTES.ADMIN}/`);
@@ -379,25 +381,18 @@ export function VocabularyManagementPage() {
             flexWrap: 'wrap',
           }}
         >
-          <input
-            aria-label={label("Từ loại", "Part of speech")}
-            placeholder={label("Từ loại (noun, verb…)", "Part of speech…")}
+          <AdminFilterSelect
+            ariaLabel={label('Từ loại', 'Part of speech')}
             value={query.partOfSpeech}
-            onChange={(event) => filter('partOfSpeech', event.target.value)}
-            style={{
-              height: '40px',
-              minHeight: '40px',
-              maxHeight: '40px',
-              width: '150px',
-              padding: '0 12px',
-              borderRadius: '10px',
-              border: '1px solid #E2E8F0',
-              background: '#FFFFFF',
-              fontSize: '13px',
-              color: '#1E293B',
-              outline: 'none',
-              boxSizing: 'border-box',
-            }}
+            options={[
+              { value: '', label: label('Tất cả từ loại', 'All parts of speech') },
+              ...PART_OF_SPEECH_CODES.map((code) => ({
+                value: code,
+                label: label(PARTS_OF_SPEECH[code].vi, PARTS_OF_SPEECH[code].en),
+              })),
+            ]}
+            onChange={(val) => filter('partOfSpeech', val)}
+            minWidth="175px"
           />
 
           <AdminFilterSelect
@@ -524,7 +519,7 @@ export function VocabularyManagementPage() {
                         <strong>{item.word}</strong>
                         {item.pronunciation && <div className="muted">{item.pronunciation}</div>}
                       </td>
-                      <td>{item.partOfSpeech}</td>
+                      <td>{partOfSpeechLabel(item.partOfSpeech, language)}</td>
                       <td>{item.cefrLevel || '—'}</td>
                       <td>{item.topic || '—'}</td>
                       <td>
