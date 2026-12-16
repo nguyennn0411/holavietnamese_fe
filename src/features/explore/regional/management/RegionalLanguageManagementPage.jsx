@@ -2,13 +2,14 @@
  * Trang quản trị từ vựng vùng miền: danh sách, xem chi tiết, soạn, duyệt.
  */
 import { useCallback, useRef, useState } from 'react';
-import { BilingualText, useBilingualLabel } from '@/shared/components/common/BilingualText';
+import { BilingualText, useBilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { PageHeader, Breadcrumb, EmptyState, Notice } from '@/shared/components/common/Ui';
 import { ResourceState } from '@/shared/components/common/ResourceState';
 import { Modal } from '@/shared/components/common/Modal';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { regionalVocabularyManagementService } from '@/features/explore/regional/api/regionalVocabularyService';
 import { vocabularyManagementService } from '@/features/vocabulary/api/vocabularyManagementService';
+import { partOfSpeechLabel } from '@/features/vocabulary/models/Dictionary';
 import { REGIONAL_REGIONS, REGIONAL_STATUSES, regionalDraft, regionalPayload } from '@/features/explore/regional/models/RegionalVocabulary';
 import { getBackOfficeRoutes, ROUTES } from '@/constants/routes';
 import '@/features/explore/regional/components/regional.css';
@@ -55,6 +56,7 @@ export function RegionalLanguageManagementPage() {
   const mayWrite = canWriteVocabulary(user);
   const mayReview = canReviewVocabulary(user);
   const label = useBilingualLabel();
+  const language = useTextLanguage();
 
   const [query, setQuery] = useState({ keyword: '', region: '', status: '', vocabularyId: '' });
   const [page, setPage] = useState(0);
@@ -100,7 +102,7 @@ export function RegionalLanguageManagementPage() {
     { value: '', label: label('Tất cả từ chuẩn', 'All standard words') },
     ...(masters.data || []).map((master) => ({
       value: String(master.id),
-      label: `${master.word} · ${label(master.partOfSpeech)}`,
+      label: `${master.word} · ${partOfSpeechLabel(master.partOfSpeech, language)}`,
     })),
   ];
 
@@ -644,6 +646,7 @@ function DetailField({ title, value, wide = false }) {
 // Form soạn/sửa.
 function RegionalEditor({ entry, masters, onClose, onSaved }) {
   const label = useBilingualLabel();
+  const language = useTextLanguage();
   const [draft, setDraft] = useState(() => regionalDraft(entry));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
@@ -688,7 +691,7 @@ function RegionalEditor({ entry, masters, onClose, onSaved }) {
               <option value="">{label("Chọn từ chuẩn", "Select standard word")}</option>
               {(masters.data || []).map((master) => (
                 <option key={master.id} value={master.id}>
-                  {master.word} · {label(master.partOfSpeech)} · {label(master.status)}
+                  {master.word} · {partOfSpeechLabel(master.partOfSpeech, language)} · {label(master.status)}
                 </option>
               ))}
             </HolaNativeSelect>
