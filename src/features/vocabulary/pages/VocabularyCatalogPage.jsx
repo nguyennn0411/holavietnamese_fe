@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generatePath, Link, useSearchParams } from 'react-router-dom';
-import { Search, ArrowUpRight, BookOpen, Brain, Clock3, Layers3 } from 'lucide-react';
+import { Search, ArrowUpRight, BookOpen, Brain, Clock3, Layers3, RotateCcw, GraduationCap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BilingualText } from '@/shared/components/common/BilingualText';
 import { ROUTES } from '@/constants/routes';
@@ -20,7 +20,6 @@ import { learningPathService } from '@/features/learning/learning-path/api/learn
 import { useLearnerLevel } from '@/shared/context/LearnerLevelContext';
 import {
   extractLearningPathLevel,
-  nextAutoVocabularyLevel,
   normalizeCefrLevel,
   USER_LEVEL_CHANGED_EVENT,
 } from '@/shared/utils/userLevel';
@@ -58,21 +57,23 @@ export function VocabularyCatalogPage() {
     learnerLevel: null,
     levelLoaded: false,
   });
-  const autoAppliedLevelRef = useRef(null);
-  const manualFilterRef = useRef(
-    Boolean(query.level || query.topic || query.partOfSpeech || query.keyword.trim())
-  );
+  const prevAccountRef = useRef(authUserKey || 'guest');
 
-  // Reset per-account filter tracking on login/logout/account switch so previous learner's level never leaks.
+  // Clear stale account-specific level filters when switching accounts so the new learner's level applies cleanly.
   useEffect(() => {
-    autoAppliedLevelRef.current = null;
-    manualFilterRef.current = Boolean(
-      query.level || query.topic || query.partOfSpeech || query.keyword.trim()
-    );
+    const nextAccountKey = authUserKey || 'guest';
+    const accountChanged = prevAccountRef.current !== nextAccountKey;
+    prevAccountRef.current = nextAccountKey;
+
+    if (accountChanged && (params.has('level') || params.has('levelMode'))) {
+      const next = new URLSearchParams(params);
+      next.delete('level');
+      next.delete('levelMode');
+      next.delete('page');
+      setParams(next, { replace: true });
+    }
     setFallbackLevelState({ learnerLevel: null, levelLoaded: !isAuthenticated });
-    // Intentionally scoped to account identity only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, authUserKey]);
+  }, [isAuthenticated, authUserKey, params, setParams]);
 
   // Fallback to learningPathService.me() only when rendered outside MainLayout's LearnerLevelContext.
   useEffect(() => {
@@ -121,17 +122,26 @@ export function VocabularyCatalogPage() {
 
   useEffect(() => setKeyword(query.keyword), [query.keyword]);
 
-  const hasSearchCriteria = Boolean(
-    query.keyword.trim() || query.level || query.topic || query.partOfSpeech
-  );
+  const urlLevelMode = (params.get('levelMode') || '').trim().toLowerCase();
+  const explicitLevel = normalizeCefrLevel(query.level);
+  const isManualAllLevels = !explicitLevel && urlLevelMode === 'all';
+  const isAutoLevel = !explicitLevel && !isManualAllLevels;
+  const effectiveLevel = isAutoLevel
+    ? (isAuthenticated ? (normalizeCefrLevel(learnerLevel) || '') : '')
+    : (explicitLevel || '');
+  const waitingForLevel = isAutoLevel && isAuthenticated && !levelReady;
 
-  // 2. Gọi API tìm kiếm từ vựng
+  const hasActiveFilters = Boolean(effectiveLevel || query.topic || query.partOfSpeech);
+  const hasAnyFilter = Boolean(query.keyword.trim() || query.topic || query.partOfSpeech || !isAutoLevel);
+
+  // 2. Gọi API tìm kiếm từ vựng (chờ trình độ thực tế khi ở chế độ tự động, không gửi levelMode lên backend)
   const resource = useAsyncResource(
     useCallback(
-      signal => hasSearchCriteria
-        ? vocabularyCatalogService.search(query, { signal })
-        : Promise.resolve({ content: [], totalElements: 0, number: 0, totalPages: 0 }),
-      [hasSearchCriteria, query.keyword, query.level, query.topic, query.partOfSpeech, query.page]
+      signal => {
+        if (waitingForLevel) return new Promise(() => {});
+        return vocabularyCatalogService.search({ ...query, level: effectiveLevel }, { signal });
+      },
+      [waitingForLevel, query.keyword, effectiveLevel, query.topic, query.partOfSpeech, query.page]
     )
   );
 
@@ -237,34 +247,44 @@ export function VocabularyCatalogPage() {
     return () => window.removeEventListener(VOCABULARY_NOTEBOOK_CHANGED_EVENT, handleNotebookChanged);
   }, [syncSavedEntry, removeSavedEntry]);
 
-  useEffect(() => {
-    const hasOtherSearchCriteria = Boolean(query.topic || query.partOfSpeech || query.keyword.trim());
-    const decision = nextAutoVocabularyLevel({
-      queryLevel: query.level,
-      hasOtherSearchCriteria,
-      learnerLevel,
-      levelReady,
-      autoAppliedLevel: autoAppliedLevelRef.current,
-      manuallyOverridden: manualFilterRef.current,
-    });
-    if (!decision.shouldUpdate) return;
-    autoAppliedLevelRef.current = decision.nextLevel || null;
-    const next = new URLSearchParams(params);
-    if (decision.nextLevel) next.set('level', decision.nextLevel);
-    else next.delete('level');
-    next.delete('page');
-    setParams(next, { replace: true });
-  }, [learnerLevel, levelReady, params, query.keyword, query.level, query.topic, query.partOfSpeech, setParams]);
-
-  // 3. Cập nhật từ khóa và phân trang trên URL
+  // 3. Cập nhật từ khóa, bộ lọc và phân trang trên URL
   function filter(key, value) {
-    if (key !== 'page') {
-      manualFilterRef.current = true;
-    }
     const next = new URLSearchParams(params);
+    if (key === 'level') {
+      if (value === '' || value == null) {
+        next.delete('level');
+        next.set('levelMode', 'all');
+      } else {
+        next.set('level', String(value));
+        next.delete('levelMode');
+      }
+      next.delete('page');
+      setParams(next);
+      return;
+    }
     if (value === '' || value == null) next.delete(key);
     else next.set(key, String(value));
     if (key !== 'page') next.delete('page');
+    setParams(next);
+  }
+
+  function restoreMyLevel() {
+    const next = new URLSearchParams(params);
+    next.delete('level');
+    next.delete('levelMode');
+    next.delete('page');
+    setParams(next);
+  }
+
+  function clearFilters() {
+    setKeyword('');
+    const next = new URLSearchParams(params);
+    next.delete('keyword');
+    next.delete('topic');
+    next.delete('partOfSpeech');
+    next.delete('level');
+    next.delete('levelMode');
+    next.delete('page');
     setParams(next);
   }
 
@@ -339,7 +359,7 @@ export function VocabularyCatalogPage() {
             <label>
               <span><BilingualText vi="Trình độ" en="Level" /></span>
               <HolaNativeSelect
-                value={query.level}
+                value={effectiveLevel}
                 aria-label={isVi ? 'Trình độ' : 'Level'}
                 onChange={event => filter('level', event.target.value)}
               >
@@ -373,6 +393,33 @@ export function VocabularyCatalogPage() {
                 ))}
               </HolaNativeSelect>
             </label>
+            {(hasAnyFilter || (isAuthenticated && levelReady && learnerLevel && !isAutoLevel)) && (
+              <div className="dictionary-filter-actions">
+                {isAuthenticated && levelReady && learnerLevel && !isAutoLevel && (
+                  <button
+                    type="button"
+                    className="dictionary-filter-btn dictionary-filter-btn--level"
+                    onClick={restoreMyLevel}
+                  >
+                    <GraduationCap size={15} aria-hidden="true" />
+                    <BilingualText
+                      vi={`Về trình độ của tôi (${learnerLevel})`}
+                      en={`My current level (${learnerLevel})`}
+                    />
+                  </button>
+                )}
+                {hasAnyFilter && (
+                  <button
+                    type="button"
+                    className="dictionary-filter-btn dictionary-filter-btn--reset"
+                    onClick={clearFilters}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    <BilingualText vi="Đặt lại bộ lọc" en="Reset filters" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -391,16 +438,25 @@ export function VocabularyCatalogPage() {
             <h2><BilingualText vi="Từ vựng dành cho bạn" en="Vocabulary for you" /></h2>
             <p>
               <BilingualText vi="Theo dõi từ đang học và ôn lại đúng lúc." en="Follow the words you are learning and review them at the right time." />
-              {levelReady && learnerLevel && (!query.level || query.level === learnerLevel) && (
-                <span className="dictionary-personalized-reason">
-                  {isVi ? ` Đang ưu tiên trình độ ${learnerLevel} của bạn.` : ` Prioritizing your ${learnerLevel} level.`}
-                </span>
-              )}
-              {levelReady && learnerLevel && query.level && query.level !== learnerLevel && (
+              {levelReady && learnerLevel && (isAutoLevel || effectiveLevel === learnerLevel) && (
                 <span className="dictionary-personalized-reason">
                   {isVi
-                    ? ` Trình độ hiện tại của bạn là ${learnerLevel}. Bạn đang lọc từ vựng trình độ ${query.level}.`
-                    : ` Your current level is ${learnerLevel}. You are filtering ${query.level} vocabulary.`}
+                    ? ` Đang lọc từ vựng theo trình độ ${learnerLevel} hiện tại của bạn.`
+                    : ` Filtering vocabulary by your current ${learnerLevel} level.`}
+                </span>
+              )}
+              {levelReady && learnerLevel && isManualAllLevels && (
+                <span className="dictionary-personalized-reason">
+                  {isVi
+                    ? ` Trình độ hiện tại của bạn là ${learnerLevel}. Đang hiển thị từ vựng ở tất cả trình độ.`
+                    : ` Your current level is ${learnerLevel}. Showing vocabulary from all levels.`}
+                </span>
+              )}
+              {levelReady && learnerLevel && !isAutoLevel && effectiveLevel && effectiveLevel !== learnerLevel && (
+                <span className="dictionary-personalized-reason">
+                  {isVi
+                    ? ` Trình độ hiện tại của bạn là ${learnerLevel}. Bạn đang lọc từ vựng trình độ ${effectiveLevel}.`
+                    : ` Your current level is ${learnerLevel}. You are filtering ${effectiveLevel} vocabulary.`}
                 </span>
               )}
             </p>
@@ -441,18 +497,17 @@ export function VocabularyCatalogPage() {
       </section>
 
       {/* 6. Hiển thị kết quả tìm kiếm */}
-      {hasSearchCriteria && (
-        <ResourceState resource={resource}>
-          {data => data.content.length ? (
-            <>
-              <div className="dictionary-results-heading">
-                <div>
-                  <h2>
-                    <BilingualText
-                      vi={query.keyword ? `Kết quả cho “${query.keyword}”` : 'Từ vựng theo bộ lọc'}
-                      en={query.keyword ? `Results for “${query.keyword}”` : 'Filtered vocabulary'}
-                    />
-                  </h2>
+      <ResourceState resource={resource}>
+        {data => data.content.length ? (
+          <>
+            <div className="dictionary-results-heading">
+              <div>
+                <h2>
+                  <BilingualText
+                    vi={query.keyword ? `Kết quả cho “${query.keyword}”` : hasActiveFilters ? 'Từ vựng theo bộ lọc' : 'Tất cả từ vựng'}
+                    en={query.keyword ? `Results for “${query.keyword}”` : hasActiveFilters ? 'Filtered vocabulary' : 'All vocabulary'}
+                  />
+                </h2>
                   <p>
                     <BilingualText
                       vi={`${data.totalElements.toLocaleString('vi-VN')} mục từ · Trang ${data.number + 1}/${data.totalPages}`}
@@ -562,11 +617,21 @@ export function VocabularyCatalogPage() {
             /* 9. Không tìm thấy từ vựng */
             <EmptyState
               title={<BilingualText vi="Chưa có mục từ phù hợp" en="No matching entries" />}
-              description={<BilingualText vi="Thử từ tiếng Việt hoặc nghĩa tiếng Anh khác." en="Try another Vietnamese word or English meaning." />}
+              description={
+                <BilingualText
+                  vi="Thử đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc trình độ, chủ đề, từ loại."
+                  en="Try a different keyword or adjust the level, topic, and part-of-speech filters."
+                />
+              }
+              action={hasAnyFilter ? (
+                <button type="button" className="dictionary-filter-btn dictionary-filter-btn--reset" onClick={clearFilters}>
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <BilingualText vi="Đặt lại bộ lọc" en="Reset filters" />
+                </button>
+              ) : null}
             />
           )}
         </ResourceState>
-      )}
     </section>
   );
 }

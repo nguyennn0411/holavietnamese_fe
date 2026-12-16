@@ -10,6 +10,7 @@ import { vocabularyManagementService } from '@/features/vocabulary/api/vocabular
 import { courseLinkService } from '@/features/learning/api/courseLinkService';
 import { RelatedCoursesManager } from '@/features/learning/management/components/RelatedCoursesManager';
 import { newExample, newMeaning, vocabularyDraft, vocabularyPayload, VOCABULARY_TOPICS } from '@/features/vocabulary/models/VocabularyManagement';
+import { PART_OF_SPEECH_CODES, PARTS_OF_SPEECH, partOfSpeechLabel } from '@/features/vocabulary/models/Dictionary';
 import { DictionaryAttribution } from '@/features/vocabulary/components/DictionaryElements';
 import '@/features/vocabulary/components/dictionary.css';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
@@ -26,7 +27,7 @@ function VocabularyDetail({ entry, courseLinks, onEdit, canEdit }) {
           <div><dt>ID</dt><dd>#{entry.id}</dd></div>
           <div><dt><BilingualText>{"Từ vựng"}</BilingualText></dt><dd><strong>{entry.word}</strong></dd></div>
           <div><dt><BilingualText>{"Phiên âm"}</BilingualText></dt><dd>{entry.pronunciation || '—'}</dd></div>
-          <div><dt><BilingualText>{"Từ loại"}</BilingualText></dt><dd>{entry.partOfSpeech}</dd></div>
+          <div><dt><BilingualText>{"Từ loại"}</BilingualText></dt><dd>{partOfSpeechLabel(entry.partOfSpeech, lang)}</dd></div>
           <div><dt><BilingualText vi="Trình độ CEFR" en="CEFR level" /></dt><dd>{entry.cefrLevel || '—'}</dd></div>
           <div><dt><BilingualText vi="Chủ đề học" en="Learning topic" /></dt><dd>{entry.topic || '—'}</dd></div>
           <div className="is-wide"><dt><BilingualText>{"Audio URL"}</BilingualText></dt><dd style={{ overflowWrap: 'anywhere' }}>{entry.audioUrl || '—'}</dd></div>
@@ -200,7 +201,17 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
                 </label>
                 <label>
                   <span><BilingualText>{"Từ loại"}</BilingualText> <span className="studio-required">*</span></span>
-                  <input value={draft.partOfSpeech} onChange={(event) => change('partOfSpeech', event.target.value)} required maxLength={40} placeholder={label("Ví dụ: phrase, noun, verb")} />
+                  <HolaNativeSelect value={draft.partOfSpeech} onChange={(event) => change('partOfSpeech', event.target.value)} required>
+                    <option value="">{label('Chọn từ loại', 'Select part of speech')}</option>
+                    {draft.partOfSpeech && !PARTS_OF_SPEECH[draft.partOfSpeech] && (
+                      <option value={draft.partOfSpeech}>{draft.partOfSpeech}</option>
+                    )}
+                    {PART_OF_SPEECH_CODES.map((code) => (
+                      <option key={code} value={code}>
+                        {label(PARTS_OF_SPEECH[code].vi, PARTS_OF_SPEECH[code].en)}
+                      </option>
+                    ))}
+                  </HolaNativeSelect>
                 </label>
                 <label>
                   <span><BilingualText vi="Trình độ CEFR" en="CEFR level" /></span>

@@ -231,7 +231,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
           value={typeof answer === 'string' ? answer : answer?.text || ''}
           onChange={(event) => onChange({ text: event.target.value })}
           placeholder={bLabel("Gõ câu trả lời bằng tiếng Việt tại đây…", "Type your answer in Vietnamese here…")}
-          className="w-full p-4 rounded-xl bg-white border border-[#E5E7EB] focus:border-[#F28C45] focus:ring-2 focus:ring-[#F28C45]/15 text-sm sm:text-base font-semibold text-[#1F2937] placeholder-stone-400 outline-none transition-all vn-diacritic-safe"
+          className="learner-answer-textarea w-full p-4 rounded-xl bg-white border border-[#E5E7EB] focus:border-[#F28C45] focus:ring-2 focus:ring-[#F28C45]/15 text-base font-semibold text-[#1F2937] placeholder-stone-400 outline-none transition-all vn-diacritic-safe"
         />
       </div>
       <p className="text-[11px] text-[#6B7280] italic">
