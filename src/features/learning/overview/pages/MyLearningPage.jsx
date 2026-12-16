@@ -408,10 +408,10 @@ export function MyLearningPage({ initialTab = 'courses' }) {
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 max-w-2xl">
                         {/* Real course photo thumbnail */}
                         <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-white/20 shadow-md shrink-0 bg-stone-900">
-                          <img
+                          <ContentImage
                             src={getCourseCover(activeCourse)}
                             alt={activeCourse.title}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover object-center"
                           />
                         </div>
 
@@ -534,18 +534,11 @@ export function MyLearningPage({ initialTab = 'courses' }) {
                             key={course.id}
                             className="card learning-course group relative flex flex-col bg-[#FFF7E8] border border-[#E8E5DF] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300"
                           >
-                            <div className="relative overflow-hidden aspect-[16/10] bg-stone-900">
+                            <div className="learning-course-cover relative overflow-hidden aspect-[16/10] bg-stone-900">
                               <ContentImage
-                                className="learning-course-image w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                className="learning-course-image w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                                 src={realCover}
                                 alt={course.title}
-                                fallback={
-                                  <img
-                                    src={realCover}
-                                    alt={`Ảnh thực tế khóa học: ${course.title}`}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                  />
-                                }
                               />
                               <div className="absolute top-3 left-3 z-10">
                                 <span className="px-2.5 py-1 text-xs font-bold rounded-lg !bg-white text-[#24382B] border border-[#E8E5DF] shadow-xs tracking-wide">
