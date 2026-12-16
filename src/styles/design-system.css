@@ -7404,3 +7404,44 @@ button.vocabulary-save-pill.vocab-action-btn:disabled {
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+ * MOBILE-SAFE LEARNER ANSWER INPUTS (>=16px prevents iOS Safari auto-zoom)
+ * ========================================================================== */
+.activity-workspace .text-answer,
+.lesson-workspace .text-answer,
+.quiz-workspace-container .text-answer,
+.quiz-question .text-answer,
+.path-assessment-workspace .text-answer {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.activity-workspace input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]),
+.activity-workspace textarea,
+.activity-workspace select,
+.lesson-workspace input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]),
+.lesson-workspace textarea,
+.lesson-workspace select,
+.quiz-workspace-container input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]),
+.quiz-workspace-container textarea,
+.quiz-workspace-container select,
+.quiz-question input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]),
+.quiz-question textarea,
+.quiz-question select,
+.path-assessment-workspace input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]),
+.path-assessment-workspace textarea,
+.path-assessment-workspace select,
+textarea.learner-answer-textarea {
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 100%;
+  box-sizing: border-box;
+  scroll-margin-top: 96px;
+  scroll-margin-bottom: 120px;
+}
+
+textarea.learner-answer-textarea:focus,
+textarea.learner-answer-textarea:focus-visible {
+  outline: none;
+}
