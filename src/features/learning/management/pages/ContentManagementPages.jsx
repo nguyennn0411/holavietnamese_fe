@@ -5,7 +5,6 @@ import { BilingualText, bilingualLabel } from '@/shared/components/common/Biling
 import { CourseThumbnail } from '@/features/learning/course/components/CourseInfo';
 import { CourseStudio } from '@/features/learning/management/components/CourseStudio';
 import { ActivityEditor } from '@/features/learning/management/components/ActivityEditor';
-import { LessonVocabularyEditor } from '@/features/learning/management/components/LessonVocabularyEditor';
 import { canIllustrateActivity } from '@/features/learning/management/utils/activityIllustrations';
 import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -638,7 +637,6 @@ function LessonBuilder({ lesson, reload }) {
           </div>}
         </div>
       </details>
-      <LessonVocabularyEditor lessonId={lesson.id} editable={canEdit} />
       <div className={`lesson-builder-grid${canEdit && selected && showEditor ? ' is-editor-open' : ''}`}>
         <section className="admin-card lesson-builder-list" aria-labelledby="lesson-builder-activities">
           <div className="lesson-builder-list-heading">
