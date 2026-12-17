@@ -9,13 +9,14 @@ import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { Check, ChevronLeft, ChevronRight, GripVertical, RotateCcw, X } from 'lucide-react';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
+import { normalizeQuestionType } from '@/features/learning/shared/utils/questionTypes';
 import './reorder-question.css';
 
 // Chọn ô trả lời phù hợp với loại câu hỏi.
 export function QuestionInput({ question, answer = {}, onChange, disabled = false }) {
   useTextLanguage();
   const bLabel = useBilingualLabel();
-  const type = question.questionType || 'FILL_BLANK';
+  const type = normalizeQuestionType(question.questionType, 'FILL_BLANK');
   const options = question.options || [];
   const choice =
     ['MULTIPLE_CHOICE', 'MULTIPLE_SELECT', 'TRUE_FALSE', 'IMAGE_SELECTION'].includes(type) ||
@@ -50,95 +51,105 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
     });
 
     return (
-      <div
-        className={`question-options grid grid-cols-1 ${
-          hasLongTextOption ? '' : 'sm:grid-cols-2'
-        } gap-3 my-3 max-w-3xl mx-auto`}
-        role={isMulti ? 'group' : 'radiogroup'}
-      >
-        {options.map((option, index) => {
-          const selected = currentOptionIds.includes(String(option.id));
-          const letter = String.fromCharCode(65 + index);
+      <div className="question-options-wrap w-full min-w-0 space-y-2.5">
+        {isMulti && (
+          <p className="question-multi-hint">
+            <BilingualText
+              vi="Chọn một hoặc nhiều đáp án đúng."
+              en="Select one or more correct answers."
+            />
+          </p>
+        )}
+        <div
+          className={`question-options grid grid-cols-1 ${
+            hasLongTextOption ? '' : 'sm:grid-cols-2'
+          } gap-3.5`}
+          role={isMulti ? 'group' : 'radiogroup'}
+        >
+          {options.map((option, index) => {
+            const selected = currentOptionIds.includes(String(option.id));
+            const letter = String.fromCharCode(65 + index);
 
-          return (
-            <label
-              key={option.id}
-              onClick={(e) => {
-                e.preventDefault();
-                handleSelect(option.id);
-              }}
-              className={`question-option answer-card group relative flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border-2 cursor-pointer transition-colors select-none text-left ${
-                selected
-                  ? 'selected border-[#FF7A00] bg-[#FFF7E8]/60'
-                  : 'border-[#E8E5DF] bg-white hover:border-[#FFE0B5] hover:bg-[#FFFDF9]'
-              } ${disabled ? 'opacity-50 cursor-not-allowed bg-stone-50' : ''}`}
-              aria-selected={selected}
-            >
-              <input
-                type={isMulti ? 'checkbox' : 'radio'}
-                name={`question-${question.questionId || question.id || 'activity'}`}
-                disabled={disabled}
-                checked={selected}
-                onChange={() => {}}
-                className="sr-only"
-              />
-
-              {/* Letter Badge */}
-              <span
-                translate="no"
-                className={`option-letter notranslate w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-all duration-200 ${
+            return (
+              <label
+                key={option.id}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleSelect(option.id);
+                }}
+                className={`question-option answer-card group relative flex items-center gap-3 px-4 py-3 min-h-[56px] rounded-xl border cursor-pointer select-none text-left ${
                   selected
-                    ? 'bg-[#FFF4E8] text-[#F28C45] border border-[#FED7AA]'
-                    : 'bg-[#F9FAFB] text-[#6B7280] border border-[#E5E7EB] group-hover:border-[#FDBA74] group-hover:text-[#F28C45]'
-                }`}
+                    ? 'selected border-[#F97316] bg-[#FFF7ED]'
+                    : 'border-[#E2E8F0] bg-white hover:border-[#FDBA74] hover:bg-[#FFFDF9]'
+                } ${disabled ? 'opacity-55 cursor-not-allowed bg-stone-50' : ''}`}
+                aria-selected={selected}
               >
-                {selected && isMulti ? <Check size={16} strokeWidth={2.8} /> : letter}
-              </span>
+                <input
+                  type={isMulti ? 'checkbox' : 'radio'}
+                  name={`question-${question.questionId || question.id || 'activity'}`}
+                  disabled={disabled}
+                  checked={selected}
+                  onChange={() => {}}
+                  className="sr-only"
+                />
 
-              {/* Option Text and Media */}
-              <div className="question-option-content flex-1 min-w-0 space-y-1.5">
-                {option.imageUrl && (
-                  <div className="rounded-xl overflow-hidden border border-[#E5E7EB] max-h-40 bg-[#FFFFFF] flex items-center justify-center p-1.5 shadow-2xs">
-                    <ContentImage
-                      className="option-image max-h-36 w-auto object-contain rounded-lg"
-                      src={option.imageUrl}
-                      alt={option.textVi || option.text || option.textEn || bLabel(`Lựa chọn ${index + 1}`, `Option ${index + 1}`)}
-                    />
+                {/* Letter Badge */}
+                <span
+                  translate="no"
+                  className={`option-letter notranslate w-8 h-8 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 transition-colors duration-150 ${
+                    selected
+                      ? 'bg-[#FFEDD5] text-[#EA580C] border border-[#FDBA74]'
+                      : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] group-hover:border-[#FDBA74] group-hover:text-[#C2410C]'
+                  }`}
+                >
+                  {selected && isMulti ? <Check size={15} strokeWidth={2.6} /> : letter}
+                </span>
+
+                {/* Option Text and Media */}
+                <div className="question-option-content flex-1 min-w-0 space-y-1.5">
+                  {option.imageUrl && (
+                    <div className="rounded-lg overflow-hidden border border-[#E2E8F0] aspect-[4/3] max-h-40 bg-white flex items-center justify-center p-1.5">
+                      <ContentImage
+                        className="option-image w-full h-full object-contain rounded"
+                        src={option.imageUrl}
+                        alt={option.textVi || option.text || option.textEn || bLabel(`Lựa chọn ${index + 1}`, `Option ${index + 1}`)}
+                      />
+                    </div>
+                  )}
+
+                  <div className="text-[15px] sm:text-base font-medium text-[#1E293B] leading-[1.5] text-left break-words vn-diacritic-safe">
+                    <BilingualText vi={option.textVi || option.text || option.textEn} en={option.textEn || option.text || option.textVi} />
                   </div>
-                )}
 
-                <div className="text-sm sm:text-[15px] font-medium text-[#253044] leading-[1.6] text-left break-words vn-diacritic-safe">
-                  <BilingualText vi={option.textVi || option.text || option.textEn} en={option.textEn || option.text || option.textVi} />
+                  {option.audioUrl && (
+                    <div className="pt-1">
+                      <MediaPlayer audioUrl={option.audioUrl} />
+                    </div>
+                  )}
                 </div>
 
-                {option.audioUrl && (
-                  <div className="pt-1">
-                    <MediaPlayer audioUrl={option.audioUrl} />
-                  </div>
+                {/* Indicator (Checkmark / Radio Dot) */}
+                {isMulti ? (
+                  <span
+                    className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors duration-150 ${
+                      selected ? 'border-[#EA580C] bg-[#EA580C] text-white' : 'border-[#CBD5E1] bg-white text-transparent'
+                    }`}
+                  >
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                ) : (
+                  <span
+                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors duration-150 ${
+                      selected ? 'border-[#EA580C] bg-[#EA580C]' : 'border-[#CBD5E1] bg-white'
+                    }`}
+                  >
+                    {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  </span>
                 )}
-              </div>
-
-              {/* Indicator (Checkmark / Radio Dot) */}
-              {isMulti ? (
-                <span
-                  className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${
-                    selected ? 'border-[#F28C45] bg-[#F28C45] text-white' : 'border-stone-300 bg-white text-transparent'
-                  }`}
-                >
-                  <Check size={13} strokeWidth={3} />
-                </span>
-              ) : (
-                <span
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                    selected ? 'border-[#F28C45] bg-[#F28C45]' : 'border-stone-300 bg-white'
-                  }`}
-                >
-                  {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                </span>
-              )}
-            </label>
-          );
-        })}
+              </label>
+            );
+          })}
+        </div>
       </div>
     );
   }
@@ -163,7 +174,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
     const sourceItems = left.length ? left : options;
 
     return (
-      <div className="matching-question space-y-4 my-4 max-w-3xl mx-auto">
+      <div className="matching-question w-full min-w-0 space-y-3">
         {targets.some((option) => option.imageUrl || option.audioUrl) && (
           <div className="matching-media-options grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
             {targets.map((option, index) => (
@@ -190,7 +201,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                 <OptionMedia option={option} index={index} />
               </div>
 
-              <div className="shrink-0 w-full sm:w-60">
+              <div className="shrink-0 w-full sm:w-60 min-w-0">
                 <HolaNativeSelect
                   disabled={disabled}
                   value={answer?.pairs?.[option.id] || ''}
@@ -199,7 +210,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
                       pairs: { ...(answer?.pairs || {}), [option.id]: event.target.value },
                     })
                   }
-                  minWidth="240px"
+                  minWidth="0"
                 >
                   <option value="">{bLabel("— Chọn cặp tương ứng —", "— Select matching pair —")}</option>
                   {targets
@@ -220,7 +231,7 @@ export function QuestionInput({ question, answer = {}, onChange, disabled = fals
 
   // 4. ĐIỀN TỪ / TỰ LUẬN (Fill in the blank / Free text answer)
   return (
-    <div className="text-answer space-y-3 my-4 max-w-3xl mx-auto">
+    <div className="text-answer w-full min-w-0 space-y-2.5">
       <label className="text-xs font-bold uppercase tracking-wider text-[#6B7280] block">
         <BilingualText vi="Nhập câu trả lời của bạn:" en="Enter your answer:" />
       </label>

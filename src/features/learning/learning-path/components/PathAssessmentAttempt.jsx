@@ -13,26 +13,11 @@ import {
 } from 'lucide-react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Modal } from '@/shared/components/common/Modal';
-import { ContentImage } from '@/shared/components/common/ContentImage';
 import { QuizProgressPanel } from '@/features/learning/quiz/components/QuizProgressPanel';
-import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
+import { QuestionPrompt } from '@/features/learning/shared/components/QuestionPrompt';
+import { QuestionHeader } from '@/features/learning/shared/components/QuestionHeader';
 import { answerPresent } from '@/features/learning/shared/utils/answerUtils';
-
-const QUESTION_TYPE_LABELS = {
-  MULTIPLE_CHOICE: ['TRẮC NGHIỆM', 'MULTIPLE CHOICE'],
-  SINGLE_CHOICE: ['TRẮC NGHIỆM', 'MULTIPLE CHOICE'],
-  MULTIPLE_SELECT: ['CHỌN NHIỀU ĐÁP ÁN', 'MULTIPLE SELECT'],
-  MULTI_SELECT: ['CHỌN NHIỀU ĐÁP ÁN', 'MULTIPLE SELECT'],
-  TRUE_FALSE: ['ĐÚNG / SAI', 'TRUE / FALSE'],
-  FILL_BLANK: ['ĐIỀN VÀO CHỖ TRỐNG', 'FILL IN THE BLANK'],
-  FILL_IN_THE_BLANK: ['ĐIỀN VÀO CHỖ TRỐNG', 'FILL IN THE BLANK'],
-  MATCHING: ['NỐI CẶP', 'MATCHING'],
-  REORDER: ['SẮP XẾP CÂU', 'SENTENCE ORDERING'],
-  REORDER_SENTENCE: ['SẮP XẾP CÂU', 'SENTENCE ORDERING'],
-  IMAGE_CHOICE: ['CHỌN HÌNH ẢNH', 'IMAGE SELECTION'],
-  AUDIO_CHOICE: ['NGHE HIỂU', 'LISTENING'],
-};
 
 export function PathAssessmentAttempt({ attempt, answers, onAnswer, onSubmit, onExit, busy, error }) {
   const language = useTextLanguage();
@@ -57,9 +42,6 @@ export function PathAssessmentAttempt({ attempt, answers, onAnswer, onSubmit, on
   };
 
   if (!question) return null;
-
-  const typePair = QUESTION_TYPE_LABELS[question.questionType] || ['CÂU HỎI', 'QUESTION'];
-  const typeLabel = isVi ? typePair[0] : typePair[1];
 
   const handleConfirmSubmit = () => {
     if (!allAnswered || busy || confirmExit) return;
@@ -131,50 +113,19 @@ export function PathAssessmentAttempt({ attempt, answers, onAnswer, onSubmit, on
       <article
         key={question.questionId}
         translate="no"
-        className="notranslate quiz-question card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-6"
+        className="notranslate quiz-question card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E5DF]/40 pb-4">
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-[#FFF0DC] text-[#C2410C] font-black text-xs uppercase tracking-wider border border-[#FFCD00]/50">
-              {isVi ? `Câu ${index + 1}` : `Question ${index + 1}`} · {typeLabel}
-            </span>
-            {question.points != null && (
-              <span className="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 font-bold text-xs">
-                {question.points} {isVi ? 'điểm' : (question.points === 1 ? 'pt' : 'pts')}
-              </span>
-            )}
-          </div>
+        <QuestionHeader
+          index={index}
+          questionType={question.questionType}
+          points={question.points}
+          answeredCount={answeredCount}
+          totalCount={questions.length}
+        />
 
-          <span className="text-xs text-[#64748B] font-medium">
-            {isVi
-              ? `${answeredCount}/${questions.length} câu đã trả lời`
-              : `${answeredCount}/${questions.length} answered`}
-          </span>
-        </div>
+        <QuestionPrompt question={question} headingRef={heading} />
 
-        <div className="space-y-3">
-          <h2 ref={heading} tabIndex={-1} className="text-lg sm:text-xl md:text-2xl font-black text-[#253044] leading-snug outline-none">
-            {isVi ? (question.promptVi || question.prompt) : (question.prompt || question.promptVi)}
-          </h2>
-
-          {question.imageUrl && (
-            <div className="rounded-2xl border border-[#E8E5DF]/60 overflow-hidden bg-[#FFFDF9] p-3 max-h-80 flex justify-center shadow-2xs">
-              <ContentImage
-                className="question-media max-h-72 w-auto object-contain rounded-xl"
-                src={question.imageUrl}
-                alt={bilingualLabel('Hình minh họa câu hỏi', 'Question illustration')}
-              />
-            </div>
-          )}
-
-          {question.audioUrl && (
-            <div className="pt-1">
-              <MediaPlayer audioUrl={question.audioUrl} />
-            </div>
-          )}
-        </div>
-
-        <div className="pt-2">
+        <div>
           <QuestionInput
             key={question.questionId}
             question={question}
