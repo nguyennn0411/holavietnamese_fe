@@ -18,21 +18,8 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { ContentImage } from '@/shared/components/common/ContentImage';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { answerLabel, answerPresent } from '@/features/learning/shared/utils/answerUtils';
-
-const QUESTION_TYPE_LABELS = {
-  MULTIPLE_CHOICE: ['Trắc nghiệm', 'Multiple choice'],
-  SINGLE_CHOICE: ['Trắc nghiệm', 'Multiple choice'],
-  MULTIPLE_SELECT: ['Chọn nhiều đáp án', 'Multiple select'],
-  MULTI_SELECT: ['Chọn nhiều đáp án', 'Multiple select'],
-  TRUE_FALSE: ['Đúng / Sai', 'True / False'],
-  FILL_BLANK: ['Điền vào chỗ trống', 'Fill in the blank'],
-  FILL_IN_THE_BLANK: ['Điền vào chỗ trống', 'Fill in the blank'],
-  MATCHING: ['Nối cặp', 'Matching'],
-  REORDER: ['Sắp xếp câu', 'Sentence ordering'],
-  REORDER_SENTENCE: ['Sắp xếp câu', 'Sentence ordering'],
-  IMAGE_CHOICE: ['Chọn hình ảnh', 'Image selection'],
-  AUDIO_CHOICE: ['Nghe hiểu', 'Listening'],
-};
+import { getQuestionTypeLabel } from '@/features/learning/shared/utils/questionTypes';
+import { QuestionPrompt } from '@/features/learning/shared/components/QuestionPrompt';
 
 function formatTopicLabel(topic, isVi) {
   if (!topic) return null;
@@ -345,8 +332,7 @@ export function PathAssessmentResult({ assessment, onClose, onShowNextPath, onRe
             {filteredQuestions.map((q, qIdx) => {
               const isCorrect = Boolean(q.isCorrect);
               const isUnanswered = !isCorrect && !answerPresent(q.answer);
-              const typePair = QUESTION_TYPE_LABELS[q.questionType] || ['Câu hỏi', 'Question'];
-              const typeLabel = isVi ? typePair[0] : typePair[1];
+              const typeLabel = getQuestionTypeLabel(q.questionType, isVi);
               const topicLabel = formatTopicLabel(q.topic, isVi);
               const submittedLabel = answerPresent(q.answer)
                 ? answerLabel(q.answer, q.options || [])
@@ -396,7 +382,7 @@ export function PathAssessmentResult({ assessment, onClose, onShowNextPath, onRe
                           </span>
                           {topicLabel && <span className="q-topic">{topicLabel}</span>}
                         </div>
-                        <h3>{isVi ? (q.promptVi || q.prompt) : (q.prompt || q.promptVi)}</h3>
+                        <QuestionPrompt question={q} compact />
                       </div>
                     </div>
                     <span className="path-assessment-review-card__chevron" aria-hidden="true">▼</span>

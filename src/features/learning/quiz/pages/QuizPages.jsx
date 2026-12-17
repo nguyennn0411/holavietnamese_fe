@@ -3,9 +3,7 @@
  */
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { QuizProgressPanel } from '@/features/learning/quiz/components/QuizProgressPanel';
-import { ContentImage } from '@/shared/components/common/ContentImage';
-import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
-import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { contentService } from '@/features/learning/api/contentService';
@@ -13,6 +11,8 @@ import { ResourceState } from '@/shared/components/common/ResourceState';
 import { PageHeader, Notice, EmptyState, Artwork } from '@/shared/components/common/Ui';
 import { ProgressBar } from '@/shared/components/common/ProgressBar';
 import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
+import { QuestionPrompt } from '@/features/learning/shared/components/QuestionPrompt';
+import { QuestionHeader } from '@/features/learning/shared/components/QuestionHeader';
 import { answerLabel, answerPresent } from '@/features/learning/shared/utils/answerUtils';
 import { isLearningAccessError, learningAccessMessage } from '@/features/learning/shared/utils/learningAccessErrors';
 import { Modal } from '@/shared/components/common/Modal';
@@ -557,48 +557,21 @@ function Attempt({ attempt, courseId, lessonId }) {
       <article
         key={question.questionId}
         translate="no"
-        className="notranslate quiz-question card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-6">
+        className="notranslate quiz-question card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-5">
         {/* Question Header & Type Badge */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E5DF]/40 pb-4">
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-[#FFF0DC] text-[#C2410C] font-black text-xs uppercase tracking-wider border border-[#FFCD00]/50">
-              <BilingualText vi={`Câu ${index + 1}`} en={`Question ${index + 1}`} /> · {question.questionType?.replaceAll('_', ' ') || <BilingualText vi="TRẮC NGHIỆM" en="MULTIPLE CHOICE" />}
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 font-bold text-xs">
-              {question.points || 1} <BilingualText>{"điểm"}</BilingualText>
-            </span>
-          </div>
-
-          <span className="text-xs text-[#64748B] font-medium">
-            <BilingualText vi={`${answeredCount}/${questions.length} câu đã trả lời`} en={`${answeredCount}/${questions.length} answered`} />
-          </span>
-        </div>
+        <QuestionHeader
+          index={index}
+          questionType={question.questionType}
+          points={question.points || 1}
+          answeredCount={answeredCount}
+          totalCount={questions.length}
+        />
 
         {/* Prompt */}
-        <div className="space-y-3">
-          <h2 className="text-lg sm:text-xl md:text-2xl font-black text-[#253044] leading-snug">
-            <BilingualText vi={question.promptVi || question.prompt} en={question.prompt} />
-          </h2>
-
-          {question.imageUrl && (
-            <div className="rounded-2xl border border-[#E8E5DF]/60 overflow-hidden bg-[#FFFDF9] p-3 max-h-80 flex justify-center shadow-2xs">
-              <ContentImage
-                className="question-media max-h-72 w-auto object-contain rounded-xl"
-                src={question.imageUrl}
-                alt={bilingualLabel("Hình minh họa câu hỏi", "Question illustration")}
-              />
-            </div>
-          )}
-
-          {question.audioUrl && (
-            <div className="pt-1">
-              <MediaPlayer audioUrl={question.audioUrl} />
-            </div>
-          )}
-        </div>
+        <QuestionPrompt question={question} />
 
         {/* Interactive Answer Inputs */}
-        <div className="pt-2">
+        <div>
           <QuestionInput
             question={question}
             answer={answers[question.questionId]}
@@ -1020,9 +993,7 @@ function Result({ result, courseId, lessonId }) {
                           <BilingualText vi={isCorrect ? 'Chính xác' : 'Chưa đúng'} en={isCorrect ? 'Correct' : 'Incorrect'} />
                         </span>
                       </div>
-                      <h3 className="text-sm sm:text-base font-bold text-[#253044] leading-snug">
-                        <BilingualText vi={question.promptVi || question.prompt} en={question.prompt} />
-                      </h3>
+                      <QuestionPrompt question={question} compact />
                     </div>
                   </div>
 

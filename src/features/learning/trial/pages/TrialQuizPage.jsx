@@ -20,6 +20,8 @@ import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/compone
 import { Artwork, EmptyState, Notice } from '@/shared/components/common/Ui';
 import { Modal } from '@/shared/components/common/Modal';
 import { QuestionInput } from '@/features/learning/shared/components/QuestionInput';
+import { QuestionPrompt } from '@/features/learning/shared/components/QuestionPrompt';
+import { QuestionHeader } from '@/features/learning/shared/components/QuestionHeader';
 import { answerLabel, answerPresent } from '@/features/learning/shared/utils/answerUtils';
 import {
   getTrialCourses,
@@ -309,24 +311,16 @@ export function TrialQuizPage() {
         )}
 
         {/* Main Question Card */}
-        <article className="quiz-question card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E5DF]/40 pb-4">
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-[#FFF0DC] text-[#C2410C] font-black text-xs uppercase tracking-wider border border-[#FFCD00]/50">
-                <BilingualText vi={`Câu ${index + 1}`} en={`Question ${index + 1}`} /> · {question.questionType?.replaceAll('_', ' ')}
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 font-bold text-xs">
-                {question.points || 1} <BilingualText vi="điểm" en="pt" />
-              </span>
-            </div>
-            <span className="text-xs text-[#64748B] font-medium">
-              <BilingualText vi={`${answeredCount}/${questions.length} câu đã trả lời`} en={`${answeredCount}/${questions.length} answered`} />
-            </span>
-          </div>
+        <article className="quiz-question card bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-sm space-y-5">
+          <QuestionHeader
+            index={index}
+            questionType={question.questionType}
+            points={question.points || 1}
+            answeredCount={answeredCount}
+            totalCount={questions.length}
+          />
 
-          <h2 className="text-lg sm:text-xl md:text-2xl font-black text-[#253044] leading-snug m-0">
-            <BilingualText vi={question.promptVi || question.prompt} en={question.promptEn || question.prompt} />
-          </h2>
+          <QuestionPrompt question={question} />
 
           <QuestionInput
             question={question}
@@ -555,9 +549,7 @@ export function TrialQuizPage() {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
                   <BilingualText vi={`Câu ${idx + 1}`} en={`Question ${idx + 1}`} />
                 </span>
-                <h3 className="text-sm sm:text-base font-extrabold text-[#253044] m-0">
-                  <BilingualText vi={item.promptVi || item.prompt} en={item.promptEn || item.prompt} />
-                </h3>
+                <QuestionPrompt question={item} compact />
               </div>
 
               <span
