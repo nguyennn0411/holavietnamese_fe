@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 const INITIAL_RETRY_MS = 1000;
 const MAX_RETRY_MS = 30000;
+const MAX_RETRY_ATTEMPTS = 5;
 
 // Đọc thời điểm hết hạn của token JWT.
 function tokenExpiresAt(token) {
@@ -34,22 +35,56 @@ export function useNotificationStream({ token, onNotification, onRead, onReadAll
     let expiryTimer;
     let stopped = false;
     let retryDelay = INITIAL_RETRY_MS;
-    const expiresAt = tokenExpiresAt(token);
+    let retryAttempts = 0;
+
+    const closeSource = () => {
+      if (source) {
+        source.close();
+        source = undefined;
+      }
+    };
 
     const close = () => {
-      source?.close();
-      source = undefined;
+      closeSource();
       window.clearTimeout(retryTimer);
       window.clearTimeout(expiryTimer);
     };
+
     const parse = (event, callback) => {
       try { callback?.(JSON.parse(event.data)); }
       catch (error) { console.warn('[Notifications] Invalid SSE payload', error); }
     };
+
+    const currentValidToken = () => {
+      const activeToken = localStorage.getItem('token') || token;
+      if (!activeToken) return null;
+      const exp = tokenExpiresAt(activeToken);
+      if (exp && Date.now() >= exp) return null;
+      return activeToken;
+    };
+
+    const scheduleExpiry = (activeToken) => {
+      window.clearTimeout(expiryTimer);
+      const exp = tokenExpiresAt(activeToken);
+      if (exp) {
+        expiryTimer = window.setTimeout(closeSource, Math.max(0, exp - Date.now()));
+      }
+    };
+
     const connect = () => {
-      if (stopped || (expiresAt && Date.now() >= expiresAt)) return close();
-      source = new EventSource(`${API_BASE_URL}/api/notifications/stream?token=${encodeURIComponent(token)}`);
-      source.onopen = () => { retryDelay = INITIAL_RETRY_MS; };
+      closeSource();
+      window.clearTimeout(retryTimer);
+      const activeToken = currentValidToken();
+      if (stopped || !activeToken) {
+        close();
+        return;
+      }
+      scheduleExpiry(activeToken);
+      source = new EventSource(`${API_BASE_URL}/api/notifications/stream?token=${encodeURIComponent(activeToken)}`);
+      source.onopen = () => {
+        retryDelay = INITIAL_RETRY_MS;
+        retryAttempts = 0;
+      };
       source.onmessage = (event) => parse(event, callbacksRef.current.onNotification);
       source.addEventListener('notification', (event) => parse(event, callbacksRef.current.onNotification));
       source.addEventListener('notification.created', (event) => parse(event, callbacksRef.current.onNotification));
@@ -57,16 +92,44 @@ export function useNotificationStream({ token, onNotification, onRead, onReadAll
       source.addEventListener('notification.read-all', (event) => parse(event, callbacksRef.current.onReadAll));
       source.addEventListener('notification.deleted', (event) => parse(event, callbacksRef.current.onDelete));
       source.onerror = () => {
-        source?.close();
-        source = undefined;
-        if (stopped || (expiresAt && Date.now() >= expiresAt)) return;
+        closeSource();
+        if (stopped || !currentValidToken()) {
+          close();
+          return;
+        }
+        if (retryAttempts >= MAX_RETRY_ATTEMPTS) {
+          return;
+        }
+        retryAttempts += 1;
         retryTimer = window.setTimeout(connect, retryDelay);
         retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
       };
     };
-    if (expiresAt) expiryTimer = window.setTimeout(close, Math.max(0, expiresAt - Date.now()));
+
+    const handleTokenChanged = () => {
+      if (stopped) return;
+      retryAttempts = 0;
+      retryDelay = INITIAL_RETRY_MS;
+      connect();
+    };
+
+    const handleVisibilityChange = () => {
+      if (!stopped && document.visibilityState === 'visible' && !source && currentValidToken()) {
+        retryAttempts = 0;
+        retryDelay = INITIAL_RETRY_MS;
+        connect();
+      }
+    };
+
+    window.addEventListener('hola:auth-token-changed', handleTokenChanged);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     connect();
-    return () => { stopped = true; close(); };
+    return () => {
+      stopped = true;
+      window.removeEventListener('hola:auth-token-changed', handleTokenChanged);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      close();
+    };
   }, [token]);
 }
 

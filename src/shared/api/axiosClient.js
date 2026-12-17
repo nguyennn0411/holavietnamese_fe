@@ -62,6 +62,70 @@ const clearAuthStorage = () => {
   ['userId', 'username', 'fullName', 'role', 'roles'].forEach((key) => localStorage.removeItem(key));
 };
 
+// Single-flight refresh promise so concurrent 401 responses share one refresh call.
+let refreshPromise = null;
+
+function refreshAccessToken(currentToken) {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post(
+        `${API_BASE_URL}/api/auth/refresh`,
+        { token: currentToken },
+        { headers: { 'Content-Type': 'application/json' } },
+      )
+      .then((res) => {
+        const body = res?.data;
+        const payload = body?.result ?? body?.data ?? body;
+        const refreshedToken = payload?.token ?? payload?.accessToken;
+        if (!refreshedToken) {
+          const err = new Error(body?.message || 'Không thể làm mới phiên đăng nhập.');
+          err.status = res?.status || 401;
+          err.errorCode = body?.errorCode || 'TOKEN_REFRESH_FAILED';
+          throw err;
+        }
+        return refreshedToken;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+const ERROR_MESSAGES_BY_CODE = {
+  INVALID_CREDENTIALS: 'Tài khoản hoặc mật khẩu không đúng.',
+  JWT_EXPIRED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  JWT_INVALID: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
+  REFRESH_TOKEN_EXPIRED: 'Phiên làm mới đã hết hạn. Vui lòng đăng nhập lại.',
+  TOKEN_REFRESH_FAILED: 'Không thể làm mới phiên đăng nhập. Vui lòng đăng nhập lại.',
+  ACCESS_DENIED: 'Bạn không có quyền truy cập chức năng này.',
+  VALIDATION_FAILED: 'Dữ liệu nhập vào chưa hợp lệ. Vui lòng kiểm tra lại.',
+  DATABASE_CONNECTION_FAILED: 'Không thể kết nối cơ sở dữ liệu. Vui lòng thử lại sau.',
+  DATABASE_CONSTRAINT_VIOLATION: 'Dữ liệu bị trùng lặp hoặc xung đột với bản ghi hiện có.',
+  EXTERNAL_SERVICE_UNAVAILABLE: 'Dịch vụ bên ngoài tạm thời không khả dụng. Vui lòng thử lại sau.',
+  INTERNAL_SERVER_ERROR: 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',
+};
+
+function resolveErrorMessage(responseBody, error, status) {
+  if (responseBody?.message && typeof responseBody.message === 'string') {
+    return responseBody.message;
+  }
+  const codeKey = responseBody?.errorCode;
+  if (codeKey && ERROR_MESSAGES_BY_CODE[codeKey]) {
+    return ERROR_MESSAGES_BY_CODE[codeKey];
+  }
+  if (!error?.response) {
+    return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng và thử lại.';
+  }
+  if (status === 400) return ERROR_MESSAGES_BY_CODE.VALIDATION_FAILED;
+  if (status === 401) return ERROR_MESSAGES_BY_CODE.JWT_EXPIRED;
+  if (status === 403) return ERROR_MESSAGES_BY_CODE.ACCESS_DENIED;
+  if (status === 404) return 'Không tìm thấy dữ liệu được yêu cầu.';
+  if (status === 409) return ERROR_MESSAGES_BY_CODE.DATABASE_CONSTRAINT_VIOLATION;
+  if (status >= 500) return ERROR_MESSAGES_BY_CODE.INTERNAL_SERVER_ERROR;
+  return error?.message || 'Đã xảy ra lỗi không xác định.';
+}
+
 // RESPONSE interceptor: unwrap ApiResponse and centralize authentication failures
 axiosClient.interceptors.response.use(
   (response) => response.data,
@@ -98,35 +162,34 @@ axiosClient.interceptors.response.use(
       const staleError = new Error(responseBody?.message || 'Phiên đăng nhập đã thay đổi.');
       staleError.status = status;
       staleError.code = responseBody?.code;
+      staleError.errorCode = responseBody?.errorCode;
+      staleError.requestId = responseBody?.requestId;
       return Promise.reject(staleError);
     }
 
-    // Access tokens may expire while the user is studying. Try the existing
-    // refresh endpoint once before forcing a logout. Without this, AI calls
-    // immediately became 401 even though the session could be refreshed.
+    // Single-flight refresh: concurrent 401 requests await one shared refresh Promise.
+    let refreshNetworkFailure = false;
     if (status === 401 && !isPublic && !originalRequest?._retry) {
       const currentToken = localStorage.getItem('token');
       if (currentToken) {
         originalRequest._retry = true;
         try {
-          const refreshResponse = await axiosClient.post('/api/auth/refresh', { token: currentToken });
-          const refreshPayload = refreshResponse?.result ?? refreshResponse?.data ?? refreshResponse;
-          const refreshedToken = refreshPayload?.token ?? refreshPayload?.accessToken;
-
-          if (refreshedToken) {
-            localStorage.setItem('token', refreshedToken);
-            window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token: refreshedToken } }));
-            originalRequest.headers = originalRequest.headers || {};
-            originalRequest.headers.Authorization = `Bearer ${refreshedToken}`;
-            return axiosClient(originalRequest);
-          }
+          const refreshedToken = await refreshAccessToken(currentToken);
+          localStorage.setItem('token', refreshedToken);
+          window.dispatchEvent(new CustomEvent('hola:auth-token-changed', { detail: { token: refreshedToken } }));
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${refreshedToken}`;
+          return axiosClient(originalRequest);
         } catch (refreshError) {
-          console.warn('[Auth] Token refresh failed:', refreshError.message);
+          if (!refreshError?.response && refreshError?.status == null) {
+            refreshNetworkFailure = true;
+          }
         }
       }
     }
 
-    if (status === 401) {
+    // Only clear session & redirect to /login when the server confirmed 401 (never on transient network failure).
+    if (status === 401 && !refreshNetworkFailure) {
       const path = window.location.pathname;
       clearAuthStorage();
       if (!isPublicApiRequest(error.config?.url) && path !== '/login') {
@@ -138,9 +201,12 @@ axiosClient.interceptors.response.use(
       window.location.assign('/forbidden');
     }
 
-    const normalizedError = new Error(responseBody?.message || error.message || 'Không thể kết nối đến máy chủ.');
+    const normalizedError = new Error(resolveErrorMessage(responseBody, error, status));
     normalizedError.status = status;
     normalizedError.code = responseBody?.code;
+    normalizedError.errorCode = responseBody?.errorCode ?? (typeof responseBody?.code === 'string' ? responseBody.code : undefined);
+    normalizedError.requestId = responseBody?.requestId || error.response?.headers?.['x-request-id'];
+    normalizedError.fieldErrors = responseBody?.fieldErrors;
     normalizedError.details = responseBody?.error ?? responseBody?.details ?? responseBody;
     normalizedError.result = responseBody?.result;
     return Promise.reject(normalizedError);
