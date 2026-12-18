@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { Check, Lock, Route, X } from 'lucide-react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { inCourseOrder } from '../utils/courseOrder';
+import { notifyPathCourseLocked, notifyRequiredCourse, notifyRequiredCoursesKept } from '../utils/requiredCourseNotice';
 import { CourseTypeBadge, isRequiredCourse } from '@/shared/components/common/CourseTypeBadge';
 
 /**
@@ -89,6 +90,7 @@ export function ApplyPathDialog({
 
   const toggleAll = () => {
     if (hasInProgress) return;
+    if (allSelected && requiredIds.size > 0) notifyRequiredCoursesKept();
     setSelected(allSelected ? new Set(lockedIds) : new Set(orderedCourses.map(courseIdOf)));
   };
 
@@ -160,7 +162,15 @@ export function ApplyPathDialog({
                     ? bilingualLabel('Hãy hoàn thành khóa học đang học dở trước khi bỏ khỏi lộ trình.', 'Complete this in-progress course before removing it from your path.')
                     : isRequired
                       ? bilingualLabel('Khóa bắt buộc của cấp độ, luôn có trong lộ trình.', 'Required course of this level; it always stays in your path.')
-                      : undefined;
+                      : hasInProgress
+                        ? bilingualLabel('Hãy hoàn thành khóa học đang học dở trước khi thay đổi lộ trình.', 'Complete your in-progress course before changing your path.')
+                        : undefined;
+                // Locked courses stay clickable so the learner is told why they cannot change them.
+                const handleToggle = () => {
+                  if (!isLocked) toggle(id);
+                  else if (isRequired && !isCompleted && !isInProgress) notifyRequiredCourse(course);
+                  else notifyPathCourseLocked(lockHint);
+                };
                 return (
                   <li
                     key={id}
@@ -188,7 +198,7 @@ export function ApplyPathDialog({
                         </div>
                         <strong>{titleOf(course, language)}</strong>
                       </div>
-                      <input type="checkbox" checked={isOn} disabled={isLocked} onChange={() => toggle(id)} />
+                      <input type="checkbox" checked={isOn} aria-disabled={isLocked} onChange={handleToggle} />
                       <span className="apply-path-dialog__check" aria-hidden="true">
                         {isLocked ? <Lock size={13} strokeWidth={2.5} /> : isOn ? <Check size={14} strokeWidth={3} /> : null}
                       </span>

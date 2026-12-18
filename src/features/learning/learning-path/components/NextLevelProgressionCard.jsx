@@ -22,6 +22,7 @@ import { BilingualText, bilingualLabel } from '@/shared/components/common/Biling
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
 import { courseIdOf, inCourseOrder, withSequentialPathLocks } from '../utils/courseOrder';
 import { isSameCourseId } from '../utils/roadmapPreview';
+import { notifyRequiredCourse } from '../utils/requiredCourseNotice';
 import { CourseTypeBadge, isRequiredCourse } from '@/shared/components/common/CourseTypeBadge';
 
 // Tiêu đề / mô tả / nhãn cấp độ theo ngôn ngữ.
@@ -84,7 +85,11 @@ export function NextLevelProgressionCard({
 
   const toggleNextCourse = courseId => {
     // A required course of the next level always stays in the path.
-    if (nextCourses.some(course => course.id === courseId && isRequiredCourse(course))) return;
+    const requiredCourse = nextCourses.find(course => course.id === courseId && isRequiredCourse(course));
+    if (requiredCourse) {
+      notifyRequiredCourse(requiredCourse);
+      return;
+    }
     setSelectedNextIds(prev => (
       prev.includes(courseId)
         ? prev.filter(id => id !== courseId)
@@ -316,7 +321,8 @@ export function NextLevelProgressionCard({
                     <input
                       type="checkbox"
                       checked={checked}
-                      disabled={saving || required}
+                      disabled={saving}
+                      aria-disabled={saving || required}
                       title={required ? bilingualLabel('Khóa bắt buộc của cấp độ, luôn có trong lộ trình.', 'Required course of this level; it always stays in the path.') : undefined}
                       onChange={() => toggleNextCourse(course.id)}
                     />

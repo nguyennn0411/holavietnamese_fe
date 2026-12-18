@@ -38,6 +38,7 @@ import { clearActiveTest, readActiveTest } from '@/features/learning/shared/util
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import { ApplyPathDialog } from '../components/ApplyPathDialog';
+import { notifyRequiredCourse, notifyRequiredCoursesKept } from '../utils/requiredCourseNotice';
 import { CourseTypeBadge, isRequiredCourse } from '@/shared/components/common/CourseTypeBadge';
 import {
   LearningPathHistoryView,
@@ -920,13 +921,18 @@ export function LearningPathPage() {
   };
 
   const toggleRecommendedCourse = (id) => {
-    if (recommendedPath.some(course => courseIdOf(course) === id && isRequiredCourse(course))) return;
+    const requiredCourse = recommendedPath.find(course => courseIdOf(course) === id && isRequiredCourse(course));
+    if (requiredCourse) {
+      notifyRequiredCourse(requiredCourse);
+      return;
+    }
     setSelectedRecommendedIds(prev => (
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
     ));
   };
 
   const toggleAllRecommendedCourses = () => {
+    if (allRecommendedSelected && recommendedPath.some(isRequiredCourse)) notifyRequiredCoursesKept();
     setSelectedRecommendedIds(
       allRecommendedSelected
         ? recommendedPath.filter(isRequiredCourse).map(courseIdOf)
@@ -1637,7 +1643,8 @@ export function LearningPathPage() {
                           <input
                             type="checkbox"
                             checked={checked}
-                            disabled={path.saving || required}
+                            disabled={path.saving}
+                            aria-disabled={path.saving || required}
                             title={required ? bilingualLabel('Khóa bắt buộc của cấp độ, luôn có trong lộ trình.', 'Required course of this level; it always stays in your path.') : undefined}
                             onChange={() => toggleRecommendedCourse(id)}
                           />
