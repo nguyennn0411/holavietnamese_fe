@@ -49,6 +49,7 @@ import { courseService } from '@/features/learning/course/api/courseService';
 import { learnerService } from '@/features/learning/api/learnerService';
 import { courseIdOf, inCourseOrder, lockRoadmapStages, withSequentialPathLocks } from '../utils/courseOrder';
 import { calculateOnboardingProgress, resolveResumeStep, useOnboarding } from '@/features/onboarding/context/OnboardingContext';
+import { isSameCourseId } from '../utils/roadmapPreview';
 import { onboardingService } from '@/features/onboarding/services/onboardingService';
 import { goalOption } from '@/features/learning/learning-path/constants/goalOptions';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
@@ -291,7 +292,9 @@ function Roadmap({ stages, courseId, course, language, onLockedClick }) {
                   ? (isVi ? 'Hoàn thành' : 'Done')
                   : hasActive
                     ? (isVi ? 'Đang học' : 'Active')
-                    : (isVi ? 'Đã khóa' : 'Locked')}
+                    : !course?.isEnrolled
+                      ? (isVi ? 'Xem trước' : 'Preview')
+                      : (isVi ? 'Đã khóa' : 'Locked')}
               </span>
               <span className="learning-path-module__chevron" aria-hidden="true">
                 {isOpen ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
@@ -474,35 +477,63 @@ export function LearningPathPage() {
   const rawRoadmapCourse = path.data?.roadmapCourse;
   const roadmapCourse = useMemo(() => {
     if (!rawRoadmapCourse) return null;
-    return activePath.find(course => course.id === rawRoadmapCourse.id) || rawRoadmapCourse;
-  }, [activePath, rawRoadmapCourse]);
+    const activeMatch = activePath.find(course => isSameCourseId(course, rawRoadmapCourse));
+    if (activeMatch) return { ...rawRoadmapCourse, ...activeMatch };
+    const recMatch = recommendedPath.find(course => isSameCourseId(course, rawRoadmapCourse))
+      || exactCourses.find(course => isSameCourseId(course, rawRoadmapCourse));
+    return recMatch ? { ...recMatch, ...rawRoadmapCourse } : rawRoadmapCourse;
+  }, [activePath, recommendedPath, exactCourses, rawRoadmapCourse]);
   const roadmapStages = useMemo(
-    () => (roadmapCourse?.pathLocked ? lockRoadmapStages(path.data?.roadmap) : path.data?.roadmap),
-    [path.data?.roadmap, roadmapCourse?.pathLocked],
+    () => (
+      roadmapCourse?.pathLocked || (roadmapCourse && !roadmapCourse.isEnrolled)
+        ? lockRoadmapStages(path.data?.roadmap)
+        : path.data?.roadmap
+    ),
+    [path.data?.roadmap, roadmapCourse],
   );
+  const roadmapTabCourses = useMemo(() => {
+    if (activePath.length > 0) {
+      if (roadmapCourse && !activePath.some(course => isSameCourseId(course, roadmapCourse))) {
+        return [...activePath, roadmapCourse];
+      }
+      return activePath;
+    }
+    if (recommendedPath.length > 0) return recommendedPath;
+    return exactCourses;
+  }, [activePath, recommendedPath, exactCourses, roadmapCourse]);
 
   const userSelectedCourseRef = useRef(null);
   const autoSelectedCourseRef = useRef(null);
   useEffect(() => {
-    if (userSelectedCourseRef.current != null || path.loading || path.saving || !roadmapCourse?.pathLocked) return;
+    if (userSelectedCourseRef.current != null || path.loading || path.saving || path.roadmapLoading || !roadmapCourse?.pathLocked) return;
     const firstUnlocked = activePath.find(course => !course.pathLocked && !course.courseCompleted)
       || activePath.find(course => !course.pathLocked);
-    if (firstUnlocked && firstUnlocked.id !== roadmapCourse.id && autoSelectedCourseRef.current !== firstUnlocked.id) {
-      autoSelectedCourseRef.current = firstUnlocked.id;
-      path.selectCourse(firstUnlocked.id);
+    if (firstUnlocked && !isSameCourseId(firstUnlocked, roadmapCourse) && !isSameCourseId(autoSelectedCourseRef.current, firstUnlocked)) {
+      autoSelectedCourseRef.current = courseIdOf(firstUnlocked);
+      path.selectCourse(courseIdOf(firstUnlocked), firstUnlocked).catch(() => {});
     }
   }, [activePath, path, roadmapCourse]);
 
-  const selectRoadmapCourse = (courseId) => {
+  useEffect(() => {
+    if (userSelectedCourseRef.current != null || path.loading || path.saving || path.roadmapLoading || roadmapCourse) return;
+    const fallbackInitial = activePath[0] || recommendedPath[0] || exactCourses[0] || null;
+    const fallbackId = courseIdOf(fallbackInitial);
+    if (fallbackId != null && !isSameCourseId(autoSelectedCourseRef.current, fallbackId)) {
+      autoSelectedCourseRef.current = fallbackId;
+      path.selectCourse(fallbackId, fallbackInitial).catch(() => {});
+    }
+  }, [activePath, recommendedPath, exactCourses, path, roadmapCourse]);
+
+  const selectRoadmapCourse = (courseId, course = null) => {
     userSelectedCourseRef.current = courseId;
-    return path.selectCourse(courseId);
+    return path.selectCourse(courseId, course).catch(() => {});
   };
 
   const roadmapSectionRef = useRef(null);
   const pendingRoadmapScrollCourseIdRef = useRef(null);
-  const selectRoadmapCourseAndScroll = (courseId) => {
+  const selectRoadmapCourseAndScroll = (courseId, course = null) => {
     pendingRoadmapScrollCourseIdRef.current = courseId;
-    return selectRoadmapCourse(courseId);
+    return selectRoadmapCourse(courseId, course);
   };
 
   const explainRoadmapLock = (reason) => {
@@ -530,20 +561,30 @@ export function LearningPathPage() {
   };
 
   const [selectedRecommendedIds, setSelectedRecommendedIds] = useState([]);
+  const recommendedIdsKey = useMemo(
+    () => recommendedPath.map(course => String(courseIdOf(course))).join(','),
+    [recommendedPath],
+  );
+  const activeIdsKey = useMemo(
+    () => activePath.map(course => String(courseIdOf(course))).join(','),
+    [activePath],
+  );
   useEffect(() => {
     const recIds = recommendedPath.map(courseIdOf);
     if (!recIds.length) {
       setSelectedRecommendedIds([]);
       return;
     }
-    const activeIdSet = new Set(activePath.map(courseIdOf));
-    const matchingActive = recIds.filter(id => activeIdSet.has(id));
+    const activeIdSet = new Set(activePath.map(course => String(courseIdOf(course))));
+    const matchingActive = recIds.filter(id => activeIdSet.has(String(id)));
     // Required courses of the level are always part of the path.
     const requiredIds = recommendedPath.filter(isRequiredCourse).map(courseIdOf);
     setSelectedRecommendedIds(matchingActive.length > 0
       ? [...new Set([...matchingActive, ...requiredIds])]
       : recIds);
-  }, [recommendedPath, activePath]);
+    // Only reset selection when the recommended or applied course ID set actually changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recommendedIdsKey, activeIdsKey]);
 
   const selectedRecommendedCourses = useMemo(
     () => recommendedPath.filter(course => selectedRecommendedIds.includes(courseIdOf(course))),
@@ -800,8 +841,8 @@ export function LearningPathPage() {
 
   useEffect(() => {
     const targetCourseId = pendingRoadmapScrollCourseIdRef.current;
-    if (!targetCourseId || assessmentOpen || isHistoricalView) return;
-    if (!roadmapCourse || courseIdOf(roadmapCourse) !== targetCourseId) return;
+    if (targetCourseId == null || assessmentOpen || isHistoricalView) return;
+    if (!roadmapCourse || !isSameCourseId(roadmapCourse, targetCourseId)) return;
     pendingRoadmapScrollCourseIdRef.current = null;
     const prefersReducedMotion = typeof window !== 'undefined'
       && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -1543,7 +1584,9 @@ export function LearningPathPage() {
                 <NextLevelProgressionCard
                   progression={progression}
                   activePath={activePath}
-                  roadmapCourseId={roadmapCourse?.id}
+                  roadmapCourseId={courseIdOf(roadmapCourse)}
+                  roadmapLoading={path.roadmapLoading}
+                  selectingCourseId={path.selectingCourseId}
                   language={language}
                   saving={path.saving}
                   section="checklist"
@@ -1586,7 +1629,8 @@ export function LearningPathPage() {
                     const required = isRequiredCourse(course);
                     const checked = required || selectedRecommendedIds.includes(id);
                     const selectedOrder = checked ? selectedRecommendedCourses.indexOf(course) + 1 : null;
-                    const isPreviewingRoadmap = roadmapCourse?.id === id;
+                    const isPreviewingRoadmap = isSameCourseId(roadmapCourse, id);
+                    const isLoadingThisRoadmap = path.roadmapLoading && isSameCourseId(path.selectingCourseId, id);
                     return (
                       <li key={id} className={checked ? 'is-selected' : 'is-off'}>
                         <label className="course-path-select-label">
@@ -1616,13 +1660,13 @@ export function LearningPathPage() {
                           <button
                             type="button"
                             className={`active-course-focus-btn secondary ${isPreviewingRoadmap ? 'is-active' : ''}`}
-                            disabled={path.saving || isPreviewingRoadmap}
+                            disabled={path.saving || isLoadingThisRoadmap || isPreviewingRoadmap}
                             aria-pressed={isPreviewingRoadmap}
-                            onClick={() => selectRoadmapCourseAndScroll(id)}
+                            onClick={() => selectRoadmapCourseAndScroll(id, course)}
                           >
                             <BilingualText
-                              vi={isPreviewingRoadmap ? 'Đang xem roadmap' : 'Xem roadmap'}
-                              en={isPreviewingRoadmap ? 'Viewing roadmap' : 'View roadmap'}
+                              vi={isLoadingThisRoadmap ? 'Đang tải...' : isPreviewingRoadmap ? 'Đang xem roadmap' : 'Xem roadmap'}
+                              en={isLoadingThisRoadmap ? 'Loading...' : isPreviewingRoadmap ? 'Viewing roadmap' : 'View roadmap'}
                             />
                           </button>
                           <Link
@@ -1682,11 +1726,14 @@ export function LearningPathPage() {
                 <NextLevelProgressionCard
                   progression={progression}
                   activePath={activePath}
-                  roadmapCourseId={roadmapCourse?.id}
+                  roadmapCourseId={courseIdOf(roadmapCourse)}
+                  roadmapLoading={path.roadmapLoading}
+                  selectingCourseId={path.selectingCourseId}
                   language={language}
                   saving={path.saving}
                   section="next-level"
                   catalogPath={catalogPath}
+                  onSelectCourse={selectRoadmapCourseAndScroll}
                   onAdvance={advanceToNextPath}
                 />
               </>
@@ -1698,7 +1745,12 @@ export function LearningPathPage() {
           {!assessmentOpen && !isHistoricalView && (
             <div className="learning-path-detail-grid is-single-column">
               <div className="learning-path-main-column">
-                <section ref={roadmapSectionRef} className="learning-path-roadmap" aria-labelledby="learning-path-roadmap-heading">
+                <section
+                  ref={roadmapSectionRef}
+                  className="learning-path-roadmap"
+                  aria-labelledby="learning-path-roadmap-heading"
+                  aria-busy={path.roadmapLoading}
+                >
                   <div className="learning-path-section-heading">
                     <div>
                       <h2 id="learning-path-roadmap-heading">
@@ -1708,31 +1760,38 @@ export function LearningPathPage() {
                         {roadmapCourse
                           ? titleOf(roadmapCourse, language)
                           : <BilingualText vi="Chưa có khóa học được chọn" en="No course selected" />}
-                        {path.data?.roadmapPreview && <> · <BilingualText vi="Bản xem trước" en="Preview" /></>}
+                        {(path.data?.roadmapPreview || (roadmapCourse && !roadmapCourse.isEnrolled)) && <> · <BilingualText vi="Bản xem trước" en="Preview" /></>}
                       </p>
                     </div>
                     {roadmapCourse && (
-                      <Link to={`/courses/${roadmapCourse.id}`}>
+                      <Link to={`/courses/${courseIdOf(roadmapCourse)}`}>
                         <BilingualText vi="Chi tiết khóa học" en="Course details" />
                         <ArrowRight size={14} aria-hidden="true" />
                       </Link>
                     )}
                   </div>
 
-                  {activePath.length > 1 && (
+                  {roadmapTabCourses.length > 1 && (
                     <div className="learning-path-roadmap-tabs" role="tablist" aria-label={bilingualLabel('Chọn khóa học trong lộ trình', 'Choose a course on your path')}>
-                      {activePath.map((course, index) => {
-                        const selected = roadmapCourse?.id === course.id;
+                      {roadmapTabCourses.map((course, index) => {
+                        const tabId = courseIdOf(course);
+                        const selected = isSameCourseId(roadmapCourse, tabId);
+                        const loadingThisTab = path.roadmapLoading && isSameCourseId(path.selectingCourseId, tabId);
+                        const isPreviewTab = activePath.length === 0 || !course.isEnrolled;
                         return (
                           <button
-                            key={course.id}
+                            key={tabId}
                             type="button"
                             role="tab"
                             aria-selected={selected}
                             className={`roadmap-course-tab ${selected ? 'is-selected' : ''} ${course.courseCompleted ? 'is-done' : ''} ${course.pathLocked ? 'is-locked' : ''}`}
-                            disabled={path.saving || selected}
-                            onClick={() => selectRoadmapCourse(course.id)}
-                            title={course.pathLocked ? bilingualLabel('Mở khi hoàn thành khóa học trước', 'Opens after the previous course') : undefined}
+                            disabled={path.saving || loadingThisTab || selected}
+                            onClick={() => selectRoadmapCourse(tabId, course)}
+                            title={course.pathLocked
+                              ? bilingualLabel('Mở khi hoàn thành khóa học trước', 'Opens after the previous course')
+                              : isPreviewTab
+                                ? bilingualLabel('Xem trước lộ trình bài học', 'Preview lesson roadmap')
+                                : undefined}
                           >
                             <span>{course.courseCompleted ? <Check size={12} /> : course.pathLocked ? <Lock size={11} /> : index + 1}</span>
                             <strong>{titleOf(course, language)}</strong>
@@ -1777,7 +1836,7 @@ export function LearningPathPage() {
                       </div>
                       {activePath.length > 0 && (
                         <div className="learning-path-locked-note__actions">
-                          {recommendedPath.some(item => courseIdOf(item) === roadmapCourse.id) && (
+                          {recommendedPath.some(item => isSameCourseId(item, roadmapCourse)) && (
                             <button
                               type="button"
                               className="learning-path-locked-note__apply-btn"
@@ -1787,7 +1846,7 @@ export function LearningPathPage() {
                             </button>
                           )}
                           <Link
-                            to={`/courses/${roadmapCourse.id}`}
+                            to={`/courses/${courseIdOf(roadmapCourse)}`}
                             className="learning-path-locked-note__enroll-btn"
                           >
                             <BilingualText vi="Đăng ký khóa học" en="Enroll in course" />
@@ -1799,7 +1858,7 @@ export function LearningPathPage() {
 
                   <Roadmap
                     stages={roadmapStages}
-                    courseId={roadmapCourse?.id}
+                    courseId={courseIdOf(roadmapCourse)}
                     course={roadmapCourse}
                     language={language}
                     onLockedClick={explainRoadmapLock}
@@ -1856,11 +1915,18 @@ export function LearningPathPage() {
                       }
                     : null;
 
+                  const itemCourseId = courseIdOf(item);
+                  const isCardPreviewing = isSameCourseId(roadmapCourse, itemCourseId);
+                  const isCardLoadingRoadmap = path.roadmapLoading && isSameCourseId(path.selectingCourseId, itemCourseId);
+
                   return (
                     <CourseCard
-                      key={item.id}
+                      key={itemCourseId}
                       course={item}
                       enrollment={enrollment}
+                      isPreviewingRoadmap={isCardPreviewing}
+                      isLoadingRoadmap={isCardLoadingRoadmap}
+                      onPreviewRoadmap={() => selectRoadmapCourseAndScroll(itemCourseId, item)}
                     />
                   );
                 })}
