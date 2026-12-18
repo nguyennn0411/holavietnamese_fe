@@ -230,6 +230,35 @@ export function MainLayout() {
     return () => window.removeEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
   }, [isAuthenticated]);
 
+  // Thông báo mới (cộng XP, mở khóa huy hiệu, hoàn thành bài...) thì tải lại XP và chuỗi ngày trên header.
+  // Gộp các thông báo đến cùng lúc thành một lần gọi.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let active = true;
+    let timer = null;
+    const refreshStats = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        learnerService.getProgressData()
+          .then((progress) => {
+            if (!active || !progress) return;
+            setLearnerStats((previous) => ({
+              ...previous,
+              streak: progress.streakCount ?? previous.streak ?? 0,
+              xp: progress.totalXp ?? previous.xp ?? 0,
+            }));
+          })
+          .catch(() => {});
+      }, 400);
+    };
+    window.addEventListener('notification:received', refreshStats);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener('notification:received', refreshStats);
+    };
+  }, [isAuthenticated, userId]);
+
   // A login (see AuthContext) always opens the sidebar, also when this layout is already shown.
   useEffect(() => {
     const expand = () => setIsSidebarCollapsed(false);

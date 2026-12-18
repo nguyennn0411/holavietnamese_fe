@@ -38,6 +38,7 @@ import { clearActiveTest, readActiveTest } from '@/features/learning/shared/util
 import { NextLevelProgressionCard } from '../components/NextLevelProgressionCard';
 import { PathFinalAssessment } from '../components/PathFinalAssessment';
 import { ApplyPathDialog } from '../components/ApplyPathDialog';
+import { CourseTypeBadge, isRequiredCourse } from '@/shared/components/common/CourseTypeBadge';
 import {
   LearningPathHistoryView,
   normalizeCourseLevel,
@@ -525,7 +526,11 @@ export function LearningPathPage() {
     }
     const activeIdSet = new Set(activePath.map(courseIdOf));
     const matchingActive = recIds.filter(id => activeIdSet.has(id));
-    setSelectedRecommendedIds(matchingActive.length > 0 ? matchingActive : recIds);
+    // Required courses of the level are always part of the path.
+    const requiredIds = recommendedPath.filter(isRequiredCourse).map(courseIdOf);
+    setSelectedRecommendedIds(matchingActive.length > 0
+      ? [...new Set([...matchingActive, ...requiredIds])]
+      : recIds);
   }, [recommendedPath, activePath]);
 
   const selectedRecommendedCourses = useMemo(
@@ -871,6 +876,7 @@ export function LearningPathPage() {
   };
 
   const toggleRecommendedCourse = (id) => {
+    if (recommendedPath.some(course => courseIdOf(course) === id && isRequiredCourse(course))) return;
     setSelectedRecommendedIds(prev => (
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
     ));
@@ -878,7 +884,9 @@ export function LearningPathPage() {
 
   const toggleAllRecommendedCourses = () => {
     setSelectedRecommendedIds(
-      allRecommendedSelected ? [] : recommendedPath.map(courseIdOf),
+      allRecommendedSelected
+        ? recommendedPath.filter(isRequiredCourse).map(courseIdOf)
+        : recommendedPath.map(courseIdOf),
     );
   };
 
@@ -1545,8 +1553,8 @@ export function LearningPathPage() {
                   <div>
                     <p id="recommended-sequence-heading">
                       <BilingualText
-                        vi="Chọn các khóa học bạn muốn đưa vào lộ trình. Bạn sẽ học lần lượt theo thứ tự: hoàn thành khóa trước để mở khóa tiếp theo."
-                        en="Choose which courses to include in your path. Courses unlock sequentially once the preceding course is completed."
+                        vi="Chọn các khóa học bạn muốn đưa vào lộ trình. Khóa có nhãn Bắt buộc luôn nằm trong lộ trình. Bạn sẽ học lần lượt theo thứ tự: hoàn thành khóa trước để mở khóa tiếp theo."
+                        en="Choose which courses to include in your path. Courses marked Required always stay in it. Courses unlock sequentially once the preceding course is completed."
                       />
                     </p>
                   </div>
@@ -1572,7 +1580,8 @@ export function LearningPathPage() {
                 <ol>
                   {recommendedPath.map((course) => {
                     const id = courseIdOf(course);
-                    const checked = selectedRecommendedIds.includes(id);
+                    const required = isRequiredCourse(course);
+                    const checked = required || selectedRecommendedIds.includes(id);
                     const selectedOrder = checked ? selectedRecommendedCourses.indexOf(course) + 1 : null;
                     const isPreviewingRoadmap = roadmapCourse?.id === id;
                     return (
@@ -1581,7 +1590,8 @@ export function LearningPathPage() {
                           <input
                             type="checkbox"
                             checked={checked}
-                            disabled={path.saving}
+                            disabled={path.saving || required}
+                            title={required ? bilingualLabel('Khóa bắt buộc của cấp độ, luôn có trong lộ trình.', 'Required course of this level; it always stays in your path.') : undefined}
                             onChange={() => toggleRecommendedCourse(id)}
                           />
                           <span className="course-path-check" aria-hidden="true">
@@ -1594,6 +1604,7 @@ export function LearningPathPage() {
                             <small>
                               {course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}
                             </small>
+                            <CourseTypeBadge course={course} />
                           </div>
                           <strong>{titleOf(course, language)}</strong>
                           {descriptionOf(course, language) && <p>{descriptionOf(course, language)}</p>}

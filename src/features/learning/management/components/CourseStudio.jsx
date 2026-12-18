@@ -17,6 +17,7 @@ import { moveItem } from '@/features/learning/shared/utils/answerUtils';
 import { BilingualText, useBilingualLabel, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
+import { CourseTypeBadge } from '@/shared/components/common/CourseTypeBadge';
 import '@/features/learning/management/styles/course-studio.css';
 
 // Các bước soạn và hướng dẫn.
@@ -370,6 +371,12 @@ export function CourseStudio({ course, reload = () => {} }) {
           </div>}
           {canReview && <div className="studio-review">
             <h3><BilingualText>{"Quyết định kiểm duyệt"}</BilingualText></h3>
+            <p className="studio-review-course-type">
+              <BilingualText vi="Loại khóa do Content Creator chọn: " en="Course type chosen by the Content Creator: " />
+              <CourseTypeBadge course={course} />
+              <br />
+              <BilingualText vi="Nếu chưa hợp lý, hãy bấm Yêu cầu chỉnh sửa và nêu lý do (ví dụ: “Khóa này nên là bắt buộc của A1”)." en="If it is not right, request changes and give the reason (e.g. “This should be a required A1 course”)." />
+            </p>
             <label><BilingualText>{"Nhận xét cho người biên soạn"}</BilingualText><textarea rows={4} value={reviewNote} onChange={e => setReviewNote(e.target.value)} placeholder={label("Nêu nội dung cần chỉnh sửa nếu từ chối…")} disabled={busy} /></label>
             <div className="studio-actions">
               <button disabled={busy || !ready} onClick={() => mutate(() => contentService.reviewCourse(course.id, 'APPROVE', reviewNote), 'Khóa học đã được phê duyệt và xuất bản.')}><Globe size={17} /> <BilingualText>{"Phê duyệt & xuất bản"}</BilingualText></button>
@@ -398,7 +405,7 @@ export function CourseStudio({ course, reload = () => {} }) {
           <span className="studio-eyebrow"><BilingualText>{"TỔNG QUAN KHÓA HỌC"}</BilingualText></span>
           <CourseThumbnail course={course} />
           <h3><BilingualText vi={course.titleVi || course.title} en={course.title} /></h3>
-          <p>{course.level} · <BilingualText>{course.isFree ? 'Miễn phí' : 'Có phí'}</BilingualText></p>
+          <p>{course.level} · <BilingualText>{course.isFree ? 'Miễn phí' : 'Có phí'}</BilingualText> <CourseTypeBadge course={course} /></p>
           <div className="studio-stats">
             <div><Layers size={17} /><strong>{modules.length}</strong><span><BilingualText>{"học phần"}</BilingualText></span></div>
             <div><BookOpen size={17} /><strong>{lessons.length}</strong><span><BilingualText>{"bài học"}</BilingualText></span></div>
@@ -907,6 +914,11 @@ function CourseWorkbookPanel({ canImport, importedCourseId, busy, onBusyChange, 
                               {item.preview.counts.QUESTIONS || 0} {label('câu hỏi')}
                             </span>
                           )}
+                          {item.preview?.course?.level && (
+                            <span className="wb-counts-pill">
+                              {item.preview.course.level} · <CourseTypeBadge required={Boolean(item.preview.course.isRequired)} />
+                            </span>
+                          )}
                         </>
                       )}
                       {item.status === 'invalid' && (
@@ -1062,7 +1074,7 @@ function CoursePreview({ course }) {
     <article className="studio-preview-hero">
       <CourseThumbnail course={course} />
       <div>
-        <span className="studio-preview-level">{course.level} · <BilingualText>{course.isFree ? 'Miễn phí' : 'Có phí'}</BilingualText></span>
+        <span className="studio-preview-level">{course.level} · <BilingualText>{course.isFree ? 'Miễn phí' : 'Có phí'}</BilingualText> <CourseTypeBadge course={course} /></span>
         <h2><BilingualText vi={course.titleVi || course.title} en={course.title} /></h2>
         <p><BilingualText vi={course.descriptionVi || course.description} en={course.description} /></p>
         <span><BookOpen size={16} /> {lessons.length} <BilingualText>{"bài học"}</BilingualText> · {course.estimatedMinutes || lessons.reduce((sum, lesson) => sum + Number(lesson.estimatedMinutes || 0), 0)} <BilingualText vi="phút" en="min" /></span>
@@ -1110,7 +1122,7 @@ function StudioLessonPreview({ lessonId }) {
 // Form thông tin khóa học.
 function CourseDetailsForm({ course, canEdit, onSave, onDirty, onBusyChange, wizard = false, onCancel = () => {} }) {
   const label = useBilingualLabel();
-  const [form, setForm] = useState(() => ({ title: course?.title || '', titleVi: course?.titleVi || '', description: course?.description || '', descriptionVi: course?.descriptionVi || '', code: course?.code || '', slug: course?.slug || '', level: course?.level || 'A1', estimatedMinutes: course?.estimatedMinutes ?? course?.estimatedDuration ?? 0, learningOutcomes: course?.learningOutcomes || '', isFree: course?.isFree ?? true, thumbnailUrl: course?.thumbnailUrl || '' }));
+  const [form, setForm] = useState(() => ({ title: course?.title || '', titleVi: course?.titleVi || '', description: course?.description || '', descriptionVi: course?.descriptionVi || '', code: course?.code || '', slug: course?.slug || '', level: course?.level || 'A1', estimatedMinutes: course?.estimatedMinutes ?? course?.estimatedDuration ?? 0, learningOutcomes: course?.learningOutcomes || '', isFree: course?.isFree ?? true, isRequired: Boolean(course?.isRequired), thumbnailUrl: course?.thumbnailUrl || '' }));
   const [manualSlug, setManualSlug] = useState(Boolean(course)), [manualCode, setManualCode] = useState(Boolean(course));
   const [file, setFile] = useState(null), [preview, setPreview] = useState(() => course?.thumbnailUrl || (course ? getCourseCover(course) : ''));
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [dirty, setDirty] = useState(false);
@@ -1274,6 +1286,12 @@ function CourseDetailsForm({ course, canEdit, onSave, onDirty, onBusyChange, wiz
           </div>
           {field('estimatedMinutes', 'Thời lượng dự kiến (phút)', { type: 'number' })}
           <label className="studio-checkbox studio-full-width"><input type="checkbox" checked={form.isFree} onChange={e => update('isFree', e.target.checked)} /><span><BilingualText vi="Khóa học miễn phí" en="Free course" /></span></label>
+          <fieldset className="studio-full-width studio-course-type" disabled={busy || !canEdit}>
+            <legend><BilingualText vi="Loại khóa học trong cấp độ" en="Course type in this level" /></legend>
+            <label className="studio-checkbox"><input type="radio" name="course-type" checked={form.isRequired} onChange={() => update('isRequired', true)} /><span><BilingualText vi="Bắt buộc: học viên ở cấp này phải học khóa này mới được làm bài kiểm tra lên cấp" en="Required: learners at this level must take it before the level-up assessment" /></span></label>
+            <label className="studio-checkbox"><input type="radio" name="course-type" checked={!form.isRequired} onChange={() => update('isRequired', false)} /><span><BilingualText vi="Tự chọn: học viên tự quyết định có đưa vào lộ trình hay không" en="Elective: learners decide whether to add it to their path" /></span></label>
+            <small><BilingualText vi="Admin sẽ xem lại lựa chọn này khi duyệt khóa học." en="An Admin reviews this choice when approving the course." /></small>
+          </fieldset>
         </div>
         <details className="studio-advanced">
           <summary><BilingualText vi="Mã khóa học & đường dẫn tự động" en="Course code & automatic slug" /></summary>

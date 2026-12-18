@@ -3,7 +3,7 @@
  * nút chính, header bài kiểm tra, pháo giấy.
  */
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, Check, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Check, RotateCcw, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BuffaloMascot } from '@/shared/components/mascot';
 import { useOnboarding } from '../context/OnboardingContext';
@@ -208,8 +208,8 @@ export function PrimaryButton({
   );
 }
 
-// Header khi làm bài kiểm tra: thoát, tiến độ, bật/tắt âm thanh.
-export function LessonHeader({ current, total, onExit, sound, onSound }) {
+// Header khi làm bài kiểm tra: thoát, tiến độ, đổi ngôn ngữ.
+export function LessonHeader({ current, total, onExit }) {
   return (
     <header className="ob-lesson-header">
       <div className="flex items-center gap-2.5 shrink-0">
@@ -226,13 +226,6 @@ export function LessonHeader({ current, total, onExit, sound, onSound }) {
       </div>
       <div className="ob-lesson-actions">
         <LanguageSwitcher compact />
-        <button
-          type="button"
-          onClick={onSound}
-          aria-label={sound ? bilingualLabel('Tắt âm', 'Mute sound') : bilingualLabel('Bật âm', 'Turn on sound')}
-        >
-          {sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
-        </button>
       </div>
     </header>
   );

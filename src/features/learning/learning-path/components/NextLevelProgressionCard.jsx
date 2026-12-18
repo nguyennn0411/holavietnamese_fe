@@ -21,6 +21,7 @@ import {
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
 import { inCourseOrder, withSequentialPathLocks } from '../utils/courseOrder';
+import { CourseTypeBadge, isRequiredCourse } from '@/shared/components/common/CourseTypeBadge';
 
 // Tiêu đề / mô tả / nhãn cấp độ theo ngôn ngữ.
 const titleOf = (item, language = 'vi') => (language === 'vi'
@@ -76,9 +77,11 @@ export function NextLevelProgressionCard({
 
   if (!progression || !currentLevel) return null;
 
-  const selectedNextCourses = nextCourses.filter(course => selectedNextIds.includes(course.id));
+  const selectedNextCourses = nextCourses.filter(course => isRequiredCourse(course) || selectedNextIds.includes(course.id));
 
   const toggleNextCourse = courseId => {
+    // A required course of the next level always stays in the path.
+    if (nextCourses.some(course => course.id === courseId && isRequiredCourse(course))) return;
     setSelectedNextIds(prev => (
       prev.includes(courseId)
         ? prev.filter(id => id !== courseId)
@@ -157,6 +160,7 @@ export function NextLevelProgressionCard({
                     <div className="active-course-title-wrap">
                       <div className="active-course-badges">
                         <span className="active-course-level">{levelBadgeOf(course)}</span>
+                        <CourseTypeBadge course={course} showElective={false} />
                         {completed ? (
                           <span className="active-course-pill is-done">
                             <CheckCircle2 size={12} />
@@ -293,7 +297,8 @@ export function NextLevelProgressionCard({
 
           <div className="learning-path-next-course-list">
             {nextCourses.map((course, index) => {
-              const checked = selectedNextIds.includes(course.id);
+              const required = isRequiredCourse(course);
+              const checked = required || selectedNextIds.includes(course.id);
               return (
                 <div
                   key={course.id}
@@ -303,7 +308,8 @@ export function NextLevelProgressionCard({
                     <input
                       type="checkbox"
                       checked={checked}
-                      disabled={saving}
+                      disabled={saving || required}
+                      title={required ? bilingualLabel('Khóa bắt buộc của cấp độ, luôn có trong lộ trình.', 'Required course of this level; it always stays in the path.') : undefined}
                       onChange={() => toggleNextCourse(course.id)}
                     />
                     <span className="next-course-index">{index + 1}</span>
@@ -311,6 +317,7 @@ export function NextLevelProgressionCard({
                   <div className="next-course-body">
                     <div className="next-course-meta-row">
                       <span className="next-course-level-tag">{levelBadgeOf(course)}</span>
+                      <CourseTypeBadge course={course} />
                       {course.goalMatch && (
                         <span className="next-course-goal-tag">
                           <Sparkles size={11} />

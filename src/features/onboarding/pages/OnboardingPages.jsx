@@ -418,7 +418,6 @@ function PlacementTestRunner() {
     data.placementTestCompleted ? {} : hydratePlacementAnswers(data.placementAnswers, questions)
   );
   const [tokens, setTokens] = useState([]);
-  const [sound, setSound] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const answersByIdRef = useRef(answersById);
@@ -620,8 +619,6 @@ function PlacementTestRunner() {
         current={answeredCount}
         total={questions.length}
         onExit={exit}
-        sound={sound}
-        onSound={() => setSound((prev) => !prev)}
       />
       <main className="ob-exercise ob-pt-scroll-body">
         <div className="ob-pt-inner">
@@ -827,7 +824,6 @@ function LessonExerciseRunner() {
   const [selected, setSelected] = useState('');
   const [tokens, setTokens] = useState([]);
   const [checked, setChecked] = useState(false);
-  const [sound, setSound] = useState(true);
 
   const question = questions[index] || questions[0];
   const response = question.type === 'arrange' ? tokens.join(' ') : selected;
@@ -840,7 +836,7 @@ function LessonExerciseRunner() {
   const onCheck = () => {
     if (!response) return;
     setChecked(true);
-    if (sound) playFeedbackTone(correct);
+    playFeedbackTone(correct);
   };
 
   const onContinue = () => {
@@ -933,7 +929,7 @@ function LessonExerciseRunner() {
 
   return (
     <div className="ob-exercise-shell">
-      <LessonHeader current={index + 1} total={questions.length} onExit={exit} sound={sound} onSound={() => setSound(!sound)} />
+      <LessonHeader current={index + 1} total={questions.length} onExit={exit} />
       <main className="ob-exercise">
         <div className="ob-exercise-title">
           <span>
