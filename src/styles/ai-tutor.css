@@ -1886,6 +1886,17 @@ body.ai-quiz-active .ai-tutor-widget {
   line-height: 1.35;
 }
 
+/* Câu gợi ý dài chỉ hiện một dòng, không đẩy ô nhập cao lên hay làm hiện thanh cuộn. */
+.roleplay-input-console .rp-chat-input {
+  overflow-y: hidden;
+}
+
+.roleplay-input-console .rp-chat-input::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Keep the AI workspace fluid with the application sidebar. */
 .layout-shell--ai-tutor .layout-main {
   width: 100%;
