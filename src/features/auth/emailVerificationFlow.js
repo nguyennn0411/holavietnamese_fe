@@ -69,10 +69,10 @@ export function clearPendingVerification() {
 }
 
 // Lưu / đọc / xóa trang cần chuyển tới sau khi xác minh xong.
-export function savePostVerificationPath(path = '/onboarding/reason') {
+export function savePostVerificationPath(path = '/') {
   const safePath = typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')
     ? path
-    : '/onboarding/reason';
+    : '/';
   if (typeof sessionStorage !== 'undefined') {
     sessionStorage.setItem(POST_VERIFICATION_PATH_KEY, safePath);
   }
@@ -80,8 +80,8 @@ export function savePostVerificationPath(path = '/onboarding/reason') {
 }
 
 export function loadPostVerificationPath() {
-  if (typeof sessionStorage === 'undefined') return '/onboarding/reason';
-  return sessionStorage.getItem(POST_VERIFICATION_PATH_KEY) || '/onboarding/reason';
+  if (typeof sessionStorage === 'undefined') return '/';
+  return sessionStorage.getItem(POST_VERIFICATION_PATH_KEY) || '/';
 }
 
 export function clearPostVerificationPath() {

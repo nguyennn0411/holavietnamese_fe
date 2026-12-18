@@ -3,7 +3,7 @@
  * bài kiểm tra cuối cấp và lên cấp.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   ArrowRight,
@@ -48,7 +48,7 @@ import { CourseCard } from '@/features/learning/course/components/CourseCard';
 import { courseService } from '@/features/learning/course/api/courseService';
 import { learnerService } from '@/features/learning/api/learnerService';
 import { courseIdOf, inCourseOrder, lockRoadmapStages, withSequentialPathLocks } from '../utils/courseOrder';
-import { needsLearningPathOnboarding } from '../utils/onboardingGate';
+import { calculateOnboardingProgress, resolveResumeStep, useOnboarding } from '@/features/onboarding/context/OnboardingContext';
 import { onboardingService } from '@/features/onboarding/services/onboardingService';
 import { goalOption } from '@/features/learning/learning-path/constants/goalOptions';
 import '@/features/learning/learning-path/styles/learning-path-simple.css';
@@ -94,6 +94,9 @@ function LearningPathSkeleton() {
 // Màn yêu cầu chọn trình độ trước.
 function LevelRequired({ saving, onSave }) {
   const [level, setLevel] = useState('');
+  const { data: onboardingData } = useOnboarding();
+  const onboardingProgress = calculateOnboardingProgress(onboardingData);
+  const resumeStep = resolveResumeStep(onboardingData);
   return (
     <main className="learning-path-simple-page">
       <section className="learning-path-simple-card learning-path-state">
@@ -101,11 +104,11 @@ function LevelRequired({ saving, onSave }) {
           <BuffaloMascot variant="thinking" size="medium" />
         </div>
         <BookOpen size={28} />
-        <h1><BilingualText vi="Hãy xác định trình độ hiện tại" en="Choose your current level" /></h1>
+        <h1><BilingualText vi="Xác định trình độ của bạn" en="Discover your Vietnamese level" /></h1>
         <p>
           <BilingualText
-            vi="Chúng tôi chưa có đủ dữ liệu để kết luận trình độ của bạn. Chọn một mức hoặc làm bài kiểm tra đầu vào."
-            en="We do not have enough information to determine your level. Choose one or take the placement test."
+            vi="Hãy chọn trình độ hiện tại hoặc hoàn thành thiết lập nhanh để nhận lộ trình học tiếng Việt phù hợp với bạn."
+            en="Choose your current level or complete a quick setup to get a personalized Vietnamese learning path."
           />
         </p>
         <div className="learning-path-level-tabs">
@@ -124,8 +127,18 @@ function LevelRequired({ saving, onSave }) {
           <button disabled={!level || saving} onClick={() => onSave(level)}>
             <BilingualText vi="Xác nhận trình độ" en="Confirm level" />
           </button>
-          <Link to="/onboarding/placement-test">
-            <BilingualText vi="Làm bài kiểm tra đầu vào" en="Take placement test" />
+          <Link to={onboardingProgress.hasDraft ? resumeStep : '/onboarding/reason'}>
+            {onboardingProgress.hasDraft ? (
+              <BilingualText
+                vi={`Tiếp tục thiết lập (${onboardingProgress.completedCount}/${onboardingProgress.totalSteps})`}
+                en={`Continue setup (${onboardingProgress.completedCount}/${onboardingProgress.totalSteps})`}
+              />
+            ) : (
+              <BilingualText vi="Xác định trình độ" en="Determine my level" />
+            )}
+          </Link>
+          <Link to="/">
+            <BilingualText vi="Về trang chủ" en="Back to homepage" />
           </Link>
         </div>
       </section>
@@ -430,7 +443,6 @@ function Roadmap({ stages, courseId, course, language, onLockedClick }) {
 export function LearningPathPage() {
   const language = useTextLanguage();
   const { user, fetchProfile, updateCurrentUser } = useAuth();
-  const location = useLocation();
   const path = useLearningPath();
   const { confirm, confirmationDialog } = useConfirmDialog();
   const preferences = path.data?.preferences || {};
@@ -823,15 +835,6 @@ export function LearningPathPage() {
       && (path.data.requiresLevel || user?.onboardingCompleted !== true)) {
     return <PlacementSyncRecovery data={pendingPlacement} user={user}
       fetchProfile={fetchProfile} updateCurrentUser={updateCurrentUser} reload={path.reload} />;
-  }
-  if (needsLearningPathOnboarding(user, path.data)) {
-    return (
-      <Navigate
-        to="/onboarding/reason"
-        replace
-        state={{ from: location.pathname + location.search, onboardingGate: true }}
-      />
-    );
   }
   if (path.data?.requiresLevel) {
     return (
