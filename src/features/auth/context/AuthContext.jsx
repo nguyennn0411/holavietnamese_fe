@@ -326,8 +326,9 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // LOGOUT: call API, clear everything
-  const logout = async () => {
+  // LOGOUT: call API, clear session, preserve account-scoped onboarding drafts
+  const logout = async (options = {}) => {
+    const redirectTo = typeof options?.redirectTo === 'string' ? options.redirectTo : '/';
     const token = localStorage.getItem('token');
     // Drop the token first: requests still running on the page being left must not see it
     // (their 401 would otherwise redirect to /login?from=<old page>).
@@ -344,26 +345,26 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('user');
       ['userId', 'username', 'fullName', 'role', 'roles', 'permissions'].forEach((key) => localStorage.removeItem(key));
       try {
-        Object.keys(localStorage).forEach((key) => {
-          if (key.startsWith('hola:onboarding')) {
-            localStorage.removeItem(key);
-          }
-        });
+        localStorage.removeItem('hola:onboarding:v1');
+        localStorage.removeItem('hola:onboarding:guest');
+        sessionStorage.removeItem('hola:onboarding:guest-session');
         window.dispatchEvent(new CustomEvent('hola:onboarding-reset'));
       } catch (err) {
-        console.warn('Failed to clear onboarding state on logout:', err);
+        console.warn('Failed to reset active onboarding state on logout:', err);
       }
       setAccessToken(null);
       setIsAuthenticated(false);
       setUser(null);
-      try {
-        if (typeof navigate === 'function') {
-          navigate('/', { replace: true });
-        } else {
-          window.location.href = '/';
+      if (redirectTo) {
+        try {
+          if (typeof navigate === 'function') {
+            navigate(redirectTo, { replace: true });
+          } else {
+            window.location.href = redirectTo;
+          }
+        } catch {
+          window.location.href = redirectTo;
         }
-      } catch {
-        window.location.href = '/';
       }
     }
   };

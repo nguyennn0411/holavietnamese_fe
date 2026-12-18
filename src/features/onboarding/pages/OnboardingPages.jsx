@@ -6,20 +6,20 @@ import { stopVietnameseSpeech, speakWithVietnameseVoice } from '@/utils/speech';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Medal, Play, ShieldCheck, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Home, Medal, Play, RotateCcw, ShieldCheck, Sparkles, Volume2, X } from 'lucide-react';
 import {
   benefits, dailyGoals, firstLessonQuestions, learningReasons, levelOptions,
   getPlacementQuestions, refreshPlacementPrompts, evaluatePlacementTest,
   getLocalizedOption, isAnswerCorrect,
 } from '../data/onboardingData';
-import { useOnboarding } from '../context/OnboardingContext';
-import { Brand, Confetti, LessonHeader, Mascot, OnboardingLayout, PrimaryButton, SelectionCard } from '../components/OnboardingUI';
+import { calculateOnboardingProgress, getStorageKey, resolveResumeStep, useOnboarding } from '../context/OnboardingContext';
+import { Brand, Confetti, LessonHeader, Mascot, OnboardingAccountMenu, OnboardingLayout, PrimaryButton, SelectionCard } from '../components/OnboardingUI';
 import { buildLearningPathPath, buildOnboardingRecommendation } from '../services/recommendationEngine';
 import { onboardingService } from '../services/onboardingService';
-import { getStorageKey } from '../context/OnboardingContext';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
+import { Modal } from '@/shared/components/common/Modal';
 import { requestAppTour } from '@/shared/components/learner/AppTour';
 
 // Đọc câu tiếng Việt bằng giọng máy.
@@ -52,25 +52,45 @@ const playFeedbackTone = (correct) => {
 // Màn chào mừng.
 export function WelcomePage() {
   const navigate = useNavigate();
-  const { reset } = useOnboarding();
-  const { isAuthenticated } = useAuth();
-  const startOnboarding = () => {
-    reset();
+  const { data, reset, flushDraft, saveStatus } = useOnboarding();
+  const { isAuthenticated, user, loading: authLoading } = useAuth();
+  const [restartModalOpen, setRestartModalOpen] = useState(false);
+
+  const role = String(user?.role || '').replace(/^ROLE_/, '');
+  const isStaff = role === 'ADMIN' || role === 'CONTENT_CREATOR';
+  const isCompletedLearner = isAuthenticated && !isStaff && user?.onboardingCompleted === true;
+  const progress = calculateOnboardingProgress(data);
+  const hasSavedDraft = progress.hasDraft && (saveStatus === 'saved' || Boolean(data?.updatedAt));
+
+  const startOrContinueOnboarding = () => {
     if (isAuthenticated) {
-      navigate('/onboarding/reason');
+      navigate(progress.hasDraft ? resolveResumeStep(data) : '/onboarding/reason');
       return;
     }
     navigate('/register', { state: { from: '/onboarding/reason' } });
   };
+
+  const handleConfirmRestart = () => {
+    reset();
+    setRestartModalOpen(false);
+    navigate('/onboarding/reason');
+  };
+
   return (
     <div className="ob-welcome">
       <header>
         <Brand />
         <div className="ob-welcome-actions">
           <LanguageSwitcher compact />
-          <button onClick={() => navigate('/login')} type="button" className="ob-login-link">
-            <BilingualText vi="ĐĂNG NHẬP" en="LOG IN" />
-          </button>
+          {!authLoading && (
+            isAuthenticated ? (
+              <OnboardingAccountMenu flushDraft={flushDraft} />
+            ) : (
+              <button onClick={() => navigate('/login')} type="button" className="ob-login-link">
+                <BilingualText vi="ĐĂNG NHẬP" en="LOG IN" />
+              </button>
+            )
+          )}
         </div>
       </header>
       <main>
@@ -87,15 +107,88 @@ export function WelcomePage() {
           <p>
             <BilingualText vi="Khám phá Việt Nam, tự tin giao tiếp và kết nối với hàng triệu người nói tiếng Việt qua các bài học tương tác đầy thú vị." en="Discover Vietnam, speak confidently, and connect with millions of Vietnamese speakers through fun, interactive lessons." />
           </p>
-          <PrimaryButton onClick={startOnboarding}>
-            <BilingualText vi="BẮT ĐẦU" en="GET STARTED" />
-          </PrimaryButton>
-          <button className="ob-outline" type="button" onClick={() => navigate('/login', { state: { from: '/onboarding/reason' } })}>
-            <BilingualText vi="TÔI ĐÃ CÓ TÀI KHOẢN" en="I ALREADY HAVE AN ACCOUNT" />
-          </button>
-          <button className="ob-text-link" type="button" onClick={() => navigate('/')}>
-            <BilingualText vi="Khám phá với tư cách khách" en="Explore as guest" /> <ChevronRight size={15} />
-          </button>
+
+          {authLoading ? (
+            <div className="ob-welcome-loading" role="status">
+              <span className="loading-spinner" aria-hidden="true" />
+              <span><BilingualText vi="Đang kiểm tra phiên đăng nhập…" en="Checking session…" /></span>
+            </div>
+          ) : !isAuthenticated ? (
+            <>
+              <PrimaryButton onClick={startOrContinueOnboarding}>
+                <BilingualText vi="BẮT ĐẦU" en="GET STARTED" />
+              </PrimaryButton>
+              <button className="ob-outline" type="button" onClick={() => navigate('/login')}>
+                <BilingualText vi="TÔI ĐÃ CÓ TÀI KHOẢN" en="I ALREADY HAVE AN ACCOUNT" />
+              </button>
+              <button className="ob-text-link" type="button" onClick={() => navigate('/')}>
+                <BilingualText vi="Khám phá với tư cách khách" en="Explore as guest" /> <ChevronRight size={15} />
+              </button>
+            </>
+          ) : isStaff ? (
+            <PrimaryButton onClick={() => navigate(role === 'ADMIN' ? '/admin' : '/content/courses')}>
+              <BilingualText vi="VÀO TRANG QUẢN TRỊ" en="GO TO DASHBOARD" />
+            </PrimaryButton>
+          ) : isCompletedLearner ? (
+            <PrimaryButton onClick={() => navigate('/')}>
+              <BilingualText vi="TIẾP TỤC HỌC" en="CONTINUE LEARNING" />
+            </PrimaryButton>
+          ) : (
+            <div className="ob-welcome-cta-stack">
+              {progress.hasDraft && (
+                <div className="ob-welcome-progress-card">
+                  <div className="ob-welcome-progress-top">
+                    <span className="ob-welcome-progress-icon" aria-hidden="true">
+                      <Sparkles size={16} />
+                    </span>
+                    <div className="ob-welcome-progress-copy">
+                      <strong><BilingualText vi="Thiết lập học tập" en="Learning setup" /></strong>
+                      <span>
+                        {hasSavedDraft ? (
+                          <BilingualText
+                            vi="Tiến độ thiết lập của bạn đã được lưu."
+                            en="Your setup progress has been saved."
+                          />
+                        ) : (
+                          <BilingualText
+                            vi="Tiếp tục hoàn thiện hồ sơ học tập của bạn."
+                            en="Continue completing your learning profile."
+                          />
+                        )}
+                      </span>
+                    </div>
+                    <small className="ob-welcome-progress-count">
+                      {progress.completedCount}/{progress.totalSteps}
+                    </small>
+                  </div>
+                  <div className="ob-welcome-progress-bar" aria-hidden="true">
+                    <span style={{ width: `${progress.percent}%` }} />
+                  </div>
+                </div>
+              )}
+              <PrimaryButton onClick={startOrContinueOnboarding}>
+                <BilingualText
+                  vi={progress.hasDraft ? 'TIẾP TỤC THIẾT LẬP' : 'THIẾT LẬP NGAY'}
+                  en={progress.hasDraft ? 'CONTINUE SETUP' : 'SET UP NOW'}
+                />
+              </PrimaryButton>
+              <button className="ob-outline" type="button" onClick={() => navigate('/')}>
+                <Home size={15} aria-hidden="true" />
+                <BilingualText vi="VÀO TRANG CHỦ" en="GO TO HOMEPAGE" />
+              </button>
+              {progress.hasDraft && (
+                <button
+                  type="button"
+                  className="ob-welcome-restart-btn"
+                  onClick={() => setRestartModalOpen(true)}
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  <BilingualText vi="Bắt đầu lại thiết lập" en="Restart setup" />
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="ob-trust">
             <span><ShieldCheck size={16} /> <BilingualText vi="Bài học đầu miễn phí" en="Free first lesson" /></span>
             <span><Play size={16} /> <BilingualText vi="Học qua thực hành" en="Learn by doing" /></span>
@@ -103,6 +196,30 @@ export function WelcomePage() {
           </div>
         </motion.div>
       </main>
+
+      {restartModalOpen && (
+        <Modal
+          title={bilingualLabel('Bắt đầu lại thiết lập?', 'Restart setup?')}
+          onClose={() => setRestartModalOpen(false)}
+        >
+          <div className="ob-modal-body">
+            <p>
+              <BilingualText
+                vi="Thao tác này chỉ xóa bản nháp thiết lập chưa hoàn thành của tài khoản hiện tại. Tiến độ học tập, từ vựng đã lưu và kết quả bài học sẽ được giữ nguyên."
+                en="This only clears your current account's unfinished setup draft. Learning progress, saved vocabulary, and lesson results remain intact."
+              />
+            </p>
+            <div className="ob-modal-actions">
+              <button type="button" className="ob-topbar-btn" onClick={() => setRestartModalOpen(false)}>
+                <BilingualText vi="Hủy" en="Cancel" />
+              </button>
+              <button type="button" className="ob-primary-inline" onClick={handleConfirmRestart}>
+                <BilingualText vi="Bắt đầu lại thiết lập" en="Restart setup" />
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -1096,7 +1213,7 @@ export const PlacementTestPage = () => <ExerciseRunner mode="placement" />;
 
 // Màn hoàn thành khảo sát.
 export function CompletionPage() {
-  const { data } = useOnboarding();
+  const { data, update } = useOnboarding();
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, user, fetchProfile, updateCurrentUser } = useAuth();
@@ -1138,6 +1255,7 @@ export function CompletionPage() {
       }
       const profile = await fetchProfile();
       if (!profile?.onboardingCompleted) throw new Error('Profile confirmation failed.');
+      update({ onboardingCompleted: true, syncStatus: 'synced' });
       updateCurrentUser?.({ onboardingCompleted: true, targetLevel: synced.level });
       // Show the header/sidebar tour once the learner lands on their learning path.
       requestAppTour();

@@ -9,6 +9,13 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowRight, Award, BookOpen, Check, CircleAlert, Clock3, Flame, Play, RefreshCw, Sparkles, Target, Trophy, Volume2, Zap,
 } from 'lucide-react';
+import { useLearnerLevel } from '@/shared/context/LearnerLevelContext';
+import {
+  calculateOnboardingProgress,
+  hasExistingLearningPersonalization,
+  resolveResumeStep,
+  useOnboarding,
+} from '@/features/onboarding/context/OnboardingContext';
 import { formatRelativeTime } from '@/constants/notifications';
 import { learnerService } from '@/features/learning/api/learnerService';
 import { WORD_OF_THE_DAY } from '@/features/home/components/home/data/homeData';
@@ -180,6 +187,39 @@ export function LearnerDashboard({ user }) {
   const { t, i18n } = useTranslation('learner');
   const isVi = (i18n.resolvedLanguage || i18n.language || 'en').startsWith('vi');
   const reduceMotion = useReducedMotion();
+  const { learnerLevel, levelLoaded } = useLearnerLevel();
+  const { data: onboardingData } = useOnboarding();
+  const onboardingProgress = useMemo(() => calculateOnboardingProgress(onboardingData), [onboardingData]);
+  const resumeStep = useMemo(() => resolveResumeStep(onboardingData), [onboardingData]);
+  const reminderKey = `hola:onboarding:reminder-dismissed:${user?.userId || user?.id || 'learner'}`;
+  const [dismissedReminder, setDismissedReminder] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem(reminderKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      setDismissedReminder(typeof window !== 'undefined' && window.localStorage.getItem(reminderKey) === '1');
+    } catch {
+      setDismissedReminder(false);
+    }
+  }, [reminderKey]);
+  const handleDismissReminder = () => {
+    try {
+      window.localStorage.setItem(reminderKey, '1');
+    } catch {
+      // Ignore storage failures when dismissing optional reminder.
+    }
+    setDismissedReminder(true);
+  };
+  const role = String(user?.role || '').toUpperCase();
+  const showOnboardingReminder = role === 'LEARNER'
+    && !hasExistingLearningPersonalization(user)
+    && levelLoaded
+    && !learnerLevel
+    && !dismissedReminder;
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
 
@@ -220,6 +260,74 @@ export function LearnerDashboard({ user }) {
       {error && <div className="ld-alert" role="alert"><CircleAlert size={18} /><span>{error}</span></div>}
 
       <LearnerMotivationStrip continueTo={continueTo} />
+
+      {showOnboardingReminder && (
+        <section
+          className="ld-onboarding-reminder"
+          aria-label={onboardingProgress.hasDraft
+            ? (isVi ? 'Tiếp tục thiết lập học tập' : 'Continue your learning setup')
+            : (isVi ? 'Cá nhân hóa hành trình học tập' : 'Personalize your learning journey')}
+        >
+          <div className="ld-onboarding-reminder__icon" aria-hidden="true">
+            <Sparkles size={20} />
+          </div>
+          <div className="ld-onboarding-reminder__copy">
+            <strong>
+              {onboardingProgress.hasDraft ? (
+                <BilingualText
+                  vi="Tiếp tục thiết lập học tập"
+                  en="Continue your learning setup"
+                />
+              ) : (
+                <BilingualText
+                  vi="Cá nhân hóa hành trình học tập"
+                  en="Personalize your learning journey"
+                />
+              )}
+            </strong>
+            <p>
+              {onboardingProgress.hasDraft ? (
+                <BilingualText
+                  vi="Tiến độ thiết lập của bạn đã được lưu. Bạn có thể tiếp tục bất cứ lúc nào."
+                  en="Your setup progress has been saved. You can continue at any time."
+                />
+              ) : (
+                <BilingualText
+                  vi="Xác định trình độ và mục tiêu để nhận lộ trình học tiếng Việt phù hợp với bạn."
+                  en="Set your level and learning goals to receive a personalized Vietnamese learning path."
+                />
+              )}
+            </p>
+          </div>
+          <div className="ld-onboarding-reminder__actions">
+            <Link
+              to={onboardingProgress.hasDraft ? resumeStep : '/onboarding/reason'}
+              className="ld-button ld-button--primary ld-onboarding-reminder__cta"
+            >
+              {onboardingProgress.hasDraft ? (
+                onboardingProgress.completedCount > 0 ? (
+                  <BilingualText
+                    vi={`Tiếp tục thiết lập (${onboardingProgress.completedCount}/${onboardingProgress.totalSteps})`}
+                    en={`Continue setup (${onboardingProgress.completedCount}/${onboardingProgress.totalSteps})`}
+                  />
+                ) : (
+                  <BilingualText vi="Tiếp tục thiết lập" en="Continue setup" />
+                )
+              ) : (
+                <BilingualText vi="Thiết lập ngay" en="Set up now" />
+              )}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              className="ld-onboarding-reminder__dismiss"
+              onClick={handleDismissReminder}
+            >
+              <BilingualText vi="Để sau" en="Maybe later" />
+            </button>
+          </div>
+        </section>
+      )}
 
       <LearnerHeroCarousel continueTo={continueTo} />
 

@@ -113,29 +113,48 @@
   box-shadow: 0 2px 6px rgba(242, 140, 69, 0.28);
 }
 
-/* Header & Progress Bar */
+/* Header & Progress Bar (Two-Row Responsive Layout) */
 .ob-topbar {
-  height: 68px;
-  padding: 0 clamp(20px, 4vw, 56px);
-  display: grid;
-  grid-template-columns: 1fr minmax(240px, 440px) 1fr;
-  align-items: center;
-  gap: 24px;
+  padding: 10px clamp(16px, 4vw, 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   border-bottom: 1px solid var(--ob-border);
   background: rgba(255, 255, 255, 0.96);
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 30;
   backdrop-filter: blur(12px);
 }
 
-.ob-progress-block {
+.ob-topbar-row {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  min-width: 0;
 }
 
-.ob-progress-block small {
+.ob-topbar-row .ob-brand {
+  flex-shrink: 0;
+}
+
+.ob-progress-row {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
+  min-width: 0;
+}
+
+.ob-progress-step {
   color: var(--ob-muted);
   white-space: nowrap;
   font-weight: 600;
@@ -144,6 +163,7 @@
   display: inline-flex;
   align-items: center;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .ob-progress-track,
@@ -153,6 +173,7 @@
   border-radius: 99px;
   overflow: hidden;
   flex: 1;
+  min-width: 0;
 }
 
 .ob-progress-track span,
@@ -1162,8 +1183,8 @@ button.ob-selection,
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  justify-self: end;
-  gap: 14px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .ob-complete-actions {
@@ -2007,16 +2028,6 @@ button.ob-selection,
    RESPONSIVE DESIGN (TABLET & MOBILE)
    ========================================================================== */
 @media (max-width: 850px) {
-  .ob-topbar {
-    grid-template-columns: auto 1fr auto;
-    padding: 0 18px;
-    gap: 16px;
-  }
-
-  .ob-reset span {
-    display: none;
-  }
-
   .ob-heading {
     flex-direction: column;
     align-items: flex-start;
@@ -2091,14 +2102,6 @@ button.ob-selection,
 @media (max-width: 620px) {
   .ob-brand>span:last-child {
     display: none;
-  }
-
-  .ob-topbar {
-    height: 60px;
-  }
-
-  .ob-progress-block {
-    gap: 8px;
   }
 
   .ob-progress-track {
@@ -3329,4 +3332,576 @@ label.question-option.selected:active,
 /* Logo inside the onboarding steps is not a link. */
 .ob-brand.is-static {
   cursor: default;
+}
+
+/* Optional onboarding actions, save feedback, overflow menu, and account-switching UI */
+.ob-save-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 72px;
+  min-height: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ob-save-status.is-saved {
+  color: #15803D;
+}
+
+.ob-save-status .ob-save-check {
+  color: #16A34A;
+  flex-shrink: 0;
+}
+
+.ob-save-status.is-error {
+  color: #DC2626;
+}
+
+.ob-spin {
+  animation: ob-spin 1s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes ob-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ob-shell button.ob-topbar-btn,
+.ob-modal-actions button.ob-topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  background-image: none;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.ob-shell button.ob-topbar-btn:hover:not(:disabled),
+.ob-modal-actions button.ob-topbar-btn:hover:not(:disabled) {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #1E293B;
+}
+
+.ob-overflow-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ob-shell button.ob-overflow-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  background-image: none;
+  color: #475569;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.ob-shell button.ob-overflow-trigger:hover:not(:disabled) {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #1E293B;
+}
+
+.ob-overflow-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 210px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ob-overflow-lang-section {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid #F1F5F9;
+  margin-bottom: 4px;
+}
+
+.ob-overflow-lang-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.ob-shell button.ob-overflow-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  background-image: none;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ob-shell button.ob-overflow-item:hover:not(:disabled),
+.ob-shell button.ob-overflow-item:focus-visible:not(:disabled) {
+  background: #F8FAFC;
+  color: #0F172A;
+}
+
+.ob-shell button.ob-overflow-item.is-destructive {
+  color: #DC2626;
+}
+
+.ob-shell button.ob-overflow-item.is-destructive:hover:not(:disabled),
+.ob-shell button.ob-overflow-item.is-destructive:focus-visible:not(:disabled) {
+  background: #FEF2F2;
+  color: #B91C1C;
+}
+
+.ob-overflow-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: #E2E8F0;
+}
+
+.ob-shell .ob-topbar-actions .language-switcher {
+  flex-shrink: 0;
+}
+
+.ob-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ob-modal-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.ob-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ob-modal-actions button.ob-primary-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #EA580C;
+  background: #F97316;
+  background-image: none;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.ob-modal-actions button.ob-primary-inline:hover:not(:disabled) {
+  background: #EA580C;
+}
+
+.ob-account-pill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #FED7AA;
+  background: #FFF7ED;
+  margin-bottom: 14px;
+}
+
+.ob-account-pill strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+.ob-account-pill span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #C2410C;
+}
+
+.ob-welcome-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.ob-welcome-subactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 6px;
+}
+
+@media (max-width: 760px) {
+  .ob-topbar {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+
+  .ob-topbar-row {
+    gap: 8px;
+  }
+
+  .ob-shell button.ob-topbar-btn {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
+  .ob-progress-row {
+    gap: 10px;
+  }
+
+  .ob-save-status {
+    min-width: 60px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .ob-topbar {
+    padding: 8px 12px;
+  }
+
+  .ob-lang-desktop {
+    display: none !important;
+  }
+
+  .ob-overflow-lang-section {
+    display: flex;
+  }
+
+  .ob-shell button.ob-topbar-btn,
+  .ob-shell button.ob-overflow-trigger {
+    min-height: 40px;
+    height: 40px;
+  }
+
+  .ob-shell button.ob-overflow-trigger {
+    width: 40px;
+  }
+}
+
+
+/* ==================== Shared Account Menu & Welcome Progress Card ==================== */
+.ob-account-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ob-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  min-height: 38px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  background-image: none;
+  color: #334155;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.ob-account-trigger:hover:not(:disabled) {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+
+.ob-account-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #FFF7ED;
+  border: 1px solid #FED7AA;
+  color: #C2410C;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ob-account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ob-account-chevron {
+  color: #64748B;
+  transition: transform 160ms ease;
+  flex-shrink: 0;
+}
+
+.ob-account-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.ob-account-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ob-account-header {
+  padding: 8px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ob-account-header strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0F172A;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-account-header span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.ob-account-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: #E2E8F0;
+}
+
+button.ob-account-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  background-image: none;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+button.ob-account-item:hover:not(:disabled),
+button.ob-account-item:focus-visible:not(:disabled) {
+  background: #F8FAFC;
+  color: #0F172A;
+}
+
+.ob-welcome-cta-stack {
+  width: min(380px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob-welcome-cta-stack > .ob-primary,
+.ob-welcome-cta-stack > .ob-outline {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.ob-welcome-progress-card {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ob-welcome-progress-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-welcome-progress-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #FFF7ED;
+  color: #EA580C;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ob-welcome-progress-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.ob-welcome-progress-copy strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.ob-welcome-progress-copy span {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.ob-welcome-progress-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: #C2410C;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ob-welcome-progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: #F1F5F9;
+  overflow: hidden;
+}
+
+.ob-welcome-progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #F97316;
+  transition: width 240ms ease;
+}
+
+button.ob-welcome-restart-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  background-image: none;
+  color: #64748B;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+button.ob-welcome-restart-btn:hover {
+  color: #DC2626;
+}
+
+@media (max-width: 850px) {
+  .ob-welcome-cta-stack {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  button.ob-welcome-restart-btn {
+    align-self: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .ob-account-trigger {
+    height: 40px;
+    min-height: 40px;
+  }
 }
