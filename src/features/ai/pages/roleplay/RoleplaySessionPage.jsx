@@ -54,6 +54,17 @@ export function RoleplaySessionPage() {
 
   const [session, setSession] = useState(null);
   const [inputText, setInputText] = useState('');
+  const inputRef = useRef(null);
+
+  // Ô nhập cao theo nội dung (tối đa ~5 dòng) nên không hiện thanh cuộn khi chỉ có một hai dòng.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const maxHeight = 128;
+    el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }, [inputText]);
   const [isSending, setIsSending] = useState(false);
   // Đang kết thúc phiên: khóa nút để bấm nhiều lần không gửi trùng.
   const [isFinishing, setIsFinishing] = useState(false);
@@ -646,6 +657,7 @@ export function RoleplaySessionPage() {
               {/* Textarea */}
               <div className="relative flex-1">
                 <textarea
+                  ref={inputRef}
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   onKeyDown={(e) => {
@@ -657,7 +669,7 @@ export function RoleplaySessionPage() {
                   rows={1}
                   disabled={isSending}
                   placeholder={bLabel(`Nhập câu thoại tiếng Việt của bạn với ${scenario.aiRole.name}...`, `Type your Vietnamese response to ${scenario.aiRole.name}...`)}
-                  className="w-full resize-none px-4 py-2.5 bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/10 rounded-2xl text-xs sm:text-sm text-[#1E293B] placeholder-[#64748B]/60 transition-all outline-hidden leading-relaxed"
+                  className="rp-chat-input w-full resize-none pl-4 pr-4 sm:pr-28 py-2.5 bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/10 rounded-2xl text-xs sm:text-sm text-[#1E293B] placeholder-[#64748B]/60 transition-all outline-hidden leading-relaxed"
                 />
                 <span className="absolute right-3 bottom-2 text-[10px] text-[#64748B]/70 hidden sm:inline">
                   <BilingualText vi="Enter ↵ để gửi" en="Enter ↵ to send" />
