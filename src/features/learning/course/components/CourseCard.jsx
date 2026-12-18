@@ -47,7 +47,14 @@ function formatLocalizedDuration(course, language) {
   return language === 'vi' ? '0 phút' : '0 mins';
 }
 
-export function CourseCard({ course, enrollment, recommendationRank }) {
+export function CourseCard({
+  course,
+  enrollment,
+  recommendationRank,
+  onPreviewRoadmap,
+  isPreviewingRoadmap = false,
+  isLoadingRoadmap = false,
+}) {
   const language = useTextLanguage();
   const isVi = language === 'vi';
 
@@ -220,9 +227,25 @@ export function CourseCard({ course, enrollment, recommendationRank }) {
             <ArrowRight size={13} className="learner-course-card__cta-icon" aria-hidden="true" />
           </Link>
 
-          <span className="learner-course-card__pill">
-            {course?.level} • {pillLessonsLabel}
-          </span>
+          {onPreviewRoadmap ? (
+            <button
+              type="button"
+              className={`active-course-focus-btn learner-course-card__roadmap-btn ${isPreviewingRoadmap ? 'is-active' : ''}`}
+              disabled={isLoadingRoadmap || isPreviewingRoadmap}
+              aria-pressed={isPreviewingRoadmap}
+              onClick={() => onPreviewRoadmap(course)}
+            >
+              {isLoadingRoadmap
+                ? (isVi ? 'Đang tải...' : 'Loading...')
+                : isPreviewingRoadmap
+                  ? (isVi ? 'Đang xem roadmap' : 'Viewing roadmap')
+                  : (isVi ? 'Xem roadmap' : 'View roadmap')}
+            </button>
+          ) : (
+            <span className="learner-course-card__pill">
+              {course?.level} • {pillLessonsLabel}
+            </span>
+          )}
         </div>
       </div>
     </motion.article>

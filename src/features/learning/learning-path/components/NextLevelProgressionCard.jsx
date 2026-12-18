@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { BuffaloMascot } from '@/shared/components/mascot/BuffaloMascot';
-import { inCourseOrder, withSequentialPathLocks } from '../utils/courseOrder';
+import { courseIdOf, inCourseOrder, withSequentialPathLocks } from '../utils/courseOrder';
+import { isSameCourseId } from '../utils/roadmapPreview';
 import { CourseTypeBadge, isRequiredCourse } from '@/shared/components/common/CourseTypeBadge';
 
 // Tiêu đề / mô tả / nhãn cấp độ theo ngôn ngữ.
@@ -41,6 +42,8 @@ export function NextLevelProgressionCard({
   progression,
   activePath = [],
   roadmapCourseId,
+  roadmapLoading = false,
+  selectingCourseId = null,
   language = 'vi',
   saving = false,
   onSelectCourse,
@@ -136,9 +139,11 @@ export function NextLevelProgressionCard({
           </div>
           <ol className="learning-path-active-course-grid">
             {orderedActivePath.map((course, index) => {
+              const cId = courseIdOf(course);
               const completed = Boolean(course.courseCompleted);
               const locked = Boolean(course.pathLocked);
-              const isSelectedForRoadmap = roadmapCourseId === course.id;
+              const isSelectedForRoadmap = isSameCourseId(roadmapCourseId, cId);
+              const isLoadingThisRoadmap = roadmapLoading && isSameCourseId(selectingCourseId, cId);
               const hasQuiz = course.finalQuizId != null;
               const quizPassed = Boolean(course.finalQuizPassed);
               const lessonsDone = Boolean(course.allLessonsCompleted);
@@ -220,17 +225,17 @@ export function NextLevelProgressionCard({
                   </div>
 
                   <div className="active-course-actions">
-                    {onSelectCourse && orderedActivePath.length > 1 && (
+                    {onSelectCourse && (orderedActivePath.length > 1 || !isSelectedForRoadmap) && (
                       <button
                         type="button"
                         className={`active-course-focus-btn secondary ${isSelectedForRoadmap ? 'is-active' : ''} ${locked ? 'is-locked' : ''}`}
-                        disabled={saving || isSelectedForRoadmap}
+                        disabled={saving || isLoadingThisRoadmap || isSelectedForRoadmap}
                         aria-pressed={isSelectedForRoadmap}
-                        onClick={() => onSelectCourse(course.id)}
+                        onClick={() => onSelectCourse(courseIdOf(course), course)}
                       >
                         <BilingualText
-                          vi={isSelectedForRoadmap ? 'Đang xem roadmap' : locked ? 'Xem trước roadmap' : 'Xem roadmap'}
-                          en={isSelectedForRoadmap ? 'Viewing roadmap' : locked ? 'Preview roadmap' : 'View roadmap'}
+                          vi={isLoadingThisRoadmap ? 'Đang tải...' : isSelectedForRoadmap ? 'Đang xem roadmap' : locked ? 'Xem trước roadmap' : 'Xem roadmap'}
+                          en={isLoadingThisRoadmap ? 'Loading...' : isSelectedForRoadmap ? 'Viewing roadmap' : locked ? 'Preview roadmap' : 'View roadmap'}
                         />
                       </button>
                     )}
@@ -297,11 +302,14 @@ export function NextLevelProgressionCard({
 
           <div className="learning-path-next-course-list">
             {nextCourses.map((course, index) => {
+              const nextCourseId = courseIdOf(course);
               const required = isRequiredCourse(course);
               const checked = required || selectedNextIds.includes(course.id);
+              const isPreviewingNext = isSameCourseId(roadmapCourseId, nextCourseId);
+              const isLoadingNextRoadmap = roadmapLoading && isSameCourseId(selectingCourseId, nextCourseId);
               return (
                 <div
-                  key={course.id}
+                  key={nextCourseId}
                   className={`learning-path-next-course-card ${checked ? 'is-selected' : ''}`}
                 >
                   <label className="next-course-checkbox-wrap">
@@ -334,13 +342,29 @@ export function NextLevelProgressionCard({
                     <strong>{titleOf(course, language)}</strong>
                     {descriptionOf(course, language) && <p>{descriptionOf(course, language)}</p>}
                   </div>
-                  <Link
-                    to={`/courses/${course.id}`}
-                    className="next-course-detail-link"
-                    aria-label={bilingualLabel(`Xem chi tiết ${titleOf(course, 'vi')}`, `View details for ${titleOf(course, 'en')}`)}
-                  >
-                    <ChevronRight size={17} />
-                  </Link>
+                  <div className="course-path-row-actions">
+                    {onSelectCourse && (
+                      <button
+                        type="button"
+                        className={`active-course-focus-btn secondary ${isPreviewingNext ? 'is-active' : ''}`}
+                        disabled={saving || isLoadingNextRoadmap || isPreviewingNext}
+                        aria-pressed={isPreviewingNext}
+                        onClick={() => onSelectCourse(nextCourseId, course)}
+                      >
+                        <BilingualText
+                          vi={isLoadingNextRoadmap ? 'Đang tải...' : isPreviewingNext ? 'Đang xem roadmap' : 'Xem roadmap'}
+                          en={isLoadingNextRoadmap ? 'Loading...' : isPreviewingNext ? 'Viewing roadmap' : 'View roadmap'}
+                        />
+                      </button>
+                    )}
+                    <Link
+                      to={`/courses/${nextCourseId}`}
+                      className="next-course-detail-link"
+                      aria-label={bilingualLabel(`Xem chi tiết ${titleOf(course, 'vi')}`, `View details for ${titleOf(course, 'en')}`)}
+                    >
+                      <ChevronRight size={17} />
+                    </Link>
+                  </div>
                 </div>
               );
             })}
