@@ -1288,8 +1288,22 @@ function CourseDetailsForm({ course, canEdit, onSave, onDirty, onBusyChange, wiz
           <label className="studio-checkbox studio-full-width"><input type="checkbox" checked={form.isFree} onChange={e => update('isFree', e.target.checked)} /><span><BilingualText vi="Khóa học miễn phí" en="Free course" /></span></label>
           <fieldset className="studio-full-width studio-course-type" disabled={busy || !canEdit}>
             <legend><BilingualText vi="Loại khóa học trong cấp độ" en="Course type in this level" /></legend>
-            <label className="studio-checkbox"><input type="radio" name="course-type" checked={form.isRequired} onChange={() => update('isRequired', true)} /><span><BilingualText vi="Bắt buộc: học viên ở cấp này phải học khóa này mới được làm bài kiểm tra lên cấp" en="Required: learners at this level must take it before the level-up assessment" /></span></label>
-            <label className="studio-checkbox"><input type="radio" name="course-type" checked={!form.isRequired} onChange={() => update('isRequired', false)} /><span><BilingualText vi="Tự chọn: học viên tự quyết định có đưa vào lộ trình hay không" en="Elective: learners decide whether to add it to their path" /></span></label>
+            <div className="studio-course-type__options">
+              <label className="studio-course-type__option">
+                <input type="radio" name="course-type" checked={form.isRequired} onChange={() => update('isRequired', true)} />
+                <span className="studio-course-type__text">
+                  <strong><BilingualText vi="Bắt buộc" en="Required" /></strong>
+                  <span><BilingualText vi="Học viên ở cấp này phải học khóa này mới được làm bài kiểm tra lên cấp." en="Learners at this level must take it before the level-up assessment." /></span>
+                </span>
+              </label>
+              <label className="studio-course-type__option">
+                <input type="radio" name="course-type" checked={!form.isRequired} onChange={() => update('isRequired', false)} />
+                <span className="studio-course-type__text">
+                  <strong><BilingualText vi="Tự chọn" en="Elective" /></strong>
+                  <span><BilingualText vi="Học viên tự quyết định có đưa vào lộ trình hay không." en="Learners decide whether to add it to their path." /></span>
+                </span>
+              </label>
+            </div>
             <small><BilingualText vi="Admin sẽ xem lại lựa chọn này khi duyệt khóa học." en="An Admin reviews this choice when approving the course." /></small>
           </fieldset>
         </div>
