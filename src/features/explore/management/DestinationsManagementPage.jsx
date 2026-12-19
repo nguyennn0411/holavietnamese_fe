@@ -15,11 +15,13 @@ import { getBackOfficeRoutes } from '@/constants/routes';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { canReviewExplore, canWriteExplore } from '@/utils/permissions/contentAccess';
 import { toast } from 'sonner';
+import { Pencil } from 'lucide-react';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { AdminActionButton, AdminActionGroup, AdminActionLink } from '@/shared/components/common/AdminTableActions';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
+import { EditRequestStatusBadge } from '@/shared/components/management/PublishedEditRequestModal';
 
-const emptyFilters = { keyword: '', status: '', region: '' };
+const emptyFilters = { keyword: '', status: '', editRequestStatus: '', region: '' };
 
 export function DestinationsManagementPage() {
   const label = useBilingualLabel();
@@ -247,7 +249,34 @@ export function DestinationsManagementPage() {
             ))}
           </HolaNativeSelect>
 
-          {(keyword || query.status || query.region) && (
+          {mayReview && (
+            <button
+              type="button"
+              className="button secondary"
+              style={{
+                fontSize: '12.5px',
+                minHeight: '40px',
+                height: '40px',
+                padding: '0 14px',
+                whiteSpace: 'nowrap',
+                borderColor: query.editRequestStatus === 'PENDING' ? '#2563EB' : undefined,
+                background: query.editRequestStatus === 'PENDING' ? '#EFF6FF' : undefined,
+                color: query.editRequestStatus === 'PENDING' ? '#1D4ED8' : undefined,
+              }}
+              onClick={() => {
+                setQuery(current => ({
+                  ...current,
+                  status: current.editRequestStatus === 'PENDING' ? '' : 'PUBLISHED',
+                  editRequestStatus: current.editRequestStatus === 'PENDING' ? '' : 'PENDING',
+                }));
+                setPage(0);
+              }}
+            >
+              <span>{label('Chờ duyệt chỉnh sửa', 'Pending edit requests')}</span>
+            </button>
+          )}
+
+          {(keyword || query.status || query.editRequestStatus || query.region) && (
             <button
               type="button"
               className="button secondary"
@@ -351,8 +380,11 @@ export function DestinationsManagementPage() {
                           </span>
                         </td>
 
-                        <td style={{ ...tdStyle, textAlign: 'center', whiteSpace: 'nowrap' }}>
-                          {getStatusBadge(item.status)}
+                        <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                            {getStatusBadge(item.status)}
+                            <EditRequestStatusBadge item={item} />
+                          </div>
                         </td>
 
                         <td style={{ ...tdStyle, fontSize: '12px', color: 'var(--color-forest)', whiteSpace: 'nowrap' }}>
@@ -367,10 +399,23 @@ export function DestinationsManagementPage() {
                               </AdminActionButton>
                             )}
 
-                            {mayWrite && item.status === 'PUBLISHED' && (
-                              <AdminActionButton tone="edit" title={label('Chuyển về nháp để sửa', 'Return to draft to revise')} onClick={() => transition(item, 'REVISE')}>
-                                {label('Sửa nháp', 'Revise')}
-                              </AdminActionButton>
+                            {mayWrite && !mayReview && (
+                              <AdminActionLink
+                                to={item.status === 'DRAFT' ? `${detailPath}?edit=1` : detailPath}
+                                tone="neutral"
+                                icon={Pencil}
+                                title={item.status === 'DRAFT'
+                                  ? label('Chỉnh sửa điểm đến', 'Edit destination')
+                                  : label('Xem chi tiết / yêu cầu chỉnh sửa', 'View details / request edit')}
+                              >
+                                {label('Sửa', 'Edit')}
+                              </AdminActionLink>
+                            )}
+
+                            {mayReview && item.status === 'PUBLISHED' && item.editRequestStatus === 'PENDING' && (
+                              <AdminActionLink to={detailPath} tone="approve" title={label('Duyệt yêu cầu chỉnh sửa', 'Review edit request')}>
+                                {label('Duyệt chỉnh sửa', 'Review edit')}
+                              </AdminActionLink>
                             )}
 
                             {mayWrite && item.status === 'ARCHIVED' && (
@@ -390,15 +435,11 @@ export function DestinationsManagementPage() {
                               </>
                             )}
 
-                            {mayWrite && item.status === 'DRAFT' && (
-                              <AdminActionLink to={`${detailPath}?edit=1`} tone="neutral" title={label('Chỉnh sửa điểm đến', 'Edit destination')}>
-                                {label('Sửa', 'Edit')}
+                            {(!mayWrite || mayReview) && (
+                              <AdminActionLink to={detailPath} tone="detail" title={label('Xem chi tiết điểm đến', 'View destination detail')}>
+                                {label('Xem', 'View')}
                               </AdminActionLink>
                             )}
-
-                            <AdminActionLink to={detailPath} tone="detail" title={label('Xem chi tiết điểm đến', 'View destination detail')}>
-                              {label('Xem', 'View')}
-                            </AdminActionLink>
 
                             {mayWrite && ['DRAFT', 'PUBLISHED'].includes(item.status) && (
                               <AdminActionButton tone="delete" iconOnly aria-label={label('Lưu trữ điểm đến', 'Archive destination')} title={label('Lưu trữ điểm đến', 'Archive destination')} onClick={() => transition(item, 'ARCHIVE')} />

@@ -5,7 +5,7 @@ import axiosClient from '@/shared/api/axiosClient';
 import { managementApiPath } from '@/shared/api/managementApiPath';
 
 const resultOf = (response) => response?.result ?? response;
-const paramsOf = filters => Object.fromEntries(['keyword', 'status', 'partOfSpeech', 'level', 'topic', 'page', 'size']
+const paramsOf = filters => Object.fromEntries(['keyword', 'status', 'editRequestStatus', 'partOfSpeech', 'level', 'topic', 'page', 'size']
   .filter(key => filters[key] !== '' && filters[key] != null).map(key => [key, filters[key]]));
 const vocabularyPath = (suffix = '') => managementApiPath(`/vocabulary${suffix}`);
 
@@ -67,6 +67,12 @@ export const vocabularyManagementService = {
   },
   async revise(id, options = {}) {
     return resultOf(await axiosClient.post(vocabularyPath(`/${id}/revise`), null, options));
+  },
+  async requestEdit(id, reason, options = {}) {
+    return resultOf(await axiosClient.post(vocabularyPath(`/${id}/edit-request`), { reason }, options));
+  },
+  async reviewEditRequest(id, decision, note, options = {}) {
+    return resultOf(await axiosClient.post(vocabularyPath(`/${id}/edit-request/review`), { decision, note }, options));
   },
 
 };

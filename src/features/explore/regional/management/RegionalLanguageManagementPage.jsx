@@ -35,8 +35,10 @@ import {
   CheckCheck,
   RotateCcw as RestoreIcon,
   Send,
+  Clock,
 } from 'lucide-react';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
+import { ContentGovernancePanel, EditRequestStatusBadge } from '@/shared/components/management/PublishedEditRequestModal';
 
 const REGIONAL_STATUS_DOTS = {
   DRAFT: '#F59E0B',
@@ -58,7 +60,7 @@ export function RegionalLanguageManagementPage() {
   const label = useBilingualLabel();
   const language = useTextLanguage();
 
-  const [query, setQuery] = useState({ keyword: '', region: '', status: '', vocabularyId: '' });
+  const [query, setQuery] = useState({ keyword: '', region: '', status: '', editRequestStatus: '', vocabularyId: '' });
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
   const [viewing, setViewing] = useState(null);
@@ -436,13 +438,46 @@ export function RegionalLanguageManagementPage() {
             <span><BilingualText>{"Tìm kiếm"}</BilingualText></span>
           </button>
 
-          {(search || query.region || query.status || query.vocabularyId) && (
+          {mayReview && (
+            <button
+              type="button"
+              onClick={() => {
+                setPage(0);
+                setQuery((current) => ({
+                  ...current,
+                  status: current.editRequestStatus === 'PENDING' ? '' : 'PUBLISHED',
+                  editRequestStatus: current.editRequestStatus === 'PENDING' ? '' : 'PENDING',
+                }));
+              }}
+              style={{
+                height: '40px',
+                minHeight: '40px',
+                padding: '0 14px',
+                borderRadius: '10px',
+                border: query.editRequestStatus === 'PENDING' ? '1px solid #2563EB' : '1px solid #CBD5E1',
+                background: query.editRequestStatus === 'PENDING' ? '#EFF6FF' : '#FFFFFF',
+                color: query.editRequestStatus === 'PENDING' ? '#1D4ED8' : '#334155',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Clock size={14} />
+              <span><BilingualText vi="Chờ duyệt chỉnh sửa" en="Pending edit requests" /></span>
+            </button>
+          )}
+
+          {(search || query.region || query.status || query.editRequestStatus || query.vocabularyId) && (
             <button
               type="button"
               onClick={() => {
                 setPage(0);
                 setSearch('');
-                setQuery({ keyword: '', region: '', status: '', vocabularyId: '' });
+                setQuery({ keyword: '', region: '', status: '', editRequestStatus: '', vocabularyId: '' });
               }}
               style={{
                 height: '40px',
@@ -501,34 +536,44 @@ export function RegionalLanguageManagementPage() {
                       <td><strong>{item.word}</strong></td>
                       <td>{item.meaning}</td>
                       <td>
-                        <AdminStatusBadge status={item.status} />
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                          <AdminStatusBadge status={item.status} />
+                          <EditRequestStatusBadge item={item} />
+                        </div>
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <AdminActionGroup>
-                          <AdminActionButton tone="detail" icon={Eye} disabled={busy} onClick={() => setViewing(item.id)}>
-                            <BilingualText vi="Chi tiết" en="Details" />
-                          </AdminActionButton>
                           {mayWrite && item.status === 'DRAFT' && (
-                            <>
-                              <AdminActionButton tone="edit" icon={Pencil} disabled={busy} onClick={() => setEditing(item)}>
-                                <BilingualText vi="Sửa nháp" en="Edit draft" />
-                              </AdminActionButton>
-                              <AdminActionButton tone="submit" icon={Send} disabled={busy} onClick={() => transition(item, 'SUBMIT')}>
-                                <BilingualText vi="Gửi duyệt" en="Submit" />
-                              </AdminActionButton>
-                            </>
+                            <AdminActionButton tone="submit" icon={Send} disabled={busy} onClick={() => transition(item, 'SUBMIT')}>
+                              <BilingualText vi="Gửi duyệt" en="Submit" />
+                            </AdminActionButton>
                           )}
-                          {mayWrite && item.status === 'PUBLISHED' && (
+                          {mayWrite && !mayReview && (
                             <AdminActionButton
-                              tone="edit"
+                              tone="neutral"
                               icon={Pencil}
                               disabled={busy}
-                              onClick={async () => {
-                                await transition(item, 'REVISE');
-                                setEditing({ ...item, status: 'DRAFT' });
-                              }}
+                              title={item.status === 'DRAFT'
+                                ? label('Chỉnh sửa biến thể', 'Edit variant')
+                                : label('Xem chi tiết / yêu cầu chỉnh sửa', 'View details / request edit')}
+                              onClick={() => (item.status === 'DRAFT' ? setEditing(item) : setViewing(item.id))}
                             >
-                              <BilingualText vi="Sửa nháp" en="Revise" />
+                              <BilingualText vi="Sửa" en="Edit" />
+                            </AdminActionButton>
+                          )}
+                          {mayReview && item.status === 'PUBLISHED' && item.editRequestStatus === 'PENDING' && (
+                            <AdminActionButton
+                              tone="approve"
+                              icon={Check}
+                              disabled={busy}
+                              onClick={() => setViewing(item.id)}
+                            >
+                              <BilingualText vi="Duyệt chỉnh sửa" en="Review edit" />
+                            </AdminActionButton>
+                          )}
+                          {(!mayWrite || mayReview) && (
+                            <AdminActionButton tone="detail" icon={Eye} disabled={busy} onClick={() => setViewing(item.id)}>
+                              <BilingualText vi="Xem" en="View" />
                             </AdminActionButton>
                           )}
                           {mayWrite && ['DRAFT', 'PUBLISHED'].includes(item.status) && (
@@ -576,7 +621,22 @@ export function RegionalLanguageManagementPage() {
         }
       </ResourceState>
 
-      {viewing && <RegionalDetail id={viewing} onClose={() => setViewing(null)} />}
+      {viewing && (
+        <RegionalDetail
+          id={viewing}
+          canWrite={mayWrite}
+          canReview={mayReview}
+          onClose={() => setViewing(null)}
+          onEdit={(entry) => {
+            setViewing(null);
+            setEditing(entry);
+          }}
+          onUpdated={(nextMessage) => {
+            if (nextMessage) setMessage(nextMessage);
+            resource.reload();
+          }}
+        />
+      )}
       {editing && (
         <RegionalEditor
           entry={editing}
@@ -595,7 +655,7 @@ export function RegionalLanguageManagementPage() {
 }
 
 // Xem chi tiết một mục.
-function RegionalDetail({ id, onClose }) {
+function RegionalDetail({ id, canWrite, canReview, onClose, onEdit, onUpdated }) {
   const label = useBilingualLabel();
   const resource = useAsyncResource(useCallback((signal) => regionalVocabularyManagementService.get(id, { signal }), [id]));
   return (
@@ -605,6 +665,46 @@ function RegionalDetail({ id, onClose }) {
           {(entry) => (
             <>
               <div className="vocabulary-management-modal-body">
+                <ContentGovernancePanel
+                  item={entry}
+                  headingVi="Kiểm duyệt biến thể vùng miền"
+                  headingEn="Regional vocabulary review"
+                  placeholderVi="Ví dụ: bổ sung câu ví dụ địa phương và chỉnh nghĩa tiếng Anh..."
+                  placeholderEn="e.g. add local example sentence and update English meaning..."
+                  canWrite={canWrite}
+                  canReview={canReview}
+                  onRequestEdit={async (reason) => {
+                    await regionalVocabularyManagementService.requestEdit(entry.id, reason);
+                    resource.reload();
+                    onUpdated?.(label('Đã gửi yêu cầu chỉnh sửa cho Admin.', 'Edit request submitted to Admin.'));
+                  }}
+                  onReviewEditRequest={async (decision, note) => {
+                    await regionalVocabularyManagementService.reviewEditRequest(entry.id, decision, note);
+                    resource.reload();
+                    onUpdated?.(
+                      decision === 'APPROVE'
+                        ? label('Đã phê duyệt mở chỉnh sửa. Biến thể đã chuyển về Bản nháp.', 'Edit request approved. Variant moved to Draft.')
+                        : label('Đã từ chối yêu cầu chỉnh sửa.', 'Edit request rejected.'),
+                    );
+                  }}
+                  onReviewContent={async (decision) => {
+                    await regionalVocabularyManagementService.review(entry.id, decision);
+                    resource.reload();
+                    onUpdated?.(
+                      decision === 'APPROVE'
+                        ? label('Đã duyệt và công khai biến thể.', 'Variant approved and published.')
+                        : label('Đã trả biến thể về bản nháp.', 'Variant returned to draft.'),
+                    );
+                  }}
+                />
+                {canWrite && entry.status === 'DRAFT' && onEdit && (
+                  <div style={{ marginBottom: '12px' }}>
+                    <button type="button" className="admin-btn admin-btn-primary" onClick={() => onEdit(entry)}>
+                      <Pencil size={15} />
+                      <BilingualText vi="Sửa biến thể" en="Edit variant" />
+                    </button>
+                  </div>
+                )}
                 <dl className="vocabulary-management-detail-meta regional-detail-meta">
               <DetailField title={label('Từ vựng chuẩn', 'Standard vocabulary')} value={`${entry.masterWord} · ID #${entry.vocabularyId}`} />
               <DetailField title={label('Vùng sử dụng', 'Region')} value={label(REGIONAL_REGIONS.find((region) => region.value === entry.region) || entry.region)} />

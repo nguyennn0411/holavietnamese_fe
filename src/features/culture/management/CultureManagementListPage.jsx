@@ -12,6 +12,7 @@ import { AlertCircle, Archive, Check, Clock, ExternalLink, Eye, Layers, Loader2,
 import { toast } from 'sonner';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
+import { EditRequestStatusBadge } from '@/shared/components/management/PublishedEditRequestModal';
 
 // Same governance UI as AiScenariosManagementPage: workflow banner, pending-review shortcut,
 // "needs revision" notes, published edit requests and Excel import.
@@ -574,8 +575,11 @@ export function CultureManagementListPage() {
                       </span>
                     </td>
 
-                    <td style={{ ...tdStyle, textAlign: 'center', whiteSpace: 'nowrap' }}>
-                      {getStatusBadge(article.status)}
+                    <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                        {getStatusBadge(article.status)}
+                        <EditRequestStatusBadge item={article} />
+                      </div>
                     </td>
 
                     <td style={{ ...tdStyle, textAlign: 'right', paddingRight: '20px', whiteSpace: 'nowrap' }}>
