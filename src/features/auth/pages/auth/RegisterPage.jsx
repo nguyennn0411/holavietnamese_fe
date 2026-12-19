@@ -95,7 +95,10 @@ export function RegisterPage() {
   const strengthLevel = getStrengthLevel(pwdEval.score);
 
   if (isAuthenticated) {
-    return <Navigate to={user?.onboardingCompleted === true ? '/' : '/onboarding/reason'} replace />;
+    const role = String(user?.role || '').replace(/^ROLE_/, '');
+    if (role === 'ADMIN') return <Navigate to="/admin" replace />;
+    if (role === 'CONTENT_CREATOR') return <Navigate to="/content/courses" replace />;
+    return <Navigate to="/" replace />;
   }
 
   const validateAccount = () => {
@@ -169,20 +172,16 @@ export function RegisterPage() {
       const result = await register(payload);
 
       if (result.success) {
-        // Clear all onboarding storage so this new account never inherits previous onboarding choices
+        // Reset only in-memory onboarding state and legacy key; preserve other accounts' persisted drafts.
         try {
-          Object.keys(localStorage).forEach((key) => {
-            if (key.startsWith('hola:onboarding')) {
-              localStorage.removeItem(key);
-            }
-          });
+          localStorage.removeItem('hola:onboarding:v1');
           window.dispatchEvent(new CustomEvent('hola:onboarding-reset'));
         } catch {
           // Registration can continue when browser storage is unavailable.
         }
 
         const verificationEmail = savePendingVerificationEmail(result.email || email);
-        const afterLogin = savePostVerificationPath(location.state?.from || '/onboarding/reason');
+        const afterLogin = savePostVerificationPath(location.state?.from || '/');
         startResendCooldown(60);
         navigate('/verify-email', {
           replace: true,

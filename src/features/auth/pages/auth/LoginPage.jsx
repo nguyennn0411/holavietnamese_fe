@@ -5,7 +5,7 @@
 import { BilingualText, bilingualLabel } from '@/shared/components/common/BilingualText';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { AuthFooter } from '@/features/auth/components/AuthFooter';
 import { AuthHeader } from '@/features/auth/components/AuthHeader';
@@ -29,36 +29,56 @@ export const computeGoogleButtonWidth = (containerWidth) => {
   );
 };
 
+import {
+  isEligibleForFirstTimeOnboarding,
+  recordOnboardingNavigationFlags,
+} from '@/features/onboarding/context/OnboardingContext';
 // Learners never return to back-office pages remembered from a previous account.
 const isBackOfficePath = (path) => /^\/(admin|content)(\/|$)/.test(path);
 
-// Trang đích có phải lộ trình học không.
-const isLearningPathDestination = (path) => [ROUTES.LEARNING_PATH, ROUTES.EDTECH_DASHBOARD]
-  .includes(path?.split(/[?#]/, 1)[0].replace(/\/$/, ''));
+// Chọn trang chuyển tới thống nhất sau khi đăng nhập cho tất cả vai trò và phương thức đăng nhập.
+const resolvePostAuthDestination = ({ user, from, markFirstTimeSeen = false }) => {
+  const role = String(user?.role || '').replace(/^ROLE_/, '').toUpperCase();
+  if (role === 'ADMIN') return '/admin';
+  if (role === 'CONTENT_CREATOR') return ROUTES.CONTENT_COURSES;
 
-// Chọn trang chuyển tới cho học viên sau khi đăng nhập (khảo sát / lộ trình / trang trước đó).
-const continueLearnerFlow = (navigate, user, from) => {
-  const requestedPath = from && !from.startsWith('/onboarding') && !isBackOfficePath(from) ? from : null;
-  if (isLearningPathDestination(requestedPath)) {
-    navigate(requestedPath, { replace: true });
-    return;
-  }
-  if (user?.onboardingCompleted !== true) {
+  const rawFrom = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') && !isBackOfficePath(from)
+    ? from
+    : null;
+  const normalizedPath = rawFrom ? rawFrom.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/' : null;
+  const isAuthOrRoot = !normalizedPath || normalizedPath === '/' || ['/login', '/register', '/verify-email'].includes(normalizedPath);
+
+  if (user?.onboardingCompleted !== true && rawFrom?.startsWith('/onboarding')) {
     try {
       const guest = JSON.parse(localStorage.getItem('hola:onboarding:guest') || 'null');
       if (guest?.placementTestCompleted && guest?.placementResult
           && guest.updatedAt === sessionStorage.getItem('hola:onboarding:guest-session')) {
-        navigate('/onboarding/completed', { replace: true, state: { mode: 'placement' } });
-        return;
+        return { pathname: '/onboarding/completed', state: { mode: 'placement' } };
       }
     } catch { /* A malformed guest draft cannot change login routing. */ }
-    navigate('/onboarding/reason', {
-      replace: true,
-      state: requestedPath ? { from: requestedPath, onboardingGate: true } : undefined,
-    });
+    return rawFrom;
+  }
+
+  if (rawFrom && !isAuthOrRoot && !rawFrom.startsWith('/onboarding')) {
+    return rawFrom;
+  }
+
+  if (isEligibleForFirstTimeOnboarding(user)) {
+    if (markFirstTimeSeen) {
+      recordOnboardingNavigationFlags(user, { hasSeenOnboarding: true });
+    }
+    return '/onboarding/reason';
+  }
+
+  return '/';
+};
+
+const navigateToResolvedDestination = (navigate, destination) => {
+  if (typeof destination === 'string') {
+    navigate(destination, { replace: true });
     return;
   }
-  navigate(requestedPath || '/', { replace: true });
+  navigate(destination.pathname, { replace: true, state: destination.state });
 };
 
 // Trang đăng nhập.
@@ -67,10 +87,11 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { i18n } = useTranslation();
-  const { login, loginWithGoogle, isAuthenticated, user } = useAuth();
+  const { login, loginWithGoogle, isAuthenticated, user, loading: authLoading } = useAuth();
   const { active: maintenanceMode } = useMaintenance();
   const googleSectionRef = useRef(null);
   const googleBtnRef = useRef(null);
+  const authRedirectInFlightRef = useRef(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -101,29 +122,29 @@ export function LoginPage() {
   const handleGoogleCallback = useCallback(async (response) => {
     setError('');
     setGoogleLoading(true);
+    authRedirectInFlightRef.current = true;
     try {
       const result = await loginWithGoogle(response.credential);
       if (!result.success) {
+        authRedirectInFlightRef.current = false;
         triggerError(result.message || 'Google sign-in failed.');
       } else {
         const from = location.state?.from || searchParams.get('from');
         clearPostVerificationPath();
-        const loggedUser = result.user;
-        const role = String(loggedUser?.role || '').replace(/^ROLE_/, '');
-        if (role === 'ADMIN') {
-          navigate('/admin', { replace: true });
-        } else if (role === 'CONTENT_CREATOR') {
-          navigate(ROUTES.CONTENT_COURSES, { replace: true });
-        } else {
-          continueLearnerFlow(navigate, loggedUser, from);
-        }
+        const destination = resolvePostAuthDestination({
+          user: result.user,
+          from,
+          markFirstTimeSeen: true,
+        });
+        navigateToResolvedDestination(navigate, destination);
       }
     } catch {
+      authRedirectInFlightRef.current = false;
       triggerError('Google sign-in failed. Please try again.');
     } finally {
       setGoogleLoading(false);
     }
-  }, [loginWithGoogle, navigate]);
+  }, [location.state, loginWithGoogle, navigate, searchParams, triggerError]);
 
   const gsiInitializedRef = useRef(false);
   const googleCallbackRef = useRef(handleGoogleCallback);
@@ -246,38 +267,38 @@ export function LoginPage() {
     };
   }, [isAuthenticated, renderGoogleButton]);
 
-  // If already authenticated, redirect by role
-  if (isAuthenticated) {
-    const role = String(user?.role || '').replace(/^ROLE_/, '');
-    if (role === 'ADMIN') {
-      return <Navigate to="/admin" replace />;
-    }
-    if (role === 'CONTENT_CREATOR') {
-      return <Navigate to={ROUTES.CONTENT_COURSES} replace />;
-    }
-    // During maintenance an existing Learner session must not bounce away from
-    // the staff login route. Keep the form visible so an authorized staff
-    // account can replace the session without deleting learner data locally.
-    if (!maintenanceMode) {
-      const from = location.state?.from || searchParams.get('from');
-      if (isLearningPathDestination(from)) return <Navigate to={from} replace />;
-      return <Navigate to={user?.onboardingCompleted === true ? '/' : '/onboarding/reason'} replace />;
-    }
-  }
+  // Single deterministic redirect when visiting /login while already authenticated.
+  // Never fires mid-login while handleSubmit / handleGoogleCallback is resolving.
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !user || authRedirectInFlightRef.current) return;
+    const role = String(user?.role || '').replace(/^ROLE_/, '').toUpperCase();
+    const isStaff = role === 'ADMIN' || role === 'CONTENT_CREATOR';
+    if (maintenanceMode && !isStaff) return;
+
+    const from = location.state?.from || searchParams.get('from');
+    const destination = resolvePostAuthDestination({
+      user,
+      from,
+      markFirstTimeSeen: true,
+    });
+    navigateToResolvedDestination(navigate, destination);
+  }, [authLoading, isAuthenticated, location.state, maintenanceMode, navigate, searchParams, user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
     setLoading(true);
+    authRedirectInFlightRef.current = true;
 
     try {
       const result = await login(email, password);
       if (!result.success) {
+        authRedirectInFlightRef.current = false;
         const verificationEmail = getUnverifiedLoginEmail(result, email);
         if (verificationEmail !== null) {
           savePendingVerificationEmail(verificationEmail);
-          const afterLogin = savePostVerificationPath(location.state?.from || searchParams.get('from') || '/onboarding/reason');
+          const afterLogin = savePostVerificationPath(location.state?.from || searchParams.get('from') || '/');
           navigate('/verify-email', {
             replace: true,
             state: {
@@ -292,17 +313,15 @@ export function LoginPage() {
       } else {
         const from = location.state?.from || searchParams.get('from');
         clearPostVerificationPath();
-        const loggedUser = result.user;
-        const role = String(loggedUser?.role || '').replace(/^ROLE_/, '');
-        if (role === 'ADMIN') {
-          navigate('/admin', { replace: true });
-        } else if (role === 'CONTENT_CREATOR') {
-          navigate(ROUTES.CONTENT_COURSES, { replace: true });
-        } else {
-          continueLearnerFlow(navigate, loggedUser, from);
-        }
+        const destination = resolvePostAuthDestination({
+          user: result.user,
+          from,
+          markFirstTimeSeen: true,
+        });
+        navigateToResolvedDestination(navigate, destination);
       }
     } catch {
+      authRedirectInFlightRef.current = false;
       triggerError('An unexpected error occurred.');
     } finally {
       setLoading(false);

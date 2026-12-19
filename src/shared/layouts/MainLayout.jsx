@@ -5,14 +5,12 @@
  */
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { ROUTES } from '@/constants/routes';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { LearnerLevelContext } from '@/shared/context/LearnerLevelContext';
 import { AppFooter, LayoutToast } from '@/shared/components/layout';
 import { learnerService } from '@/features/learning/api/learnerService';
 import { learningPathService } from '@/features/learning/learning-path/api/learningPathService';
-import { needsLearningPathOnboarding } from '@/features/learning/learning-path/utils/onboardingGate';
 import { PageTransition } from '@/shared/components/common/PageTransition';
 import { LearnerSidebar, LearnerTopbar } from '@/shared/components/learner/LearnerShell';
 import { AppTour } from '@/shared/components/learner/AppTour';
@@ -138,12 +136,9 @@ function MainLayoutShell({
   );
 }
 
-/** Pages a learner may open before finishing the onboarding survey. */
-const ONBOARDING_FREE_PATHS = new Set([ROUTES.TERMS_OF_SERVICE, ROUTES.PRIVACY_POLICY]);
-
 // Component chính: tải số liệu học viên, xử lý trạng thái sidebar, guard khảo sát rồi vẽ khung.
 export function MainLayout() {
-  const { isAuthenticated, user, logout, updateCurrentUser, loading: authLoading } = useAuth();
+  const { isAuthenticated, user, logout, updateCurrentUser } = useAuth();
   const location = useLocation();
   useTextLanguage();
   const userId = user?.userId ?? user?.id ?? null;
@@ -230,6 +225,35 @@ export function MainLayout() {
     return () => window.removeEventListener(USER_LEVEL_CHANGED_EVENT, handleLevelChanged);
   }, [isAuthenticated]);
 
+  // Thông báo mới (cộng XP, mở khóa huy hiệu, hoàn thành bài...) thì tải lại XP và chuỗi ngày trên header.
+  // Gộp các thông báo đến cùng lúc thành một lần gọi.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let active = true;
+    let timer = null;
+    const refreshStats = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        learnerService.getProgressData()
+          .then((progress) => {
+            if (!active || !progress) return;
+            setLearnerStats((previous) => ({
+              ...previous,
+              streak: progress.streakCount ?? previous.streak ?? 0,
+              xp: progress.totalXp ?? previous.xp ?? 0,
+            }));
+          })
+          .catch(() => {});
+      }, 400);
+    };
+    window.addEventListener('notification:received', refreshStats);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener('notification:received', refreshStats);
+    };
+  }, [isAuthenticated, userId]);
+
   // A login (see AuthContext) always opens the sidebar, also when this layout is already shown.
   useEffect(() => {
     const expand = () => setIsSidebarCollapsed(false);
@@ -288,35 +312,6 @@ export function MainLayout() {
         : null);
     return { learnerLevel, levelLoaded, provided: true };
   }, [isAuthenticated, learnerStats.level, learnerStats.levelLoaded, learnerStats.levelSettled, user?.targetLevel, user?.level]);
-
-  // A new learner (no finished onboarding and no saved learning path) goes to the onboarding survey
-  // from any page of the app (logo, typed URL, bookmarks). Same rule as the Learning Path page:
-  // returning learners with a saved path stay in the app even if their onboarding flag is false.
-  // Legal pages stay readable; staff accounts are never gated (see needsLearningPathOnboarding).
-  const role = String(user?.role || '').replace(/^ROLE_/, '');
-  const mayNeedOnboarding = isAuthenticated && role === 'LEARNER' && user?.onboardingCompleted !== true
-    && !ONBOARDING_FREE_PATHS.has(location.pathname);
-  // Until the profile and the saved path are loaded, show a loader instead of the page,
-  // so the page does not flash before a redirect.
-  if (mayNeedOnboarding && (authLoading || !learnerStats.levelSettled)) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3" role="status">
-        <span className="loading-spinner" aria-hidden="true" />
-        <p className="text-sm font-semibold text-[#253044]">
-          <BilingualText vi="Đang kiểm tra hồ sơ học tập…" en="Checking your learning profile…" />
-        </p>
-      </div>
-    );
-  }
-  if (mayNeedOnboarding && needsLearningPathOnboarding(user, learnerStats.pathData)) {
-    return (
-      <Navigate
-        to="/onboarding/reason"
-        replace
-        state={{ from: location.pathname + location.search, onboardingGate: true }}
-      />
-    );
-  }
 
   return (
     <LearnerLevelContext.Provider value={learnerLevelValue}>

@@ -6,6 +6,8 @@ import { createPortal } from 'react-dom';
 import { Check, Lock, Route, X } from 'lucide-react';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { inCourseOrder } from '../utils/courseOrder';
+import { notifyPathCourseLocked, notifyRequiredCourse, notifyRequiredCoursesKept } from '../utils/requiredCourseNotice';
+import { CourseTypeBadge, isRequiredCourse } from '@/shared/components/common/CourseTypeBadge';
 
 /**
  * Lets the learner pick which recommended courses go into the path (all ticked by default).
@@ -32,10 +34,15 @@ export function ApplyPathDialog({
   const orderedCourses = useMemo(() => inCourseOrder(courses || []), [courses]);
   const completedSet = useMemo(() => new Set(completedIds), [completedIds]);
   const inProgressSet = useMemo(() => new Set(inProgressIds), [inProgressIds]);
+  const requiredIds = useMemo(
+    () => new Set(orderedCourses.filter(isRequiredCourse).map(courseIdOf)),
+    [orderedCourses, courseIdOf],
+  );
+  // Completed, in-progress and required courses always stay in the path.
   const lockedIds = useMemo(() => {
     const allIds = new Set(orderedCourses.map(courseIdOf));
-    return new Set([...completedIds, ...inProgressIds].filter((id) => allIds.has(id)));
-  }, [orderedCourses, courseIdOf, completedIds, inProgressIds]);
+    return new Set([...completedIds, ...inProgressIds, ...requiredIds].filter((id) => allIds.has(id)));
+  }, [orderedCourses, courseIdOf, completedIds, inProgressIds, requiredIds]);
   const [selected, setSelected] = useState(() => {
     const allIds = orderedCourses.map(courseIdOf);
     if (Array.isArray(initialSelectedIds) && initialSelectedIds.length > 0) {
@@ -83,6 +90,7 @@ export function ApplyPathDialog({
 
   const toggleAll = () => {
     if (hasInProgress) return;
+    if (allSelected && requiredIds.size > 0) notifyRequiredCoursesKept();
     setSelected(allSelected ? new Set(lockedIds) : new Set(orderedCourses.map(courseIdOf)));
   };
 
@@ -144,14 +152,25 @@ export function ApplyPathDialog({
                 const id = courseIdOf(course);
                 const isCompleted = completedSet.has(id);
                 const isInProgress = !isCompleted && inProgressSet.has(id);
-                const isLocked = hasInProgress || isCompleted || isInProgress;
-                const isOn = isCompleted || isInProgress || selected.has(id);
+                const isRequired = requiredIds.has(id);
+                const isLocked = hasInProgress || isCompleted || isInProgress || isRequired;
+                const isOn = isCompleted || isInProgress || isRequired || selected.has(id);
                 const order = isOn ? chosen.indexOf(course) + 1 : null;
                 const lockHint = isCompleted
                   ? bilingualLabel('Khóa học đã hoàn thành luôn được giữ trong lộ trình.', 'Completed courses stay in your path.')
                   : isInProgress
                     ? bilingualLabel('Hãy hoàn thành khóa học đang học dở trước khi bỏ khỏi lộ trình.', 'Complete this in-progress course before removing it from your path.')
-                    : undefined;
+                    : isRequired
+                      ? bilingualLabel('Khóa bắt buộc của cấp độ, luôn có trong lộ trình.', 'Required course of this level; it always stays in your path.')
+                      : hasInProgress
+                        ? bilingualLabel('Hãy hoàn thành khóa học đang học dở trước khi thay đổi lộ trình.', 'Complete your in-progress course before changing your path.')
+                        : undefined;
+                // Locked courses stay clickable so the learner is told why they cannot change them.
+                const handleToggle = () => {
+                  if (!isLocked) toggle(id);
+                  else if (isRequired && !isCompleted && !isInProgress) notifyRequiredCourse(course);
+                  else notifyPathCourseLocked(lockHint);
+                };
                 return (
                   <li
                     key={id}
@@ -165,6 +184,7 @@ export function ApplyPathDialog({
                           <small>
                             {course.levelMin === course.levelMax || !course.levelMin ? course.level : `${course.levelMin}–${course.levelMax}`}
                           </small>
+                          <CourseTypeBadge course={course} />
                           {isCompleted && (
                             <span className="apply-path-dialog__status is-completed">
                               <BilingualText vi="Đã hoàn thành" en="Completed" />
@@ -178,7 +198,7 @@ export function ApplyPathDialog({
                         </div>
                         <strong>{titleOf(course, language)}</strong>
                       </div>
-                      <input type="checkbox" checked={isOn} disabled={isLocked} onChange={() => toggle(id)} />
+                      <input type="checkbox" checked={isOn} aria-disabled={isLocked} onChange={handleToggle} />
                       <span className="apply-path-dialog__check" aria-hidden="true">
                         {isLocked ? <Lock size={13} strokeWidth={2.5} /> : isOn ? <Check size={14} strokeWidth={3} /> : null}
                       </span>

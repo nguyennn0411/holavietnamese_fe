@@ -8,12 +8,12 @@ import {
   resolveSupportEmail,
 } from '@/config/support';
 
-test('support email defaults to official support@holavietnamese.online and builds safe mailto link', () => {
-  assert.equal(DEFAULT_SUPPORT_EMAIL, 'support@holavietnamese.online');
-  assert.equal(SUPPORT_EMAIL, 'support@holavietnamese.online');
-  assert.equal(SUPPORT_MAILTO, 'mailto:support@holavietnamese.online');
-  assert.equal(resolveSupportEmail({}), 'support@holavietnamese.online');
-  assert.equal(resolveSupportEmail({ VITE_SUPPORT_EMAIL: '   ' }), 'support@holavietnamese.online');
+test('support email defaults to official huyldhe182012@fpt.edu.vn and builds safe mailto link', () => {
+  assert.equal(DEFAULT_SUPPORT_EMAIL, 'huyldhe182012@fpt.edu.vn');
+  assert.equal(SUPPORT_EMAIL, 'huyldhe182012@fpt.edu.vn');
+  assert.equal(SUPPORT_MAILTO, 'mailto:huyldhe182012@fpt.edu.vn');
+  assert.equal(resolveSupportEmail({}), 'huyldhe182012@fpt.edu.vn');
+  assert.equal(resolveSupportEmail({ VITE_SUPPORT_EMAIL: '   ' }), 'huyldhe182012@fpt.edu.vn');
   assert.equal(resolveSupportEmail({ VITE_SUPPORT_EMAIL: ' care@holavietnamese.online ' }), 'care@holavietnamese.online');
   assert.equal(buildSupportMailto('care@holavietnamese.online'), 'mailto:care@holavietnamese.online');
 });

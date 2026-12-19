@@ -347,6 +347,18 @@
   flex-shrink: 0;
 }
 
+.learner-course-card__roadmap-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  cursor: pointer;
+}
+
 @media (max-width: 640px) {
   .learner-course-card__body {
     padding: 16px;

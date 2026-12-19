@@ -14,7 +14,7 @@ const definitions = {
   quizzes: [ ['title','Tên quiz'], ['titleVi','Tên tiếng Việt',false], ['description','Mô tả','textarea',false], ['descriptionVi','Mô tả tiếng Việt','textarea',false], ['quizType','Loại quiz',['LESSON','COURSE','PLACEMENT','PRACTICE']], ['courseId','ID khóa học','number',false], ['lessonId','ID bài học','number',false], ['passingScore','Điểm đạt (%)','number'], ['timeLimitMinutes','Giới hạn (phút)','number',false] ],
   modules: [ ['title','Tên module'], ['titleVi','Tên tiếng Việt',false], ['description','Mô tả','textarea',false], ['descriptionVi','Mô tả tiếng Việt','textarea',false] ],
 };
-const defaults = { courses:{level:'A1',estimatedMinutes:0,isFree:true}, lessons:{lessonType:'NORMAL',estimatedMinutes:10,prerequisiteIds:[]}, quizzes:{quizType:'PRACTICE',passingScore:70,timeLimitMinutes:null,maxAttempts:null,randomizeQuestions:false}, modules:{} };
+const defaults = { courses:{level:'A1',estimatedMinutes:0,isFree:true,isRequired:false}, lessons:{lessonType:'NORMAL',estimatedMinutes:10,prerequisiteIds:[]}, quizzes:{quizType:'PRACTICE',passingScore:70,timeLimitMinutes:null,maxAttempts:null,randomizeQuestions:false}, modules:{} };
 
 // Tạo slug từ tiêu đề.
 function slugFromTitle(title) {
@@ -89,6 +89,7 @@ export function ContentForm({ kind, initial = {}, fixedFields = [], onSave, onCa
       if (kind === 'courses') {
         if (!coverFile && !form.thumbnailUrl) throw new Error('Vui lòng chọn ảnh bìa khóa học.');
         payload.isFree = !!form.isFree;
+        payload.isRequired = !!form.isRequired;
         payload.thumbnailUrl = coverFile ? await contentService.uploadCourseCover(coverFile) : form.thumbnailUrl;
       }
       if (kind === 'lessons') payload.prerequisiteIds = form.prerequisiteIds || [];
@@ -136,6 +137,11 @@ export function ContentForm({ kind, initial = {}, fixedFields = [], onSave, onCa
         </label>
         {coverPreview && <img className="course-cover-upload-preview" src={coverPreview} alt={bilingualLabel("Xem trước ảnh bìa khóa học", "Course cover preview")}/>}
         <label className="checkbox-row"><input type="checkbox" disabled={busy} checked={!!form.isFree} onChange={event => setForm({...form,isFree:event.target.checked})}/><BilingualText>Khóa học miễn phí</BilingualText></label>
+        <fieldset className="course-type-field" disabled={busy}>
+          <legend><BilingualText vi="Loại khóa học trong cấp độ" en="Course type in this level" /></legend>
+          <label className="checkbox-row"><input type="radio" name="content-form-course-type" checked={!!form.isRequired} onChange={() => setForm({...form,isRequired:true})}/><BilingualText vi="Bắt buộc (học viên phải học để lên cấp)" en="Required (learners must take it to level up)" /></label>
+          <label className="checkbox-row"><input type="radio" name="content-form-course-type" checked={!form.isRequired} onChange={() => setForm({...form,isRequired:false})}/><BilingualText vi="Tự chọn" en="Elective" /></label>
+        </fieldset>
       </>}
       {kind === 'quizzes' && <label className="checkbox-row"><input type="checkbox" disabled={busy} checked={!!form.randomizeQuestions} onChange={event => setForm({...form,randomizeQuestions:event.target.checked})}/><BilingualText>Xáo trộn câu hỏi</BilingualText></label>}
     </div>

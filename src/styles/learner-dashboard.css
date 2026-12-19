@@ -1471,3 +1471,125 @@
     --nghe-width: 115px;
   }
 }
+
+
+.ld-onboarding-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1px solid #fed7aa;
+  background: linear-gradient(135deg, #fffaf2 0%, #fff4e6 100%);
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.08);
+}
+
+.ld-onboarding-reminder__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #ffedd5;
+  color: #ea580c;
+  flex-shrink: 0;
+}
+
+.ld-onboarding-reminder__copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.ld-onboarding-reminder__copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 2px;
+}
+
+.ld-onboarding-reminder__copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.ld-onboarding-reminder__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.learner-dashboard .ld-onboarding-reminder a.ld-onboarding-reminder__cta {
+  min-height: 42px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid #f97316;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.2);
+}
+
+.learner-dashboard .ld-onboarding-reminder a.ld-onboarding-reminder__cta:hover {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff;
+  transform: none;
+  box-shadow: 0 6px 14px rgba(234, 88, 12, 0.24);
+}
+
+.learner-dashboard .ld-onboarding-reminder button.ld-onboarding-reminder__dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  background-image: none;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.learner-dashboard .ld-onboarding-reminder button.ld-onboarding-reminder__dismiss:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.learner-dashboard .ld-onboarding-reminder button.ld-onboarding-reminder__dismiss:active {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.learner-dashboard .ld-onboarding-reminder button.ld-onboarding-reminder__dismiss:focus-visible {
+  outline: 2px solid #94a3b8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .ld-onboarding-reminder {
+    padding: 12px 14px;
+  }
+
+  .ld-onboarding-reminder__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
