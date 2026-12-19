@@ -47,7 +47,7 @@ export const destinationService = {
 export const destinationManagementService = {
   async list(filters = {}, options = {}) {
     return resultOf(await axiosClient.get(destinationManagementPath(), {
-      ...options, params: paramsOf(filters, ['keyword', 'status', 'region', 'page', 'size']),
+      ...options, params: paramsOf(filters, ['keyword', 'status', 'editRequestStatus', 'region', 'page', 'size']),
     }));
   },
   async get(id, options = {}) {
@@ -79,5 +79,11 @@ export const destinationManagementService = {
   },
   async revise(id, options = {}) {
     return resultOf(await axiosClient.post(destinationManagementPath(`/${encodeURIComponent(id)}/revise`), null, options));
+  },
+  async requestEdit(id, reason, options = {}) {
+    return resultOf(await axiosClient.post(destinationManagementPath(`/${encodeURIComponent(id)}/edit-request`), { reason }, options));
+  },
+  async reviewEditRequest(id, decision, note, options = {}) {
+    return resultOf(await axiosClient.post(destinationManagementPath(`/${encodeURIComponent(id)}/edit-request/review`), { decision, note }, options));
   },
 };

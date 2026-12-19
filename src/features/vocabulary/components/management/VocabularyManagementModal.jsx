@@ -12,14 +12,35 @@ import { PART_OF_SPEECH_CODES, PARTS_OF_SPEECH, partOfSpeechLabel } from '@/feat
 import { DictionaryAttribution } from '@/features/vocabulary/components/DictionaryElements';
 import '@/features/vocabulary/components/dictionary.css';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
+import { ContentGovernancePanel } from '@/shared/components/management/PublishedEditRequestModal';
 
 // Phần xem chi tiết từ.
-function VocabularyDetail({ entry, onEdit, canEdit }) {
+function VocabularyDetail({
+  entry,
+  onEdit,
+  canEdit,
+  canReview,
+  onRequestEdit,
+  onReviewEditRequest,
+  onReviewContent,
+}) {
   const lang = useTextLanguage();
   const dateText = (value) => value ? new Date(value).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN') : '—';
   return (
     <div className="vocabulary-management-detail">
       <div className="vocabulary-management-modal-body">
+        <ContentGovernancePanel
+          item={entry}
+          headingVi="Kiểm duyệt từ vựng"
+          headingEn="Vocabulary review"
+          placeholderVi="Ví dụ: bổ sung ví dụ giao tiếp và chỉnh phiên âm IPA..."
+          placeholderEn="e.g. add conversation examples and correct IPA pronunciation..."
+          canWrite={canEdit}
+          canReview={canReview}
+          onRequestEdit={onRequestEdit}
+          onReviewEditRequest={onReviewEditRequest}
+          onReviewContent={onReviewContent}
+        />
         <dl className="vocabulary-management-detail-meta">
           <div><dt>ID</dt><dd>#{entry.id}</dd></div>
           <div><dt><BilingualText>{"Từ vựng"}</BilingualText></dt><dd><strong>{entry.word}</strong></dd></div>
@@ -87,7 +108,16 @@ function VocabularyDetail({ entry, onEdit, canEdit }) {
 }
 
 // Hộp thoại.
-export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, canEdit = false }) {
+export function VocabularyManagementModal({
+  mode,
+  id,
+  onClose,
+  onSaved,
+  onEdit,
+  onUpdated,
+  canEdit = false,
+  canReview = false,
+}) {
   const label = useBilingualLabel();
   const submitting = useRef(false);
   const [entry, setEntry] = useState(null);
@@ -149,6 +179,30 @@ export function VocabularyManagementModal({ mode, id, onClose, onSaved, onEdit, 
           entry={entry}
           onEdit={onEdit}
           canEdit={canEdit}
+          canReview={canReview}
+          onRequestEdit={async (reason) => {
+            const updated = await vocabularyManagementService.requestEdit(entry.id, reason);
+            setEntry(updated);
+            onUpdated?.(label('Đã gửi yêu cầu chỉnh sửa cho Admin.', 'Edit request submitted to Admin.'));
+          }}
+          onReviewEditRequest={async (decision, note) => {
+            const updated = await vocabularyManagementService.reviewEditRequest(entry.id, decision, note);
+            setEntry(updated);
+            onUpdated?.(
+              decision === 'APPROVE'
+                ? label('Đã phê duyệt mở chỉnh sửa. Từ vựng đã chuyển về Bản nháp.', 'Edit request approved. Vocabulary moved to Draft.')
+                : label('Đã từ chối yêu cầu chỉnh sửa.', 'Edit request rejected.'),
+            );
+          }}
+          onReviewContent={async (decision) => {
+            const updated = await vocabularyManagementService.review(entry.id, decision);
+            setEntry(updated);
+            onUpdated?.(
+              decision === 'APPROVE'
+                ? label('Đã duyệt và công khai từ vựng.', 'Vocabulary approved and published.')
+                : label('Đã trả từ vựng về bản nháp.', 'Vocabulary returned to draft.'),
+            );
+          }}
         />
       ) : (
         <form className="vocabulary-management-form" onSubmit={submit}>

@@ -1,7 +1,7 @@
 /**
  * Email hỗ trợ: lấy từ biến môi trường hoặc dùng giá trị mặc định, và tạo link mailto.
  */
-export const DEFAULT_SUPPORT_EMAIL = 'huyldhe182012@fpt.edu.vn';
+export const DEFAULT_SUPPORT_EMAIL = 'support@holavietnamese.online';
 
 // Đọc email hỗ trợ từ biến môi trường VITE_SUPPORT_EMAIL (nếu có).
 export function resolveSupportEmail(env = import.meta?.env) {

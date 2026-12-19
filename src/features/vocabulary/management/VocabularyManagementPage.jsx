@@ -11,7 +11,7 @@ import { PART_OF_SPEECH_CODES, PARTS_OF_SPEECH, partOfSpeechLabel } from '@/feat
 import { Breadcrumb, PageHeader } from '@/shared/components/common/Ui';
 import { Link, useLocation } from 'react-router-dom';
 import { getBackOfficeRoutes, ROUTES } from '@/constants/routes';
-import { Plus, Search, X, RotateCcw, Eye, Pencil, Trash2, Check, CheckCheck, RotateCcw as RestoreIcon, Send, MapPin, Upload } from 'lucide-react';
+import { Plus, Search, X, RotateCcw, Eye, Pencil, Trash2, Check, CheckCheck, RotateCcw as RestoreIcon, Send, MapPin, Upload, Clock } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { canImportVocabulary, canReviewVocabulary, canWriteVocabulary } from '@/utils/permissions/contentAccess';
 import { AdminActionButton, AdminActionGroup } from '@/shared/components/common/AdminTableActions';
@@ -19,9 +19,10 @@ import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { AdminFilterSelect } from '@/shared/components/common/AdminFilterSelect';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
+import { EditRequestStatusBadge } from '@/shared/components/management/PublishedEditRequestModal';
 import '@/features/vocabulary/components/management/vocabulary-management.css';
 
-const emptyFilters = { keyword: '', status: '', partOfSpeech: '', level: '', topic: '' };
+const emptyFilters = { keyword: '', status: '', editRequestStatus: '', partOfSpeech: '', level: '', topic: '' };
 const PAGE_SIZE = 10;
 
 const VOCABULARY_STATUS_DOTS = {
@@ -451,7 +452,40 @@ export function VocabularyManagementPage() {
             <span><BilingualText>{"Tìm kiếm"}</BilingualText></span>
           </button>
 
-          {(keyword || query.status || query.partOfSpeech || query.level || query.topic) && (
+          {mayReview && (
+            <button
+              type="button"
+              onClick={() => {
+                setPage(0);
+                setQuery((current) => ({
+                  ...current,
+                  status: current.editRequestStatus === 'PENDING' ? '' : 'PUBLISHED',
+                  editRequestStatus: current.editRequestStatus === 'PENDING' ? '' : 'PENDING',
+                }));
+              }}
+              style={{
+                height: '40px',
+                minHeight: '40px',
+                padding: '0 14px',
+                borderRadius: '10px',
+                border: query.editRequestStatus === 'PENDING' ? '1px solid #2563EB' : '1px solid #CBD5E1',
+                background: query.editRequestStatus === 'PENDING' ? '#EFF6FF' : '#FFFFFF',
+                color: query.editRequestStatus === 'PENDING' ? '#1D4ED8' : '#334155',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Clock size={14} />
+              <span><BilingualText vi="Chờ duyệt chỉnh sửa" en="Pending edit requests" /></span>
+            </button>
+          )}
+
+          {(keyword || query.status || query.editRequestStatus || query.partOfSpeech || query.level || query.topic) && (
             <button
               type="button"
               onClick={() => {
@@ -523,30 +557,37 @@ export function VocabularyManagementPage() {
                       <td>{item.cefrLevel || '—'}</td>
                       <td>{item.topic || '—'}</td>
                       <td>
-                        <AdminStatusBadge status={item.status} />
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                          <AdminStatusBadge status={item.status} />
+                          <EditRequestStatusBadge item={item} />
+                        </div>
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <AdminActionGroup>
                           {mayWrite && item.status === 'DRAFT' && (
-                            <>
-                              <AdminActionButton tone="submit" icon={Send} onClick={() => transition(item, 'SUBMIT')}>
-                                <BilingualText vi="Gửi duyệt" en="Submit" />
-                              </AdminActionButton>
-                              <AdminActionButton tone="neutral" icon={Pencil} onClick={() => setModal({ mode: 'edit', id: item.id })}>
-                                <BilingualText vi="Sửa" en="Edit" />
-                              </AdminActionButton>
-                            </>
+                            <AdminActionButton tone="submit" icon={Send} onClick={() => transition(item, 'SUBMIT')}>
+                              <BilingualText vi="Gửi duyệt" en="Submit" />
+                            </AdminActionButton>
                           )}
-                          {mayWrite && item.status === 'PUBLISHED' && (
+                          {mayWrite && !mayReview && (
                             <AdminActionButton
-                              tone="edit"
+                              tone="neutral"
                               icon={Pencil}
-                              onClick={async () => {
-                                await transition(item, 'REVISE');
-                                setModal({ mode: 'edit', id: item.id });
-                              }}
+                              title={item.status === 'DRAFT'
+                                ? label('Chỉnh sửa từ vựng', 'Edit vocabulary')
+                                : label('Xem chi tiết / yêu cầu chỉnh sửa', 'View details / request edit')}
+                              onClick={() => setModal({ mode: item.status === 'DRAFT' ? 'edit' : 'view', id: item.id })}
                             >
-                              <BilingualText vi="Sửa nháp" en="Revise" />
+                              <BilingualText vi="Sửa" en="Edit" />
+                            </AdminActionButton>
+                          )}
+                          {mayReview && item.status === 'PUBLISHED' && item.editRequestStatus === 'PENDING' && (
+                            <AdminActionButton
+                              tone="approve"
+                              icon={Check}
+                              onClick={() => setModal({ mode: 'view', id: item.id })}
+                            >
+                              <BilingualText vi="Duyệt chỉnh sửa" en="Review edit" />
                             </AdminActionButton>
                           )}
                           {mayWrite && ['DRAFT', 'PUBLISHED'].includes(item.status) && (
@@ -574,14 +615,16 @@ export function VocabularyManagementPage() {
                               </AdminActionButton>
                             </>
                           )}
-                          <AdminActionButton
-                            tone="detail"
-                            icon={Eye}
-                            title={label('Xem chi tiết từ vựng', 'View vocabulary details')}
-                            onClick={() => setModal({ mode: 'view', id: item.id })}
-                          >
-                            <BilingualText vi="Xem" en="View" />
-                          </AdminActionButton>
+                          {(!mayWrite || mayReview) && (
+                            <AdminActionButton
+                              tone="detail"
+                              icon={Eye}
+                              title={label('Xem chi tiết từ vựng', 'View vocabulary details')}
+                              onClick={() => setModal({ mode: 'view', id: item.id })}
+                            >
+                              <BilingualText vi="Xem" en="View" />
+                            </AdminActionButton>
+                          )}
                         </AdminActionGroup>
                       </td>
                     </tr>
@@ -605,8 +648,13 @@ export function VocabularyManagementPage() {
           key={`${modal.mode}-${modal.id ?? 'new'}`}
           {...modal}
           canEdit={mayWrite}
+          canReview={mayReview}
           onClose={() => setModal(null)}
           onSaved={saved}
+          onUpdated={(nextMessage) => {
+            if (nextMessage) setMessage(nextMessage);
+            reload();
+          }}
           onEdit={() => setModal({ mode: 'edit', id: modal.id })}
         />
       )}

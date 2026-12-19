@@ -21,6 +21,7 @@ import { AdminActionGroup, AdminActionLink } from '@/shared/components/common/Ad
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { AdminFilterSelect } from '@/shared/components/common/AdminFilterSelect';
 import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
+import { EditRequestStatusBadge } from '@/shared/components/management/PublishedEditRequestModal';
 import { HolaSelect } from '@/shared/components/common/HolaSelect';
 import { AlertCircle, Archive, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, Clock, Eye, Info, Layers, Pencil, Plus, Search, X } from 'lucide-react';
 import '../styles/lesson-builder.css';
@@ -385,7 +386,10 @@ export function ContentManagementListPage({ kind }) {
                             </td>
                             <td>{item.level || item.lessonType || item.quizType}</td>
                             <td>
-                              <AdminStatusBadge status={item.status || item.publicationStatus} />
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                                <AdminStatusBadge status={item.status || item.publicationStatus} />
+                                <EditRequestStatusBadge item={item} />
+                              </div>
                             </td>
                             <td>
                               {(pendingReview ? item.submittedAt : item.updatedAt)

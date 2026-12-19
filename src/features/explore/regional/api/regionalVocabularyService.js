@@ -31,4 +31,6 @@ export const regionalVocabularyManagementService = {
   async archive(id) { return resultOf(await axiosClient.post(managementPath(`/${pathId(id)}/archive`))); },
   async restore(id) { return resultOf(await axiosClient.post(managementPath(`/${pathId(id)}/restore`))); },
   async revise(id) { return resultOf(await axiosClient.post(managementPath(`/${pathId(id)}/revise`))); },
+  async requestEdit(id, reason) { return resultOf(await axiosClient.post(managementPath(`/${pathId(id)}/edit-request`), { reason })); },
+  async reviewEditRequest(id, decision, note) { return resultOf(await axiosClient.post(managementPath(`/${pathId(id)}/edit-request/review`), { decision, note })); },
 };

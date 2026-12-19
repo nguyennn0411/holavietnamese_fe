@@ -94,9 +94,15 @@ function FormattedAiMessage({ text }) {
   );
 }
 
-// Hiển thị in đậm trong một dòng.
+// Hiển thị in đậm trong một dòng (tránh double-encode các HTML entity như &amp;).
 function renderInline(str) {
-  return str
+  const normalized = String(str)
+    .replace(/&amp;(amp|quot|apos|nbsp|lt|gt|#39|#x27);/gi, '&$1;')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/(&#39;|&#x27;|&apos;)/gi, "'")
+    .replace(/&nbsp;/gi, ' ');
+  return normalized
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

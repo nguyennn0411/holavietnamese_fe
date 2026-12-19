@@ -13,7 +13,6 @@ import {
   GraduationCap,
   MessageSquare,
   Pencil,
-  RotateCcw,
   Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,6 +24,7 @@ import { AdminStatusBadge } from '@/shared/components/common/AdminStatusBadge';
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { DestinationStudioEditor } from '@/features/explore/management/DestinationStudioEditor';
+import { ContentGovernancePanel } from '@/shared/components/management/PublishedEditRequestModal';
 import { DestinationRegion, DestinationStatusBadge } from '@/features/explore/components/DestinationMetadata';
 import { destinationDate } from '@/features/explore/models/Destination';
 import { destinationManagementService } from '@/features/explore/api/destinationService';
@@ -268,22 +268,37 @@ export function DestinationManagementDetailPage() {
                       </button>
                     </>
                   )}
-                  {mayEditCompleteDestination && entry.status === 'PUBLISHED' && (
-                    <button
-                      type="button"
-                      className="secondary inline-flex items-center gap-1.5"
-                      disabled={actionBusy}
-                      onClick={() => runTransition('REVISE')}
-                    >
-                      <RotateCcw size={15} />
-                      <BilingualText vi="Chỉnh sửa lại" en="Revise" />
-                    </button>
-                  )}
                 </div>
               </header>
 
               {message && <Notice kind="success"><BilingualText>{message}</BilingualText></Notice>}
               {actionError && <Notice kind="error"><BilingualText>{actionError}</BilingualText></Notice>}
+
+              <ContentGovernancePanel
+                item={entry}
+                headingVi="Kiểm duyệt điểm đến"
+                headingEn="Destination review"
+                placeholderVi="Ví dụ: cập nhật mô tả địa danh và bổ sung từ vựng địa phương..."
+                placeholderEn="e.g. update landmark descriptions and add regional vocabulary..."
+                canWrite={mayEditCompleteDestination}
+                canReview={mayReview}
+                onRequestEdit={async (reason) => {
+                  await destinationManagementService.requestEdit(id, reason);
+                  const okMsg = label('Đã gửi yêu cầu chỉnh sửa cho Admin.', 'Edit request submitted to Admin.');
+                  setMessage(okMsg);
+                  toast.success(okMsg);
+                  resource.reload();
+                }}
+                onReviewEditRequest={async (decision, note) => {
+                  await destinationManagementService.reviewEditRequest(id, decision, note);
+                  const okMsg = decision === 'APPROVE'
+                    ? label('Đã phê duyệt mở chỉnh sửa. Điểm đến đã chuyển về Bản nháp.', 'Edit request approved. Destination moved to Draft.')
+                    : label('Đã từ chối yêu cầu chỉnh sửa.', 'Edit request rejected.');
+                  setMessage(okMsg);
+                  toast.success(okMsg);
+                  resource.reload();
+                }}
+              />
 
               <DestinationReviewConsole
                 entry={entry}

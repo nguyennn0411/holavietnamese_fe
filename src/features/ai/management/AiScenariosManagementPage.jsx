@@ -11,6 +11,7 @@ import { AlertCircle, Archive, Check, Clock, Eye, Layers, Pencil, Play, RotateCc
 import { useConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { AdminPagination } from '@/shared/components/common/AdminPagination';
 import { HolaNativeSelect } from '@/shared/components/common/HolaNativeSelect';
+import { EditRequestStatusBadge } from '@/shared/components/management/PublishedEditRequestModal';
 
 // Nhãn chủ đề, độ khó và banner trạng thái.
 const TOPIC_MAP = {
@@ -652,8 +653,11 @@ export function AiScenariosManagementPage() {
                       </span>
                     </td>
 
-                    <td style={{ ...tdStyle, textAlign: 'center', whiteSpace: 'nowrap' }}>
-                      {getStatusBadge(sc.status)}
+                    <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                        {getStatusBadge(sc.status)}
+                        <EditRequestStatusBadge item={sc} />
+                      </div>
                     </td>
 
                     <td style={{ ...tdStyle, textAlign: 'right', paddingRight: '20px', whiteSpace: 'nowrap' }}>
