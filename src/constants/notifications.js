@@ -96,6 +96,8 @@ export function normalizeNotification(item) {
     id: item.id,
     title: item.title || 'Thông báo mới',
     message: item.message || '',
+    titleEn: item.titleEn || null,
+    messageEn: item.messageEn || null,
     type: NOTIFICATION_TYPES.includes(rawType) ? rawType : 'SYSTEM',
     linkUrl,
     targetType,

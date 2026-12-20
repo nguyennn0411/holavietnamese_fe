@@ -20,6 +20,7 @@ import {
 import { useNotifications } from '@/features/account/hooks/useNotifications';
 import { formatRelativeTime } from '@/constants/notifications';
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
+import { ROUTES } from '@/constants/routes';
 import { notificationMessage, notificationTitle } from '@/features/account/utils/notificationText';
 
 // Màu và icon theo loại thông báo.
@@ -86,7 +87,11 @@ function resolveNotificationStyle(type) {
 }
 
 // Component chuông và danh sách thả xuống.
-export function NotificationDropdown() {
+export function NotificationDropdown({
+  viewAllPath = ROUTES.NOTIFICATIONS,
+  emptyVi = 'Thông báo học tập và thành tích sẽ xuất hiện tại đây.',
+  emptyEn = 'Lesson updates and achievements will appear here.',
+}) {
   const lang = useTextLanguage();
   const isVi = lang === 'vi';
   const [open, setOpen] = useState(false);
@@ -261,10 +266,7 @@ export function NotificationDropdown() {
                     />
                   </strong>
                   <p className="mt-1 text-xs text-[#828F9E]">
-                    <BilingualText
-                      vi="Thông báo học tập và thành tích sẽ xuất hiện tại đây."
-                      en="Lesson updates and achievements will appear here."
-                    />
+                    <BilingualText vi={emptyVi} en={emptyEn} />
                   </p>
                 </div>
               ) : (
@@ -346,7 +348,7 @@ export function NotificationDropdown() {
             {/* Footer */}
             <footer className="flex-shrink-0 border-t border-[#F0ECE4] bg-white p-2.5">
               <Link
-                to="/notifications"
+                to={viewAllPath}
                 onClick={() => setOpen(false)}
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-center text-xs font-bold text-[#EA580C] transition-colors hover:bg-[#FFF7ED] active:scale-[0.99]"
               >

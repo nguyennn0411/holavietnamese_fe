@@ -233,6 +233,23 @@
   flex-shrink: 0;
 }
 
+.admin-topbar .notification-menu__trigger {
+  width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border: 1px solid var(--border-color, #E2E8F0) !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+.admin-topbar .notification-menu__trigger:hover,
+.admin-topbar .notification-menu__trigger[aria-expanded="true"] {
+  border-color: #FDBA74 !important;
+  background: #FFF7ED !important;
+}
+
 .admin-breadcrumb {
   display: flex;
   align-items: center;

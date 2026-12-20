@@ -89,8 +89,9 @@ function resolveNotificationStyle(type) {
   return TYPE_STYLES[type] || TYPE_STYLES.SYSTEM;
 }
 
-// Trang thông báo.
-export function NotificationsPage() {
+// Trang thông báo. `backOffice`: hiển thị trong khu admin/content (layout đã có sẵn <main> và lề).
+export function NotificationsPage({ backOffice = false }) {
+  const Root = backOffice ? 'section' : 'main';
   const lang = useTextLanguage();
   const isVi = lang === 'vi';
   const [filter, setFilter] = useState('all');
@@ -118,7 +119,7 @@ export function NotificationsPage() {
   };
 
   return (
-    <main className="notifications-page min-h-screen bg-[#FAF8F5] px-4 py-8 sm:px-6 lg:px-8">
+    <Root className={`notifications-page ${backOffice ? '' : 'min-h-screen bg-[#FAF8F5] px-4 py-8 sm:px-6 lg:px-8'}`}>
       <div className="mx-auto max-w-4xl">
         {/* Header */}
         <header className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -132,8 +133,8 @@ export function NotificationsPage() {
             </h1>
             <p className="mt-1 text-sm text-[#64748B]">
               <BilingualText
-                vi="Theo dõi bài học, thành tích và các cập nhật quan trọng."
-                en="Keep track of lessons, achievements, and important updates."
+                vi={backOffice ? 'Xem lại các yêu cầu kiểm duyệt, kết quả duyệt và cập nhật hệ thống.' : 'Theo dõi bài học, thành tích và các cập nhật quan trọng.'}
+                en={backOffice ? 'Look back at review requests, review results, and system updates.' : 'Keep track of lessons, achievements, and important updates.'}
               />
             </p>
           </div>
@@ -223,8 +224,8 @@ export function NotificationsPage() {
             </h2>
             <p className="mt-1 text-sm text-[#64748B]">
               <BilingualText
-                vi="Thông báo mới sẽ xuất hiện tại đây khi bạn học tập."
-                en="New notifications will appear here as you learn."
+                vi={backOffice ? 'Thông báo kiểm duyệt và hệ thống sẽ xuất hiện tại đây.' : 'Thông báo mới sẽ xuất hiện tại đây khi bạn học tập.'}
+                en={backOffice ? 'Review and system notifications will appear here.' : 'New notifications will appear here as you learn.'}
               />
             </p>
           </div>
@@ -379,7 +380,7 @@ export function NotificationsPage() {
           </nav>
         )}
       </div>
-    </main>
+    </Root>
   );
 }
 

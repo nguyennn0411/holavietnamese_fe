@@ -33,6 +33,7 @@ import {
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { ROUTES } from '@/constants/routes';
 import { PageTransition } from '@/shared/components/common/PageTransition';
+import { NotificationDropdown } from '@/shared/components/common/NotificationDropdown';
 import { LanguageSwitcher } from '@/shared/components/common/LanguageSwitcher';
 import { canReadExplore, canReadVocabulary, canReadCulture } from '@/utils/permissions/contentAccess';
 
@@ -162,8 +163,10 @@ export function BackOfficeLayout() {
   const currentItem = visibleGroups
     .flatMap(group => group.links)
     .find(([to]) => location.pathname === to || (to !== '/admin' && location.pathname.startsWith(to + '/')));
-  const currentVi = currentItem?.[1] || (isAdmin ? 'Quản trị hệ thống' : 'Người sáng tạo nội dung');
-  const currentEn = currentItem?.[2] || (isAdmin ? 'System Administration' : 'Content Management');
+  const notificationsPath = isAdmin ? ROUTES.ADMIN_NOTIFICATIONS : ROUTES.CONTENT_NOTIFICATIONS;
+  const onNotificationsPage = location.pathname === notificationsPath;
+  const currentVi = onNotificationsPage ? 'Thông báo' : currentItem?.[1] || (isAdmin ? 'Quản trị hệ thống' : 'Người sáng tạo nội dung');
+  const currentEn = onNotificationsPage ? 'Notifications' : currentItem?.[2] || (isAdmin ? 'System Administration' : 'Content Management');
 
   const userInitial = (user?.fullName || user?.username || (isAdmin ? 'A' : 'C')).charAt(0).toUpperCase();
 
@@ -247,6 +250,11 @@ export function BackOfficeLayout() {
 
           <div className="admin-topbar-right">
             <LanguageSwitcher compact />
+            <NotificationDropdown
+              viewAllPath={notificationsPath}
+              emptyVi="Thông báo kiểm duyệt và hệ thống sẽ xuất hiện tại đây."
+              emptyEn="Review and system notifications will appear here."
+            />
             <div className="admin-user-pill">
               <div className="admin-user-avatar">
                 {userInitial}

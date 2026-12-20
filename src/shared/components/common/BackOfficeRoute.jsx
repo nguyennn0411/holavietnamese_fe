@@ -35,11 +35,13 @@ export function BackOfficeRoute() {
     .some(path => location.pathname === path || location.pathname.startsWith(`${path}/`));
   const culturePath = ['/admin/culture', '/admin/culture-categories', '/content/culture', '/content/culture-categories']
     .some(path => location.pathname === path || location.pathname.startsWith(`${path}/`));
+  const notificationPath = ['/admin/notifications', '/content/notifications'].includes(location.pathname.replace(/\/$/, ''));
   const moduleAllowed = vocabularyPath ? canReadVocabulary(user)
     : importPath ? canImportVocabulary(user)
       : explorePath ? canReadExplore(user)
         : culturePath ? canReadCulture(user)
-          : null;
+          : notificationPath ? (canReadVocabulary(user) || canReadExplore(user) || canReadCulture(user))
+            : null;
 
   if (!isAdmin && !isContentCreator && moduleAllowed !== true) {
     return (
@@ -65,6 +67,7 @@ export function BackOfficeRoute() {
     '/content/imports',
     '/content/destinations',
     '/content/ai-scenarios',
+    '/content/notifications',
   ];
   const adminPrefixes = [
     '/admin/culture',
@@ -79,6 +82,7 @@ export function BackOfficeRoute() {
     '/admin/imports',
     '/admin/destinations',
     '/admin/ai-scenarios',
+    '/admin/notifications',
   ];
 
   if (isAdmin) {

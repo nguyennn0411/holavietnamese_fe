@@ -282,6 +282,8 @@ export function AppRouter() {
                 <Route path={ROUTES.ADMIN_ACHIEVEMENTS} element={<AdminAchievementsPage />} />
                 <Route path={ROUTES.ADMIN_XP_RULES} element={<AdminXpRulesPage />} />
                 <Route path={ROUTES.ADMIN_AUDIT_LOGS} element={<AdminAuditLogsPage />} />
+                <Route path={ROUTES.ADMIN_NOTIFICATIONS} element={<NotificationsPage backOffice />} />
+                <Route path={ROUTES.CONTENT_NOTIFICATIONS} element={<NotificationsPage backOffice />} />
                 <Route path={ROUTES.ADMIN_SETTINGS} element={<AdminSettingsPage />} />
                 <Route path={ROUTES.ADMIN_SITE_CONTENT} element={<AdminSiteContentPage />} />
 
