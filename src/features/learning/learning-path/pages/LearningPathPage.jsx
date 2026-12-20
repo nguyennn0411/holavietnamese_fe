@@ -462,6 +462,81 @@ export function LearningPathPage() {
     () => inCourseOrder(recommendation.courses || []),
     [recommendation.courses],
   );
+  const exactCourseIds = useMemo(
+    () => exactCourses.map(courseIdOf).filter(id => id != null),
+    [exactCourses],
+  );
+  const exactCourseIdsKey = exactCourseIds.join(',');
+  const [recommendedMetaReload, setRecommendedMetaReload] = useState(0);
+  const [recommendedMeta, setRecommendedMeta] = useState({
+    loading: false,
+    loadedKey: '',
+    error: null,
+    catalogById: new Map(),
+    enrollmentById: new Map(),
+  });
+
+  useEffect(() => {
+    if (exactCourseIds.length === 0) {
+      setRecommendedMeta({
+        loading: false,
+        loadedKey: '',
+        error: null,
+        catalogById: new Map(),
+        enrollmentById: new Map(),
+      });
+      return undefined;
+    }
+
+    let cancelled = false;
+    setRecommendedMeta(prev => ({ ...prev, loading: true, error: null }));
+
+    Promise.all([
+      courseService.list(),
+      Promise.all(
+        exactCourseIds.map(async (courseId) => {
+          try {
+            const enrollment = await courseService.enrollmentStatus(courseId);
+            return [String(courseId), enrollment];
+          } catch (error) {
+            if (error?.status === 401) return [String(courseId), null];
+            throw error;
+          }
+        }),
+      ),
+    ])
+      .then(([catalogCourses, enrollmentEntries]) => {
+        if (cancelled) return;
+        const catalogById = new Map();
+        (catalogCourses || []).forEach((course) => {
+          const cid = courseIdOf(course);
+          if (cid != null) catalogById.set(String(cid), course);
+        });
+        const enrollmentById = new Map(enrollmentEntries);
+        setRecommendedMeta({
+          loading: false,
+          loadedKey: exactCourseIdsKey,
+          error: null,
+          catalogById,
+          enrollmentById,
+        });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setRecommendedMeta(prev => ({
+          ...prev,
+          loading: false,
+          error: error?.message || bilingualLabel(
+            'Không thể tải trạng thái đăng ký và tiến độ khóa học.',
+            'Unable to load course enrollment status and progress.',
+          ),
+        }));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [exactCourseIdsKey, path.data, recommendedMetaReload]);
   const nearestCourses = useMemo(
     () => inCourseOrder(recommendation.nearestCourses || []),
     [recommendation.nearestCourses],
@@ -1902,42 +1977,71 @@ export function LearningPathPage() {
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </div>
-              <div className="learning-path-recommended-grid">
-                {exactCourses.map((item) => {
-                  const activeMatch = activeCourseMap.get(courseIdOf(item));
-                  const isEnrolled = Boolean(activeMatch?.isEnrolled ?? item.isEnrolled);
-                  const isCompleted = Boolean(activeMatch?.courseCompleted ?? (item.status === 'COMPLETED' || item.progressPercentage === 100));
-                  const completedLessons = activeMatch?.completedLessons ?? item.completedLessons ?? 0;
-                  const totalLessons = activeMatch?.totalLessons ?? item.totalLessons ?? item.lessonCount ?? 0;
-                  const progressPercentage = activeMatch?.progressPercentage ?? item.progressPercentage ?? 0;
-                  const enrollment = isEnrolled
-                    ? {
-                        isEnrolled: true,
-                        status: isCompleted
-                          ? 'COMPLETED'
-                          : (completedLessons > 0 || progressPercentage > 0 || activeMatch?.courseInProgress ? 'IN_PROGRESS' : 'ENROLLED'),
-                        completedLessons,
-                        totalLessons,
-                        progressPercentage,
-                      }
-                    : null;
+              {recommendedMeta.error ? (
+                <div className="learning-path-empty-state" role="alert" style={{ padding: '20px', borderRadius: '14px', border: '1px solid #FECACA', background: '#FEF2F2', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                  <span style={{ color: '#991B1B', fontSize: '13.5px', fontWeight: 600 }}>
+                    {recommendedMeta.error}
+                  </span>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => setRecommendedMetaReload(value => value + 1)}
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    <BilingualText vi="Thử lại" en="Retry" />
+                  </button>
+                </div>
+              ) : recommendedMeta.loading || recommendedMeta.loadedKey !== exactCourseIdsKey ? (
+                <div role="status" aria-live="polite" style={{ padding: '24px 16px', textAlign: 'center', color: '#64748B', fontSize: '13.5px', fontWeight: 600 }}>
+                  <BilingualText
+                    vi="Đang tải trạng thái đăng ký và tiến độ khóa học…"
+                    en="Loading course enrollment status and progress…"
+                  />
+                </div>
+              ) : (
+                <div className="learning-path-recommended-grid">
+                  {exactCourses.map((item) => {
+                    const itemCourseId = courseIdOf(item);
+                    const idKey = String(itemCourseId);
+                    const catalogMatch = recommendedMeta.catalogById.get(idKey);
+                    const realEnrollment = recommendedMeta.enrollmentById.get(idKey) ?? null;
+                    const activeMatch = activeCourseMap.get(itemCourseId);
 
-                  const itemCourseId = courseIdOf(item);
-                  const isCardPreviewing = isSameCourseId(roadmapCourse, itemCourseId);
-                  const isCardLoadingRoadmap = path.roadmapLoading && isSameCourseId(path.selectingCourseId, itemCourseId);
+                    const totalLessons =
+                      catalogMatch?.totalLessons
+                      ?? catalogMatch?.lessonCount
+                      ?? realEnrollment?.totalLessons
+                      ?? activeMatch?.totalLessons
+                      ?? item.totalLessons
+                      ?? item.lessonCount
+                      ?? 0;
 
-                  return (
-                    <CourseCard
-                      key={itemCourseId}
-                      course={item}
-                      enrollment={enrollment}
-                      isPreviewingRoadmap={isCardPreviewing}
-                      isLoadingRoadmap={isCardLoadingRoadmap}
-                      onPreviewRoadmap={() => selectRoadmapCourseAndScroll(itemCourseId, item)}
-                    />
-                  );
-                })}
-              </div>
+                    const hydratedCourse = {
+                      ...item,
+                      ...(catalogMatch || {}),
+                      id: itemCourseId,
+                      totalLessons,
+                      lessonCount: totalLessons,
+                      thumbnailUrl: item.thumbnailUrl ?? catalogMatch?.thumbnailUrl,
+                      coverImage: item.coverImage ?? catalogMatch?.coverImage,
+                    };
+
+                    const isCardPreviewing = isSameCourseId(roadmapCourse, itemCourseId);
+                    const isCardLoadingRoadmap = path.roadmapLoading && isSameCourseId(path.selectingCourseId, itemCourseId);
+
+                    return (
+                      <CourseCard
+                        key={itemCourseId}
+                        course={hydratedCourse}
+                        enrollment={realEnrollment}
+                        isPreviewingRoadmap={isCardPreviewing}
+                        isLoadingRoadmap={isCardLoadingRoadmap}
+                        onPreviewRoadmap={() => selectRoadmapCourseAndScroll(itemCourseId, hydratedCourse)}
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </section>
           )}
 
