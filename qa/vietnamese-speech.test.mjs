@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { readdirSync, readFileSync } from 'node:fs';
 import {
-  pickVietnameseVoice, setSpeechClips, speakWithVietnameseVoice, speechClipId, speechClipUrl, stopVietnameseSpeech, toSpokenVietnamese,
+  pickVietnameseVoice, setDeviceVoiceOnly, setSpeechClips, speakWithVietnameseVoice, speechClipId, speechClipUrl, stopVietnameseSpeech, toSpokenVietnamese,
 } from '../src/utils/speech.js';
 
 const english = { lang: 'en-US', name: 'Microsoft David' };
@@ -54,6 +54,18 @@ test('every listed text has its recorded clip, and the index matches the files',
     return id;
   }).sort(), files);
 });
+
+test('device-voice-only pages skip the recorded clip', () => withVoices([english, vietnamese], async (spoken) => {
+  setSpeechClips([speechClipId('Xin chào')]);
+  setDeviceVoiceOnly(true);
+  try {
+    assert.equal(await speakWithVietnameseVoice({ text: 'Xin chào' }), true);
+    assert.equal(spoken[0].voice, vietnamese);
+  } finally {
+    setDeviceVoiceOnly(false);
+    setSpeechClips([]);
+  }
+}));
 
 test('same words share a clip, a question does not', () => {
   assert.equal(speechClipId('Xin chào!'), speechClipId('xin chào'));

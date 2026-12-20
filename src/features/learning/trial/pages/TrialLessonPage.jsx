@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
+import { setDeviceVoiceOnly } from '@/utils/speech';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { BilingualText, bilingualLabel, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { EmptyState } from '@/shared/components/common/Ui';
@@ -21,7 +22,6 @@ import { LessonActivities } from '@/features/learning/lesson/components/LessonAc
 import { LessonContent } from '@/features/learning/lesson/components/LessonContent';
 import { getTrialCourses, getTrialLesson } from '@/features/learning/trial/data/trialCourseRepository';
 import {
-  collectTrialSummaryForRegister,
   computeCourseProgress,
   computeLessonProgress,
   markTrialActivityComplete,
@@ -47,6 +47,12 @@ function TrialLessonScreen({ courseSlug, lessonSlug }) {
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
+
+  // Khóa học mẫu chỉ dùng giọng trình duyệt để mọi câu cùng một giọng.
+  useEffect(() => {
+    setDeviceVoiceOnly(true);
+    return () => setDeviceVoiceOnly(false);
+  }, []);
 
   useEffect(() => {
     if (course?.slug && lesson?.slug) {
@@ -217,7 +223,6 @@ function TrialLessonScreen({ courseSlug, lessonSlug }) {
     );
   }
 
-  const trialAnswers = collectTrialSummaryForRegister(progressState);
   const lessonLinkBuilder = (item) => `/trial/${course.slug}/lessons/${item.slug}`;
 
   return (
@@ -388,7 +393,7 @@ function TrialLessonScreen({ courseSlug, lessonSlug }) {
                 {!isAuthenticated && (
                   <Link
                     to={ROUTES.REGISTER}
-                    state={{ from: '/onboarding/reason', ...(trialAnswers ? { trialAnswers } : {}) }}
+                    state={{ from: '/onboarding/reason' }}
                     className="inline-flex items-center gap-2 py-2.5 px-5 rounded-xl text-xs sm:text-sm font-black text-white bg-[#FF7A00] hover:bg-[#EA580C] shadow-xs no-underline"
                   >
                     <BilingualText vi="Tạo tài khoản miễn phí" en="Create free account" />

@@ -24,23 +24,23 @@ test('Trial catalog exposes 2 easy A1 courses with hydrated modules, flashcards,
   assert.equal(courses.length, 2);
   assert.deepEqual(
     courses.map((c) => c.slug),
-    ['bv-a1-00', 'bv-a1-01'],
+    ['hoc-thu-1', 'hoc-thu-2'],
   );
 
   for (const course of courses) {
     assert.equal(course.level, 'A1');
     assert.equal(course.isFree, true);
-    assert.ok(course.modules.length >= 2);
-    assert.ok(course.lessons.length >= 3);
+    assert.ok(course.modules.length >= 1);
+    assert.ok(course.lessons.length >= 2 && course.lessons.length <= 3, 'trial courses stay short');
 
     const moduleLessonCount = course.modules.reduce((sum, m) => sum + m.lessons.length, 0);
     assert.equal(moduleLessonCount, course.lessons.length);
 
     for (const lesson of course.lessons) {
-      assert.ok(lesson.activities.length >= 6, `${lesson.slug} has >= 6 activities`);
+      assert.equal(lesson.activities.length, 3, `${lesson.slug} has learn, vocabulary and quiz steps`);
       const vocabAct = lesson.activities.find((a) => a.activityType === 'VOCABULARY');
       assert.ok(vocabAct, `${lesson.slug} includes interactive VOCABULARY flashcards`);
-      assert.equal(vocabAct.contentJson.items.length, 8);
+      assert.ok(vocabAct.contentJson.items.length >= 5 && vocabAct.contentJson.items.length <= 8);
 
       assert.ok(lesson.infographicUrl?.startsWith('/images/trial/'), `${lesson.slug} has local infographic`);
       const absImg = path.join(ROOT, 'public', lesson.infographicUrl.replace(/^\//, ''));
@@ -48,7 +48,12 @@ test('Trial catalog exposes 2 easy A1 courses with hydrated modules, flashcards,
 
       const quizAct = lesson.activities.find((a) => a.activityType === 'QUIZ');
       assert.ok(quizAct?.quizKey, `${lesson.slug} links a lesson quiz`);
-      assert.ok(course.quizzes[quizAct.quizKey]?.questions?.length >= 6);
+      assert.equal(course.quizzes[quizAct.quizKey]?.questions?.length, 4);
+      for (const question of course.quizzes[quizAct.quizKey].questions) {
+        const optionIds = question.options.map((option) => option.id);
+        assert.equal(question.correctAnswer.optionIds.length, 1);
+        assert.ok(optionIds.includes(question.correctAnswer.optionIds[0]));
+      }
     }
   }
 });
@@ -62,14 +67,16 @@ test('Lightweight trial summaries stay synchronized with full repository data', 
     assert.equal(summary.moduleCount, full.moduleCount);
     assert.equal(summary.vocabCount, full.vocabCount);
     assert.equal(summary.questionCount, full.questionCount);
+    assert.equal(summary.totalActivities, full.lessons.reduce((sum, lesson) => sum + lesson.activities.length, 0));
+    assert.deepEqual(summary.previewLessons.map((l) => l.slug), full.lessons.map((l) => l.slug));
     assert.equal(summary.firstLessonSlug, full.lessons[0].slug);
   }
 });
 
 test('Trial quiz grading scores answers accurately and provides bilingual explanations', () => {
-  const { quiz } = getTrialQuiz('bv-a1-01', 'BV-A1-01-L01-Q');
+  const { quiz } = getTrialQuiz('hoc-thu-2', 'HOC-THU-2-L01-Q');
   assert.ok(quiz);
-  assert.equal(quiz.questions.length, 6);
+  assert.equal(quiz.questions.length, 4);
 
   const allCorrectAnswers = Object.fromEntries(
     quiz.questions.map((q) => [q.questionId, { optionIds: q.correctAnswer.optionIds }]),
@@ -77,7 +84,7 @@ test('Trial quiz grading scores answers accurately and provides bilingual explan
   const perfect = gradeTrialQuiz(quiz, allCorrectAnswers);
   assert.equal(perfect.scorePercent, 100);
   assert.equal(perfect.passed, true);
-  assert.equal(perfect.correctCount, 6);
+  assert.equal(perfect.correctCount, 4);
   assert.ok(perfect.items.every((item) => item.isCorrect && item.explanationVi && item.explanationEn));
 
   const empty = gradeTrialQuiz(quiz, {});
@@ -87,7 +94,7 @@ test('Trial quiz grading scores answers accurately and provides bilingual explan
 });
 
 test('Lesson and course trial progress calculators reflect completed activities and quizzes', () => {
-  const { course, lesson } = getTrialLesson('bv-a1-01', 'bv-a1-01-chao-hoi-va-gioi-thieu-ban-than');
+  const { course, lesson } = getTrialLesson('hoc-thu-2', 'hoc-thu-2-xin-chao');
   assert.ok(course && lesson);
 
   const initial = computeLessonProgress(lesson, { completedActivities: {}, quizResults: {}, lastVisited: {} });
@@ -103,8 +110,8 @@ test('Lesson and course trial progress calculators reflect completed activities 
 
   const courseProg = computeCourseProgress(course, {
     completedActivities,
-    quizResults: { 'BV-A1-01-L01-Q': { scorePercent: 100, passed: true } },
-    lastVisited: { 'bv-a1-01': lesson.slug },
+    quizResults: { 'HOC-THU-2-L01-Q': { scorePercent: 100, passed: true } },
+    lastVisited: { 'hoc-thu-2': lesson.slug },
   });
   assert.equal(courseProg.completedLessons, 1);
   assert.equal(courseProg.passedQuizzes, 1);

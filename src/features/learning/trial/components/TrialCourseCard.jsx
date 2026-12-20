@@ -142,7 +142,7 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
             <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-[#C2410C]">
               <span><BilingualText vi="Nội dung sẽ học thử" en="Sample lessons inside" /></span>
               <span className="text-[#64748B] font-bold normal-case">
-                <BilingualText vi={`${course.moduleCount} học phần`} en={`${course.moduleCount} modules`} />
+                <BilingualText vi={`${course.moduleCount} học phần`} en={`${course.moduleCount} ${course.moduleCount === 1 ? 'module' : 'modules'}`} />
               </span>
             </div>
             <ul className="space-y-1.5 list-none p-0 m-0">
@@ -171,8 +171,8 @@ export function TrialCourseCard({ course, progress = null, index = 0, compact = 
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C2410C] hover:underline pt-0.5 pl-1 no-underline"
               >
                 <BilingualText
-                  vi={`+ ${remainingCount} bài học khác & bài ôn tập cuối khóa →`}
-                  en={`+ ${remainingCount} more lessons & final review quiz →`}
+                  vi={`+ ${remainingCount} bài học khác →`}
+                  en={`+ ${remainingCount} more lessons →`}
                 />
               </Link>
             )}
