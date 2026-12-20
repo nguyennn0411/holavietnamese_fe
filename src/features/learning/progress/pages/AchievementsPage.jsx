@@ -306,50 +306,53 @@ export function AchievementsPage() {
 
       {/* 2. Overall Achievement Statistics (3 equal-width cards on desktop/laptop) */}
       <div className="achieve-kpis">
-        <div className="account-kpi achieve-kpi">
+        <div className="achieve-kpi">
           <span className="achieve-kpi__label">
             <Zap size={14} className="text-[#EA580C]" />
             <BilingualText vi="Tổng điểm XP" en="Total XP" />
           </span>
-          <strong>
+          <strong className="achieve-kpi__value">
             {hasProgress ? (
               <>
-                <CountingNumber value={userXp} /> XP
+                <CountingNumber value={userXp} className="achieve-kpi__primary" />
+                <span className="achieve-kpi__unit">XP</span>
               </>
             ) : (
-              '—'
+              <span className="achieve-kpi__primary">—</span>
             )}
           </strong>
         </div>
 
-        <div className="account-kpi achieve-kpi">
+        <div className="achieve-kpi">
           <span className="achieve-kpi__label">
             <Award size={14} className="text-[#EA580C]" />
             <BilingualText vi="Huy hiệu đã mở" en="Badges Unlocked" />
           </span>
-          <strong>
+          <strong className="achieve-kpi__value">
             {badgesError && badges.length === 0 ? (
-              '—'
+              <span className="achieve-kpi__primary">—</span>
             ) : (
               <>
-                <CountingNumber value={unlockedBadgesCount} /> / {badges.length}
+                <CountingNumber value={unlockedBadgesCount} className="achieve-kpi__primary" />
+                <span className="achieve-kpi__unit">/ {badges.length}</span>
               </>
             )}
           </strong>
         </div>
 
-        <div className="account-kpi achieve-kpi">
+        <div className="achieve-kpi">
           <span className="achieve-kpi__label">
             <Medal size={14} className="text-[#EA580C]" />
             <BilingualText vi="Huy chương cấp bậc" en="Tier Medals" />
           </span>
-          <strong>
+          <strong className="achieve-kpi__value">
             {hasProgress ? (
               <>
-                <CountingNumber value={unlockedMedalsCount} /> / {MEDAL_TIERS.length}
+                <CountingNumber value={unlockedMedalsCount} className="achieve-kpi__primary" />
+                <span className="achieve-kpi__unit">/ {MEDAL_TIERS.length}</span>
               </>
             ) : (
-              '—'
+              <span className="achieve-kpi__primary">—</span>
             )}
           </strong>
         </div>
