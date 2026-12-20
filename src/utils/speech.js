@@ -47,12 +47,18 @@ function loadVoices(synth) {
 // same on every device. Anything else, such as AI replies, uses the device's Vietnamese voice.
 const CLIP_BASE = '/assets/speech/v1/';
 let clipIds = new Set();
+let deviceVoiceOnly = false;
 let activeClip = null;
 let pendingTimer = null;
 
 // Ghi nhận danh sách clip ghi âm có sẵn trên server.
 export function setSpeechClips(ids) {
   clipIds = new Set(ids);
+}
+
+// Bật khi một trang muốn đọc mọi câu bằng giọng trình duyệt (vd. khóa học mẫu), bỏ qua clip ghi âm.
+export function setDeviceVoiceOnly(enabled) {
+  deviceVoiceOnly = Boolean(enabled);
 }
 
 if (typeof document !== 'undefined') {
@@ -138,7 +144,7 @@ export async function speakWithVietnameseVoice(utterance, { onUnavailable } = {}
   stopVietnameseSpeech();
   const synth = window.speechSynthesis;
   const request = latestRequest;
-  const clipUrl = speechClipUrl(utterance.text);
+  const clipUrl = deviceVoiceOnly ? null : speechClipUrl(utterance.text);
   if (clipUrl && await playClip(clipUrl, utterance, request)) return true;
   const voices = await loadVoices(synth);
   if (request !== latestRequest) {

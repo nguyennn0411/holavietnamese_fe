@@ -29,7 +29,6 @@ import {
   gradeTrialQuiz,
 } from '@/features/learning/trial/data/trialCourseRepository';
 import {
-  collectTrialSummaryForRegister,
   readTrialProgress,
   saveTrialQuizResult,
 } from '@/features/learning/trial/data/trialProgressStorage';
@@ -115,7 +114,6 @@ export function TrialQuizPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const trialAnswers = collectTrialSummaryForRegister(readTrialProgress());
 
   // STAGE 1: START SCREEN (matches QuizPage in QuizPages.jsx)
   if (stage === 'start') {
@@ -521,10 +519,10 @@ export function TrialQuizPage() {
           {!isAuthenticated && (
             <Link
               to={ROUTES.REGISTER}
-              state={{ from: '/onboarding/reason', ...(trialAnswers ? { trialAnswers } : {}) }}
+              state={{ from: '/onboarding/reason' }}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-black text-xs sm:text-sm no-underline shadow-sm ml-auto"
             >
-              <BilingualText vi="Tạo tài khoản lưu kết quả" en="Create account to save results" />
+              <BilingualText vi="Tạo tài khoản" en="Create account" />
               <ArrowRight size={15} />
             </Link>
           )}

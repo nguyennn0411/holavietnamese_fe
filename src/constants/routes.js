@@ -114,6 +114,8 @@ export const ROUTES = {
   ADMIN_ACHIEVEMENTS: '/admin/achievements',
   ADMIN_XP_RULES: '/admin/xp-rules',
   ADMIN_AUDIT_LOGS: '/admin/audit-logs',
+  ADMIN_NOTIFICATIONS: '/admin/notifications',
+  CONTENT_NOTIFICATIONS: '/content/notifications',
 
   // Content Creator data tools
   CONTENT_REGIONAL_LANGUAGE: '/content/vocabulary/regional-language',

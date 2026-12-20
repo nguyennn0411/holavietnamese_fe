@@ -21,7 +21,6 @@ import { Artwork } from '@/shared/components/common/Ui';
 import { BilingualText, useTextLanguage } from '@/shared/components/common/BilingualText';
 import { getTrialCourses } from '@/features/learning/trial/data/trialCourseRepository';
 import {
-  collectTrialSummaryForRegister,
   computeCourseProgress,
   readTrialProgress,
   resetTrialProgress,
@@ -39,24 +38,24 @@ const EXPERIENCE_PILLARS = [
   },
   {
     icon: BookOpen,
-    titleVi: 'Ngữ cảnh văn hóa & Minh họa',
-    titleEn: 'Cultural context & Infographics',
-    descVi: 'Mỗi bài gắn với tình huống đời thực tại lớp học, gia đình, chợ Việt Nam kèm ảnh minh họa phóng to.',
-    descEn: 'Every lesson pairs real Vietnamese classroom, family and market scenes with zoomable lesson visuals.',
+    titleVi: 'Bài học ngắn & Minh họa',
+    titleEn: 'Short lessons & Visuals',
+    descVi: 'Mỗi bài khoảng 10 phút, tập trung vào một nội dung và có hình tóm tắt dễ nhớ.',
+    descEn: 'Each lesson takes about 10 minutes, covers one topic and has a simple summary picture.',
   },
   {
     icon: Headphones,
-    titleVi: 'Nghe mẫu & Thực hành vận dụng',
-    titleEn: 'Audio samples & Guided practice',
-    descVi: 'Nghe câu tiếng Việt mẫu, làm bài tập đối chiếu và luyện đóng vai giao tiếp tự nhiên.',
-    descEn: 'Listen to model Vietnamese passages, check guided tasks, and rehearse polite real-life exchanges.',
+    titleVi: 'Nghe mẫu & Hội thoại ngắn',
+    titleEn: 'Audio samples & Short dialogues',
+    descVi: 'Nghe từ và câu mẫu, rồi đọc theo từng câu trong hội thoại hằng ngày.',
+    descEn: 'Listen to sample words and sentences, then repeat everyday dialogues line by line.',
   },
   {
     icon: Award,
     titleVi: 'Quiz cuối bài có giải thích chi tiết',
     titleEn: 'Lesson quizzes with explanations',
-    descVi: 'Kiểm tra ngay 6 câu hỏi hiểu ngữ liệu sau mỗi bài học và ôn tập cuối khóa, chấm điểm tức thì.',
-    descEn: 'Test your comprehension after every lesson plus a final review with instant bilingual explanations.',
+    descVi: 'Trả lời 4 câu hỏi dễ sau mỗi bài học, chấm điểm tức thì.',
+    descEn: 'Answer 4 easy questions after each lesson and get instant bilingual explanations.',
   },
 ];
 
@@ -86,9 +85,9 @@ export function TrialCoursePage() {
   const totalActivities = courseProgresses.reduce((sum, item) => sum + item.progress.totalActivities, 0);
   const totalCompletedLessons = courseProgresses.reduce((sum, item) => sum + item.progress.completedLessons, 0);
   const totalLessons = courseProgresses.reduce((sum, item) => sum + item.progress.totalLessons, 0);
+  const totalQuestions = courses.reduce((sum, course) => sum + course.questionCount, 0);
   const passedQuizzes = courseProgresses.reduce((sum, item) => sum + item.progress.passedQuizzes, 0);
   const hasAnyProgress = totalCompletedActivities > 0 || passedQuizzes > 0;
-  const trialAnswers = collectTrialSummaryForRegister(progressState);
 
   function handleResetAll() {
     setProgressState(resetTrialProgress(null));
@@ -113,15 +112,15 @@ export function TrialCoursePage() {
 
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#253044] tracking-tight leading-tight m-0">
             <BilingualText
-              vi="Trải nghiệm 2 khóa học A1 trọn vẹn trước khi tham gia"
-              en="Experience 2 complete A1 courses before you join"
+              vi="Học thử 2 khóa ngắn cho người mới bắt đầu"
+              en="Try 2 short courses for complete beginners"
             />
           </h1>
 
           <p className="text-sm sm:text-base text-[#5D5B50] leading-relaxed max-w-2xl m-0">
             <BilingualText
-              vi="Làm quen trực tiếp với giao diện bài học, thẻ từ vựng Flashcard, minh họa ngữ cảnh văn hóa và hệ thống bài kiểm tra của HolaVietnamese qua 2 khóa sơ cấp A1 dễ tiếp cận nhất."
-              en="Try HolaVietnamese firsthand with our two easiest A1 courses: real interactive lessons, vocabulary flashcards with audio, cultural infographics, and graded quizzes."
+              vi="Chưa biết tiếng Việt cũng học được. Mỗi bài khoảng 10 phút, gồm nội dung ngắn, thẻ từ vựng và quiz 4 câu."
+              en="No Vietnamese needed. Each lesson takes about 10 minutes: a short introduction, vocabulary flashcards and a 4-question quiz."
             />
           </p>
 
@@ -130,14 +129,14 @@ export function TrialCoursePage() {
               to={`/trial/${courses[0]?.slug}/lessons/${courses[0]?.lessons?.[0]?.slug}`}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F97316] hover:bg-[#C2410C] text-white font-bold text-xs sm:text-sm shadow-sm transition-all no-underline"
             >
-              <BilingualText vi="Bắt đầu từ Khóa 1 (Âm & Chữ A1)" en="Start Course 1 (A1 Sounds & Letters)" />
+              <BilingualText vi="Bắt đầu từ Khóa 1 (Chữ & thanh điệu)" en="Start Course 1 (Letters & tones)" />
               <ArrowRight size={15} />
             </Link>
             <Link
               to={`/trial/${courses[1]?.slug}/lessons/${courses[1]?.lessons?.[0]?.slug}`}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-[#FFF7E8] text-[#253044] border border-[#DECBB6] font-bold text-xs sm:text-sm shadow-2xs transition-all no-underline"
             >
-              <BilingualText vi="Thử ngay Khóa 2 (Chào hỏi A1.1)" en="Jump to Course 2 (A1.1 Greetings)" />
+              <BilingualText vi="Thử ngay Khóa 2 (Chào hỏi)" en="Jump to Course 2 (Greetings)" />
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -174,10 +173,10 @@ export function TrialCoursePage() {
             ) : (
               <Link
                 to={ROUTES.REGISTER}
-                state={{ from: '/onboarding/reason', ...(trialAnswers ? { trialAnswers } : {}) }}
+                state={{ from: '/onboarding/reason' }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF7A00] hover:bg-[#EA580C] text-white font-bold text-xs no-underline shadow-xs"
               >
-                <BilingualText vi="Tạo tài khoản để lưu tiến độ" en="Create account to save progress" />
+                <BilingualText vi="Tạo tài khoản" en="Create account" />
                 <ArrowRight size={14} />
               </Link>
             )}
@@ -208,7 +207,10 @@ export function TrialCoursePage() {
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-full bg-[#FFF7E8] border border-[#FED7AA] text-[#EA580C] text-xs font-extrabold">
-            <BilingualText vi="2 khóa học · 12 bài học · 84 câu quiz" en="2 courses · 12 lessons · 84 quiz questions" />
+            <BilingualText
+              vi={`${courses.length} khóa học · ${totalLessons} bài học · ${totalQuestions} câu quiz`}
+              en={`${courses.length} courses · ${totalLessons} lessons · ${totalQuestions} quiz questions`}
+            />
           </span>
         </div>
 
@@ -223,12 +225,12 @@ export function TrialCoursePage() {
       <section className="rounded-3xl bg-white border border-[#E5D9C8] p-6 sm:p-8 shadow-2xs space-y-5">
         <div className="space-y-1">
           <h2 className="text-lg sm:text-xl font-black text-[#253044] m-0">
-            <BilingualText vi="Cấu trúc 1 bài học trên HolaVietnamese có gì?" en="What is inside every HolaVietnamese lesson?" />
+            <BilingualText vi="Một bài học thử có gì?" en="What is inside a trial lesson?" />
           </h2>
           <p className="text-xs sm:text-sm text-[#64748B] m-0">
             <BilingualText
-              vi="Khóa học thử dùng đúng giao diện và giáo trình biên soạn chuẩn CEFR giống hệt khi bạn trở thành học viên chính thức."
-              en="Trial courses use the exact same lesson workspace and CEFR-aligned curriculum you get after joining."
+              vi="Hai khóa học mẫu ngắn, dễ và độc lập với các khóa học chính."
+              en="The two trial courses are short, easy and separate from the main courses."
             />
           </p>
         </div>
@@ -283,7 +285,7 @@ export function TrialCoursePage() {
             <>
               <Link
                 to={ROUTES.REGISTER}
-                state={{ from: '/onboarding/reason', ...(trialAnswers ? { trialAnswers } : {}) }}
+                state={{ from: '/onboarding/reason' }}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F97316] hover:bg-[#C2410C] text-white font-black text-sm no-underline"
               >
                 <BilingualText vi="Tạo tài khoản miễn phí" en="Create free account" />

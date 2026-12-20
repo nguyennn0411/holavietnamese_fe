@@ -35,7 +35,7 @@ import { mediaSource } from '@/shared/components/common/mediaSource';
 import { distinctIllustrations } from '@/features/learning/lesson/utils/illustrations';
 import { MediaPlayer } from '@/features/learning/shared/components/MediaPlayer';
 import { MessageCircle, BookOpen, FileText, CheckSquare, Award, Layers, LayoutGrid, Languages, Bookmark, CheckCircle2, ChevronDown, ArrowLeft, ArrowRight, RotateCcw, Headphones, Check, Pause, Play, Lightbulb, AlertCircle, ZoomIn, X } from 'lucide-react';
-import { getStoredAudioSpeed, isAutoTranslateEnabled, isPronunciationHintsEnabled } from '@/features/account/services/userSettingsService';
+import { getStoredAudioSpeed, isPronunciationHintsEnabled } from '@/features/account/services/userSettingsService';
 import '../styles/lesson-illustrations.css';
 import '../styles/lesson-workspace.css';
 
@@ -1043,7 +1043,7 @@ function ActivityContent({
 
   // Trạng thái phóng to hình ảnh (Lightbox modal) và bật/tắt bản dịch
   const [zoomedImage, setZoomedImage] = useState(null);
-  const [showTranslation, setShowTranslation] = useState(() => isAutoTranslateEnabled());
+  const [showTranslation, setShowTranslation] = useState(false);
   const [prefetchedQuiz, setPrefetchedQuiz] = useState(null);
   const normalized = useMemo(() => normalizeActivityContent(content, type), [content, type]);
 
@@ -1516,7 +1516,7 @@ function ActivityContent({
  */
 function DialogueRenderer({ content = {}, activity = {} }) {
   useTextLanguage();
-  const [translations, setTranslations] = useState(() => isAutoTranslateEnabled());
+  const [translations, setTranslations] = useState(false);
   const [activeLineIndex, setActiveLineIndex] = useState(null);
   const [isPlayingAll, setIsPlayingAll] = useState(false);
   const playAllRef = useRef(null);

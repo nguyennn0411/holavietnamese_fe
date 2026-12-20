@@ -1,104 +1,96 @@
-// Auto-generated lightweight metadata for Guest Homepage & Trial Course cards
-// Source: 1_Co_ban_A1_A2_CULTURE_V4.zip (01_A1_Nen_tang_Am_va_chu.xlsx & 02_A1_1_Gioi_thieu_ban_than.xlsx)
-
+/**
+ * Thông tin tóm tắt của khóa học thử cho trang chủ và thẻ khóa học (nhẹ, không kèm nội dung bài).
+ * Phải khớp với trialCoursesFull.json; qa/guest-trial-courses.test.mjs kiểm tra điều này.
+ */
 export const TRIAL_COURSE_SUMMARIES = [
   {
-    "id": "bv-a1-00",
-    "code": "BV-A1-00",
-    "slug": "bv-a1-00",
+    "id": "hoc-thu-1",
+    "code": "HOC-THU-1",
+    "slug": "hoc-thu-1",
     "level": "A1",
-    "title": "A1 foundation: Vietnamese sounds and spelling",
-    "titleVi": "Nền tảng Bậc 1 (A1) – Âm và chữ tiếng Việt",
-    "description": "Recognize Vietnamese letters, tones, vowels and consonants through names, food, family and market contexts.",
-    "descriptionVi": "Nhận diện chữ cái, thanh điệu, nguyên âm và phụ âm tiếng Việt qua tên người, món ăn, gia đình và chợ Việt Nam.",
-    "estimatedMinutes": 180,
-    "learningOutcomes": "Nhận diện chữ cái, dấu thanh, nguyên âm và phụ âm. Đọc và chép các tiếng đơn giản. / Recognize Vietnamese letters, tone marks, vowels and consonants; Read and copy simple syllables accurately.",
+    "title": "First steps in Vietnamese: letters and tones",
+    "titleVi": "Làm quen tiếng Việt: chữ cái và thanh điệu",
+    "description": "Meet the Vietnamese alphabet, hear the 6 tones and say your first food and drink words.",
+    "descriptionVi": "Làm quen bảng chữ cái, nghe 6 thanh điệu và nói những từ đầu tiên về đồ ăn, thức uống.",
+    "estimatedMinutes": 30,
+    "learningOutcomes": "Nhận ra 7 chữ cái đặc biệt. Phân biệt 6 thanh điệu. Gọi món bằng một câu ngắn / Spot the 7 special letters. Tell the 6 tones apart. Order food with one short sentence",
     "coverImage": "/design/hero/vietnam-pho-banner.jpg",
-    "badgeVi": "Khóa học thử #1 · Nền tảng A1",
-    "badgeEn": "Trial Course #1 · A1 Foundation",
-    "difficultyVi": "Dễ · Nhập môn",
-    "difficultyEn": "Easy · Starter",
-    "highlightVi": "Làm quen bảng chữ cái, 6 thanh điệu, nguyên âm và phụ âm tiếng Việt qua tình huống đời thực.",
-    "highlightEn": "Get familiar with the Vietnamese alphabet, all 6 tones, vowels and consonants through real-life scenes.",
-    "totalLessons": 9,
-    "moduleCount": 3,
-    "quizCount": 10,
-    "questionCount": 63,
-    "vocabCount": 72,
-    "totalActivities": 55,
-    "firstLessonSlug": "bv-a1-00-bang-chu-cai-tieng-viet",
-    "previewInfographic": "/images/trial/bv-a1-00-l01-learning.png",
+    "badgeVi": "Khóa học thử #1 · Chữ và âm",
+    "badgeEn": "Trial Course #1 · Letters & sounds",
+    "difficultyVi": "Rất dễ · Bắt đầu từ số 0",
+    "difficultyEn": "Very easy · Start from zero",
+    "highlightVi": "3 bài ngắn: bảng chữ cái, 6 thanh điệu và những từ tiếng Việt đầu tiên.",
+    "highlightEn": "3 short lessons: the alphabet, the 6 tones and your first Vietnamese words.",
+    "totalLessons": 3,
+    "moduleCount": 1,
+    "quizCount": 3,
+    "questionCount": 12,
+    "vocabCount": 19,
+    "totalActivities": 9,
+    "firstLessonSlug": "hoc-thu-1-bang-chu-cai",
     "previewLessons": [
       {
-        "slug": "bv-a1-00-bang-chu-cai-tieng-viet",
+        "slug": "hoc-thu-1-bang-chu-cai",
         "lessonOrder": 1,
         "titleVi": "Bảng chữ cái tiếng Việt",
         "title": "The Vietnamese alphabet",
-        "estimatedMinutes": 20
+        "estimatedMinutes": 10
       },
       {
-        "slug": "bv-a1-00-sau-thanh-va-dau-thanh",
+        "slug": "hoc-thu-1-sau-thanh-dieu",
         "lessonOrder": 2,
-        "titleVi": "Sáu thanh và dấu thanh",
-        "title": "Six tones and tone marks",
-        "estimatedMinutes": 20
+        "titleVi": "Sáu thanh điệu",
+        "title": "The 6 tones",
+        "estimatedMinutes": 10
       },
       {
-        "slug": "bv-a1-00-nguyen-am-don",
+        "slug": "hoc-thu-1-tu-dau-tien",
         "lessonOrder": 3,
-        "titleVi": "Nguyên âm đơn",
-        "title": "Single vowels",
-        "estimatedMinutes": 20
+        "titleVi": "Từ đầu tiên: đồ ăn, thức uống",
+        "title": "Your first words: food and drinks",
+        "estimatedMinutes": 10
       }
     ]
   },
   {
-    "id": "bv-a1-01",
-    "code": "BV-A1-01",
-    "slug": "bv-a1-01",
+    "id": "hoc-thu-2",
+    "code": "HOC-THU-2",
+    "slug": "hoc-thu-2",
     "level": "A1",
-    "title": "A1.1 Meeting people and introducing yourself",
-    "titleVi": "A1.1 Gặp gỡ và giới thiệu bản thân",
-    "description": "Greet, introduce yourself, ask about countries, languages and fictional personal details; explore Vietnamese address terms and names.",
-    "descriptionVi": "Chào hỏi, giới thiệu bản thân, hỏi về quốc gia, ngôn ngữ và thông tin cá nhân giả định; làm quen cách xưng hô và họ tên người Việt.",
-    "estimatedMinutes": 105,
-    "learningOutcomes": "Chào hỏi, nói tên, nơi đến, ngôn ngữ và tuổi. Đọc và ghi số điện thoại đơn giản. / Greet people, introduce your name, hometown, languages and age; Read and note down simple phone numbers.",
+    "title": "Say hello and introduce yourself",
+    "titleVi": "Chào hỏi và giới thiệu bản thân",
+    "description": "Learn two short everyday conversations: greeting a friend and saying your name.",
+    "descriptionVi": "Học hai đoạn hội thoại ngắn hằng ngày: chào một người bạn và nói tên của mình.",
+    "estimatedMinutes": 20,
+    "learningOutcomes": "Chào hỏi và tạm biệt. Hỏi và nói tên. Nói bạn là người nước nào / Say hello and goodbye. Ask for and give a name. Say where you are from",
     "coverImage": "/design/hero/hero_real_cafe_study.jpg",
-    "badgeVi": "Khóa học thử #2 · Giao tiếp A1.1",
-    "badgeEn": "Trial Course #2 · A1.1 Speaking",
-    "difficultyVi": "Dễ · Giao tiếp đầu tiên",
-    "difficultyEn": "Easy · First conversations",
-    "highlightVi": "Chào hỏi lễ phép đúng vai vế, giới thiệu bản thân, hỏi quốc gia, ngôn ngữ và số đếm.",
-    "highlightEn": "Greet politely with proper forms of address, introduce yourself, talk about countries, languages and numbers.",
-    "totalLessons": 3,
-    "moduleCount": 2,
-    "quizCount": 4,
-    "questionCount": 21,
-    "vocabCount": 24,
-    "totalActivities": 19,
-    "firstLessonSlug": "bv-a1-01-chao-hoi-va-gioi-thieu-ban-than",
-    "previewInfographic": "/images/trial/bv-a1-01-l01-learning.png",
+    "badgeVi": "Khóa học thử #2 · Giao tiếp",
+    "badgeEn": "Trial Course #2 · Conversation",
+    "difficultyVi": "Rất dễ · Câu ngắn",
+    "difficultyEn": "Very easy · Short sentences",
+    "highlightVi": "2 bài ngắn: chào hỏi bạn bè và nói tên, quốc tịch của bạn.",
+    "highlightEn": "2 short lessons: greet a friend, then share your name and nationality.",
+    "totalLessons": 2,
+    "moduleCount": 1,
+    "quizCount": 2,
+    "questionCount": 8,
+    "vocabCount": 12,
+    "totalActivities": 6,
+    "firstLessonSlug": "hoc-thu-2-xin-chao",
     "previewLessons": [
       {
-        "slug": "bv-a1-01-chao-hoi-va-gioi-thieu-ban-than",
+        "slug": "hoc-thu-2-xin-chao",
         "lessonOrder": 1,
-        "titleVi": "Chào hỏi và giới thiệu bản thân",
-        "title": "Greetings and introductions",
-        "estimatedMinutes": 35
+        "titleVi": "Xin chào!",
+        "title": "Hello!",
+        "estimatedMinutes": 10
       },
       {
-        "slug": "bv-a1-01-quoc-gia-va-ngon-ngu",
+        "slug": "hoc-thu-2-ban-ten-la-gi",
         "lessonOrder": 2,
-        "titleVi": "Quốc gia và ngôn ngữ",
-        "title": "Countries and languages",
-        "estimatedMinutes": 35
-      },
-      {
-        "slug": "bv-a1-01-so-dem-va-thong-tin-ca-nhan",
-        "lessonOrder": 3,
-        "titleVi": "Số đếm và thông tin cá nhân",
-        "title": "Numbers and personal information",
-        "estimatedMinutes": 35
+        "titleVi": "Bạn tên là gì?",
+        "title": "What's your name?",
+        "estimatedMinutes": 10
       }
     ]
   }

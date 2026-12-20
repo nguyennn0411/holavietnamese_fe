@@ -25,7 +25,6 @@ import { ContentImage } from '@/shared/components/common/ContentImage';
 import { EmptyState } from '@/shared/components/common/Ui';
 import { getTrialCourse, getTrialCourses } from '@/features/learning/trial/data/trialCourseRepository';
 import {
-  collectTrialSummaryForRegister,
   computeCourseProgress,
   computeLessonProgress,
   readTrialProgress,
@@ -99,7 +98,6 @@ export function TrialCourseDetailPage() {
   const finalQuiz = course.finalQuizKey ? course.quizzes?.[course.finalQuizKey] : null;
   const finalQuizResult = course.finalQuizKey ? progressState.quizResults?.[course.finalQuizKey] : null;
   const coverSrc = `${import.meta.env.BASE_URL}${(course.coverImage || '/design/hero/vietnam-pho-banner.jpg').replace(/^\//, '')}`;
-  const trialAnswers = collectTrialSummaryForRegister(progressState);
   const isAllExpanded = course.modules.length > 0 && expandedModules.size >= course.modules.length;
 
   const toggleModule = (id) => {
@@ -174,10 +172,10 @@ export function TrialCourseDetailPage() {
 
             <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/80 border border-[#E8E5DF]/70 text-xs font-semibold text-[#253044]">
-                <BilingualText vi="Lộ trình chuẩn CEFR A1" en="CEFR A1 standard roadmap" />
+                <BilingualText vi="Dành cho người mới bắt đầu" en="For complete beginners" />
               </div>
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/80 border border-[#E8E5DF]/70 text-xs font-semibold text-[#253044]">
-                <BilingualText vi="Flashcard âm thanh & Văn hóa" en="Audio flashcards & Culture" />
+                <BilingualText vi="Flashcard có âm thanh" en="Flashcards with audio" />
               </div>
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/80 border border-[#E8E5DF]/70 text-xs font-semibold text-[#253044]">
                 <BilingualText vi="Quiz cuối bài chấm tức thì" en="Instant graded quizzes" />
@@ -220,7 +218,7 @@ export function TrialCourseDetailPage() {
                   </h2>
                 </div>
                 <p className="text-xs text-[#64748B] mt-1 m-0">
-                  <span><BilingualText vi={`${course.moduleCount} học phần`} en={`${course.moduleCount} modules`} /></span>
+                  <span><BilingualText vi={`${course.moduleCount} học phần`} en={`${course.moduleCount} ${course.moduleCount === 1 ? 'module' : 'modules'}`} /></span>
                   <span className="mx-1.5">•</span>
                   <span><BilingualText vi={`${course.totalLessons} bài học`} en={`${course.totalLessons} lessons`} /></span>
                   <span className="mx-1.5">•</span>
@@ -483,7 +481,7 @@ export function TrialCourseDetailPage() {
           {!isAuthenticated && (
             <div className="rounded-3xl bg-[#24382B] text-white p-5 space-y-3 shadow-sm">
               <strong className="block text-sm font-black">
-                <BilingualText vi="Muốn lưu tiến độ & học tiếp lên A2–C2?" en="Want to save progress & unlock A2–C2?" />
+                <BilingualText vi="Muốn học các khóa từ A1 đến C2?" en="Want to take courses from A1 to C2?" />
               </strong>
               <p className="text-xs text-emerald-100/85 leading-relaxed m-0">
                 <BilingualText
@@ -493,7 +491,7 @@ export function TrialCourseDetailPage() {
               </p>
               <Link
                 to={ROUTES.REGISTER}
-                state={{ from: '/onboarding/reason', ...(trialAnswers ? { trialAnswers } : {}) }}
+                state={{ from: '/onboarding/reason' }}
                 className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-[#FFF7E8] hover:bg-white text-[#24382B] font-extrabold text-xs no-underline transition-colors"
               >
                 <BilingualText vi="Tạo tài khoản miễn phí" en="Create free account" />

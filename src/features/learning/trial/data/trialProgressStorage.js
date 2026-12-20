@@ -1,7 +1,8 @@
 /**
- * Lưu tiến độ học thử của khách trong localStorage (chuyển lên tài khoản sau khi đăng ký).
+ * Lưu tiến độ học thử của khách trong localStorage (chỉ trên trình duyệt, không gắn với tài khoản hay khóa học chính).
  */
-const STORAGE_KEY = 'hola:trial-progress:v1';
+// v2: khóa học thử được soạn lại, tiến độ v1 trỏ tới các bài không còn tồn tại.
+const STORAGE_KEY = 'hola:trial-progress:v2';
 
 const EMPTY_STATE = {
   completedActivities: {},
@@ -200,15 +201,4 @@ export function computeCourseProgress(course, progressState = readTrialProgress(
     hasStarted: completedActivities > 0 || Boolean(validLastVisited),
     isCompleted: totalLessons > 0 && completedLessons === totalLessons,
   };
-}
-
-// Tổng hợp tiến độ để gửi khi đăng ký.
-export function collectTrialSummaryForRegister(progressState = readTrialProgress()) {
-  const quizEntries = Object.entries(progressState.quizResults || {});
-  if (!quizEntries.length) return undefined;
-  return quizEntries.map(([quizKey, result]) => ({
-    quizKey,
-    scorePercent: result.scorePercent,
-    passed: result.passed,
-  }));
 }
